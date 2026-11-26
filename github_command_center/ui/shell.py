@@ -395,7 +395,9 @@ class CommandCenterApp(tk.Tk):
         palette.grab_set()
 
     def on_favorite(self, command_id: str, favourite: bool) -> None:
-        self.prefs = self._preferences.toggle_favorite(command_id)
+        # toggle_favorite returns the favorites list, not the full settings
+        # dict. Merge the list back so self.prefs stays a dict for every view.
+        self.prefs = {**self.prefs, "favorites": self._preferences.toggle_favorite(command_id)}
         self._render_favorites()
         self._notify_tools()
 
@@ -414,7 +416,9 @@ class CommandCenterApp(tk.Tk):
         if not command.available():
             messagebox.showwarning("Tool unavailable", command.unavailable_reason(), parent=self)
             return
-        self.prefs = self._preferences.remember_command(command.id)
+        # remember_command returns the recents list, not the full settings
+        # dict. Keep self.prefs a dict or later view renders will crash.
+        self.prefs = {**self.prefs, "recents": self._preferences.remember_command(command.id)}
         try:
             if command.module.startswith("github_command_center.features.domains"):
                 importlib.import_module("github_command_center.local_git_gui")
