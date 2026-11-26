@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "github-command-center"
-version = "3.82.0"
+dynamic = ["version"]
 description = "Desktop Git and GitHub productivity, safety, recovery, and release command center"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,8 +26,14 @@ dev = [
 [project.scripts]
 github-command-center = "github_command_center.app:main"
 
+[tool.setuptools.dynamic]
+version = {attr = "github_command_center.__version__"}
+
 [tool.setuptools.packages.find]
 include = ["github_command_center*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py310"

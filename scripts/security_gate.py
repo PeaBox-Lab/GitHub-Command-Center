@@ -1,6 +1,7 @@
 from __future__ import annotations
 import argparse, ast, json, re, sys
 from pathlib import Path
+from version_info import project_version
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE=ROOT/'github_command_center'
 WORKFLOWS=ROOT/'.github/workflows'
@@ -39,7 +40,7 @@ def main():
     if metrics['shell_true']: failures.append(f'shell=True uses: {metrics["shell_true"]}')
     for key in required:
         if not metrics[key]: failures.append(f'missing {key}')
-    report={'version':'3.81.0','metrics':metrics,'passed':not failures,'failures':failures}
+    report={'version':project_version(),'metrics':metrics,'passed':not failures,'failures':failures}
     output=ROOT/args.output
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(report,indent=2),encoding='utf-8')

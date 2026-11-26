@@ -1,0 +1,182 @@
+"""Shared view helpers for the command center UI.
+
+All surfaces derive their colors from the active theme, so a theme change is
+consistent across the shell, the cards and the specialist views.
+"""
+
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from ...core.error_boundary import HANDLED_EXCEPTIONS
+
+HEALTH_COLORS = {
+    "Ready": "#047857",
+    "Needs attention": "#b45309",
+    "Uncommitted work": "#b45309",
+    "Ahead of remote": "#1d4ed8",
+    "Behind remote": "#1d4ed8",
+    "Unavailable": "#b91c1c",
+}
+
+
+def colors(widget) -> dict[str, str]:
+    """Resolve the active palette from any widget back to the shell."""
+    app = widget.winfo_toplevel()
+    palette = getattr(app, "theme", None)
+    raw = palette.palette if palette else {}
+    dark = bool(palette and palette.get_mode() == "dark")
+    return {
+        "page": raw.get("bg", "#eef2f7"),
+        "card": raw.get("card_bg", "#ffffff"),
+        "border": raw.get("card_border", "#dbe3ef"),
+        "text": raw.get("text", "#172033"),
+        "muted": raw.get("muted", "#64748b"),
+        "accent": raw.get("accent", "#4f46e5"),
+        "success": raw.get("success", "#047857"),
+        "warning": raw.get("warning", "#b45309"),
+        "error": raw.get("error", "#b91c1c"),
+        "soft": "#232a3d" if dark else "#eef2ff",
+        "soft_text": "#c7d2fe" if dark else "#312e81",
+        "soft_message": "#a5b4fc" if dark else "#4338ca",
+        "badge_bg": "#13352c" if dark else "#ecfdf5",
+        "code_bg": "#101827",
+        "code_fg": "#dbeafe",
+        "code_soft_bg": "#1e293b" if dark else "#f8fafc",
+    }
+
+
+class BaseView:
+    def __init__(self, app, parent):
+        self.app = app
+        self.parent = parent
+
+    @property
+    def colors(self) -> dict[str, str]:
+        return colors(self.parent)
+
+    def refresh(self) -> None:
+        """Re-read state. Subclasses override."""
+
+    def safe(self, *args: str, default: str = "") -> str:
+        try:
+            return self.app.git(*args)
+        except HANDLED_EXCEPTIONS as exc:  # Typed UI boundary: show, never crash
+            self.app.set_status(f"Git error: {exc}")
+            return default
+
+
+def card(parent, title: str | None = None, subtitle: str | None = None, *, pad: int = 14):
+    c = colors(parent)
+    frame = tk.Frame(
+        parent,
+        bg=c["card"],
+        highlightbackground=c["border"],
+        highlightthickness=1,
+    )
+    if title:
+        tk.Label(
+            frame,
+            text=title,
+            bg=c["card"],
+            fg=c["text"],
+            font=("Segoe UI Semibold", 13),
+        ).pack(anchor="w", padx=pad, pady=(pad, 2))
+    if subtitle:
+        tk.Label(
+            frame,
+            text=subtitle,
+            bg=c["card"],
+            fg=c["muted"],
+            font=("Segoe UI", 9),
+            wraplength=720,
+            justify="left",
+        ).pack(anchor="w", padx=pad, pady=(0, pad - 4))
+    return frame
+
+
+def section(parent, title: str, subtitle: str | None = None):
+    c = colors(parent)
+    frame = tk.Frame(parent, bg=c["page"])
+    frame.pack(fill="x", pady=(4, 8))
+    tk.Label(
+        frame,
+        text=title,
+        bg=c["page"],
+        fg=c["text"],
+        font=("Segoe UI Semibold", 14),
+    ).pack(anchor="w")
+    if subtitle:
+        tk.Label(
+            frame,
+            text=subtitle,
+            bg=c["page"],
+            fg=c["muted"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(2, 0))
+    return frame
+
+
+def action_button(parent, text: str, command, *, primary: bool = False, width: int | None = None):
+    return ttk.Button(
+        parent,
+        text=text,
+        command=command,
+        style="Accent.TButton" if primary else "TButton",
+        width=width,
+    )
+
+
+def empty_state(parent, title: str, message: str, *, action: str | None = None, command=None):
+    c = colors(parent)
+    frame = tk.Frame(
+        parent,
+        bg=c["card"],
+        highlightbackground=c["border"],
+        highlightthickness=1,
+    )
+    tk.Label(
+        frame,
+        text=title,
+        bg=c["card"],
+        fg=c["text"],
+        font=("Segoe UI Semibold", 15),
+    ).pack(pady=(26, 6))
+    tk.Label(
+        frame,
+        text=message,
+        bg=c["card"],
+        fg=c["muted"],
+        font=("Segoe UI", 10),
+        wraplength=560,
+        justify="center",
+    ).pack(padx=24)
+    if action and command:
+        action_button(frame, action, command, primary=True).pack(pady=18)
+    else:
+        tk.Frame(frame, height=18, bg=c["card"]).pack()
+    return frame
+
+
+def status_badge(parent, text: str):
+    c = colors(parent)
+    color = HEALTH_COLORS.get(text, c["success"])
+    return tk.Label(
+        parent,
+        text=text,
+        bg=c["badge_bg"],
+        fg=color,
+        font=("Segoe UI Semibold", 9),
+        padx=8,
+        pady=3,
+    )
+
+
+def tree(parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
+    widths = widths or {}
+    widget = ttk.Treeview(parent, columns=columns, show="headings", selectmode="extended")
+    for column in columns:
+        widget.heading(column, text=headings.get(column, column.title()))
+        widget.column(column, width=widths.get(column, 160), anchor="w")
+    return widget

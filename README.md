@@ -4,7 +4,7 @@ A Python desktop application that brings everyday Git work, advanced repository 
 
 ## What the app does
 
-GitHub Command Center helps developers and repository maintainers complete common and advanced Git tasks without memorizing every command. It combines a streamlined Local Git workspace with specialist tools available through grouped navigation and the `Ctrl+K` command palette.
+GitHub Command Center helps developers and repository maintainers complete common and advanced Git tasks without memorizing every command. A single local-first shell keeps the daily workflow on one screen while specialist tools stay one `Ctrl+K` away.
 
 ### Core capabilities
 
@@ -37,7 +37,7 @@ The v3.81 Workspace Profiles feature remains available for saving a friendly nam
 - Python 3.10 or newer.
 - Git installed and available on `PATH`.
 - Tkinter, normally included with standard Windows Python installations.
-- A GitHub CLI or GitHub authentication setup only for features that interact with GitHub.
+- GitHub CLI (`gh`) or GitLab CLI (`glab`) only for forge features; all Git and recovery tools work offline.
 
 ### Linux Tkinter packages
 
@@ -96,27 +96,40 @@ python -m pip install -e ".[dev]"
 
 ## Quick start
 
-1. Start the application.
-2. Select **Choose Repository** and open an existing Git repository.
-3. Use the daily-action toolbar for refresh, fetch, pull, push, commit, history, branches, stash, and worktrees.
-4. Press `Ctrl+K` to open the complete specialist-tool catalog.
-5. Select **Workspaces** to save or reopen frequently used repository and branch contexts.
+1. Start the application. It opens on **Home** with local Git ready — no account, token or network needed.
+2. Click the repository selector in the top bar. The app discovers Git repositories in your workspace; you can also add any folder.
+3. **Home** shows the single next action for the selected repository (review changes, update from remote, or share commits) plus six everyday quick actions.
+4. Open **Changes** to stage selected files, preview a diff and commit in one screen.
+5. Press `Ctrl+K` to search tools by name or intent, filter by category, and press `Ctrl+D` to favorite one. Favorites appear in the sidebar.
+6. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
 
 ## Main navigation
 
-The interface groups work into nine areas:
+The unified shell has seven views:
 
-1. Changes
-2. History
-3. Branches
-4. Sync
-5. Review
-6. GitHub
-7. Release
-8. Recover
-9. Advanced
+| View | Purpose |
+|---|---|
+| Home | Today's next action, repository health and quick actions |
+| Changes | Stage → preview → commit workflow |
+| History | Commit list, search and detail inspector |
+| Branches | Branch operations and links to worktrees/rebase |
+| Sync | Remote state plus safe fetch, pull and push |
+| Forge | Pull requests / merge requests and CI state when `gh` or `glab` is installed |
+| Tools | Every specialist tool, grouped by category |
 
-The goal is to keep daily actions visible while keeping specialist tools discoverable without overcrowding the main screen.
+Specialist centers are opened from the palette or Tools view, so the sidebar stays stable as features grow. The classic 193-command palette remains available as **All classic commands**.
+
+Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
+
+### Forge providers
+
+The Forge view uses a small provider contract instead of hardcoded GitHub calls:
+
+- **GitHub** — `gh pr list` / `gh run list` for pull requests and Actions.
+- **GitLab** — `glab mr list` / `glab issue list` for merge requests and issues, including self-managed hosts.
+- **Third-party** — install a distribution that advertises a `gccc.providers` entry point. Providers implement `ForgeProvider`, `ToolProvider` or `AppLauncher` from `github_command_center.providers`; broken plugins are reported in the Forge view instead of stopping startup.
+
+Both built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
 
 ## Workspace Profiles help
 
@@ -139,10 +152,13 @@ Profiles are stored at:
 | Shortcut | Action |
 |---|---|
 | `Ctrl+K` | Open command palette |
-| `F5` | Refresh repository |
-| `Ctrl+Enter` | Commit |
+| `Ctrl+1` … `Ctrl+7` | Switch views |
+| `F5` | Refresh the current view and repository list |
+| `Ctrl+D` | Favorite the selected tool in the palette |
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
+
+Appearance (light/dark), the last repository, favorites and recent commands are stored in `~/.gccc-preferences.json`.
 
 ## Safety and security
 
@@ -162,7 +178,7 @@ The application uses a focused UI shell, bounded feature domains, compatibility 
 UI shell
   -> centers and bounded feature domains
       -> services and policy boundaries
-          -> Git command gateway / process gateway / GitHub integrations
+          -> Git command gateway / process gateway / forge adapters
 ```
 
 Architecture limits are enforced automatically for shell size, domain size, class count, facade size, subprocess boundaries, and unsafe shell execution.
@@ -268,7 +284,7 @@ Do not disclose suspected vulnerabilities publicly before maintainers can assess
 
 ## License
 
-No license file is currently included in this release. Before public redistribution or external contributions, the project owner should add an explicit license such as MIT, Apache-2.0, or the organization-approved proprietary license.
+MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__version__` value in `github_command_center/__init__.py`; packaging and gates derive from it.
 
 ## Release
 

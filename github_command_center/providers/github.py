@@ -1,0 +1,55 @@
+"""GitHub adapter built on the GitHub CLI.
+
+This is the first ``ForgeProvider``. Additional forges can be added as new
+classes and registered in ``ProviderRegistry`` or advertised through the
+``gccc.providers`` entry-point group.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+from .base import ForgeProvider, ProviderInfo, Runner, normalize_review_item
+
+
+class GitHubForgeProvider(ForgeProvider):
+    info = ProviderInfo(
+        id="github",
+        name="GitHub",
+        kind="forge",
+        capabilities=("pull_requests", "actions", "security", "releases"),
+        homepage="https://github.com",
+        description="Pull requests, Actions and alerts through the GitHub CLI.",
+    )
+
+    def __init__(self, runner: Runner):
+        self._runner = runner
+
+    def available(self) -> bool:
+        return shutil.which("gh") is not None
+
+    def _rows(self, *args: str) -> list[dict]:
+        try:
+            value = json.loads(self._runner(("gh", *args)))
+        except (ValueError, OSError):
+            return []
+        return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+    def pull_requests(self, limit: int = 25) -> list[dict]:
+        rows = self._rows(
+            "pr", "list",
+            "--json", "number,title,state,author,url",
+            "--limit", str(limit),
+        )
+        return [normalize_review_item(row) for row in rows]
+
+    def workflows(self, limit: int = 10) -> list[dict]:
+        return self._rows(
+            "run", "list",
+            "--json", "databaseId,displayTitle,status,conclusion,url",
+            "--limit", str(limit),
+        )
+
+
+__all__ = ["GitHubForgeProvider"]

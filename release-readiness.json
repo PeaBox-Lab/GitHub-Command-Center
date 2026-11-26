@@ -1,7 +1,8 @@
 {
   "version": "3.82.0",
   "checks": {
-    "pyproject_version": true,
+    "pyproject_dynamic_version": true,
+    "setuptools_version_attr": true,
     "package_version": true,
     "console_entry_point": true,
     "coverage_gate": true,

@@ -7,9 +7,11 @@ import sys
 import zipfile
 from pathlib import Path
 
+from version_info import project_version
+
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-VERSION = '3.47.0'
+VERSION = project_version()
 
 
 def run(args):

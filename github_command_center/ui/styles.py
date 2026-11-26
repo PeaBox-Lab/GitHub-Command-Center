@@ -1,9 +1,7 @@
 from __future__ import annotations
 import tkinter as tk
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass
 from tkinter import ttk
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
 
 # Corporate color palette - professional light/dark themes
 CORPORATE_PALETTES = {
@@ -47,85 +45,62 @@ class ThemePreferences:
 class CorporateStyleManager:
     """Manages corporate-style theming with light/dark support."""
 
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, mode: str = "light"):
         self.root = root
-        self.theme = ThemePreferences()
-        self._palette = CORPORATE_PALETTES["light"]
+        self.theme = ThemePreferences(mode=mode if mode in CORPORATE_PALETTES else "light")
+        self._palette = CORPORATE_PALETTES[self.theme.mode]
         self._setup_themes()
         self._apply_theme()
 
     def _setup_themes(self):
-        """Define both light and dark color schemes."""
-        for palette_name in CORPORATE_PALETTES:
-            palette = CORPORATE_PALETTES[palette_name]
-            # Configure ttk styles for each palette
+        """Select the base ttk theme; the active palette is applied in _apply_theme."""
+        try:
             ttk.Style().theme_use("clam")
-            style = ttk.Style()
-            style.theme_use("clam")
-            style.configure(
-                f"Corp.TButton",
-                font=("Segoe UI", 10),
-                padding=(10, 7),
-                background=palette["bg"],
-                foreground=palette["text"],
-            )
-            style.map(
-                f"Corp.TButton",
-                background=[("active", palette["accent_active"])],
-            )
-            style.configure(
-                f"Corp.Accent.TButton",
-                font=("Segoe UI Semibold", 10),
-                padding=(10, 7),
-                background=palette["accent"],
-                foreground="white",
-            )
-            style.map(
-                f"Corp.Accent.TButton",
-                background=[("active", palette["accent_active"])],
-            )
-            style.configure(
-                f"Corp.Treeview",
-                font=("Segoe UI", 10),
-                rowheight=32,
-                background=palette["card_bg"],
-                fieldbackground=palette["card_bg"],
-                foreground=palette["text"],
-            )
-            style.configure(
-                f"Corp.Treeview.Heading",
-                font=("Segoe UI Semibold", 9),
-                padding=8,
-                background=palette["card_bg"],
-                foreground=palette["muted"],
-            )
-            style.map(
-                f"Corp.Treeview",
-                background=[("selected", palette["accent"])],
-                foreground=[("selected", "white")],
-            )
-            style.configure(
-                f"Corp.TNotebook",
-                background=palette["bg"],
-                borderwidth=0,
-            )
-            style.configure(
-                f"Corp.TNotebook.Tab",
-                font=("Segoe UI", 9),
-                padding=(10, 7),
-                background=palette["bg"],
-                foreground=palette["muted"],
-            )
+        except tk.TclError:
+            pass
 
     def set_mode(self, mode: str):
         """Switch between light and dark themes."""
         if mode in CORPORATE_PALETTES:
             self.theme.mode = mode
+            self.theme.last_used = mode
             self._palette = CORPORATE_PALETTES[mode]
             self._apply_theme()
 
+    def toggle_theme(self) -> str:
+        """Toggle light/dark and return the new mode."""
+        mode = "dark" if self.theme.mode == "light" else "light"
+        self.set_mode(mode)
+        return mode
+
     def get_mode(self) -> str:
         return self.theme.mode
+
+    @property
+    def palette(self) -> dict[str, str]:
+        """Read-only view of active colors for tk widgets."""
+        return dict(self._palette)
+
+    def apply_to_tree(self, widget, *, depth: int = 8):
+        """Recursively recolour plain tk.Frame/tk.Label widgets after a theme change."""
+        if depth <= 0:
+            return
+        try:
+            keys = widget.keys()
+        except tk.TclError:
+            return
+        changes = {}
+        if "background" in keys:
+            changes["background"] = self._palette["bg"]
+        if "foreground" in keys and isinstance(widget, tk.Label):
+            changes["foreground"] = self._palette["text"]
+        if changes:
+            try:
+                widget.config(**changes)
+            except tk.TclError:
+                pass
+        for child in widget.winfo_children():
+            self.apply_to_tree(child, depth=depth - 1)
 
     def _apply_theme(self):
         """Apply the current theme palette to all UI elements."""
@@ -206,7 +181,7 @@ def apply_modern_style(widget) -> ttk.Style:
     """
     style = ttk.Style(widget)
     try: style.theme_use("clam")
-    except Exception: pass
+    except tk.TclError: pass
     style.configure("TButton", font=("Segoe UI", 9), padding=(10, 7), background="#f8fafc")
     style.map("TButton", background=[("active", "#e5e7eb")])
     style.configure(

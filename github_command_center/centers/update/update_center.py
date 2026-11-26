@@ -3,12 +3,13 @@ from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report
 import json,tkinter as tk
 from pathlib import Path
 from tkinter import filedialog,messagebox,ttk
+from ... import __version__
 from ...services.update_service import UpdateService
 
 class UpdateCenter(tk.Toplevel):
     """User-confirmed, offline-verifiable update staging center."""
-    def __init__(self,parent,repo=None,current_version="3.61.0"):
-        super().__init__(parent);self.current=current_version;self.service=UpdateService();self.metadata_path=tk.StringVar();self.installer=tk.StringVar();self.title("Verified Update Center");self.geometry("940x650");self._build()
+    def __init__(self,parent,repo=None,current_version=None):
+        super().__init__(parent);self.current=current_version or __version__;self.service=UpdateService();self.metadata_path=tk.StringVar();self.installer=tk.StringVar();self.title("Verified Update Center");self.geometry("940x650");self._build()
     def _build(self):
         f=ttk.Frame(self,padding=14);f.pack(fill="both",expand=True)
         for row,(label,var,cmd) in enumerate((("Update metadata",self.metadata_path,self.choose_metadata),("Downloaded installer",self.installer,self.choose_installer))):

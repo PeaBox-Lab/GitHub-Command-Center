@@ -1,6 +1,7 @@
 from __future__ import annotations
 import ast,json,re,sys
 from pathlib import Path
+from version_info import project_version
 ROOT=Path(__file__).resolve().parents[1]
 shell=ROOT/'github_command_center/local_git_gui.py';domains=sorted(p for p in (ROOT/'github_command_center/features/domains').glob('*.py') if p.name!='__init__.py')
 facades=[ROOT/'github_command_center/features'/n for n in ('workspace_tools.py','repository_tools.py','expert_tools.py')]
@@ -14,5 +15,5 @@ for k,v in limits.items():
  if k=='domain_modules':
   if metrics[k]!=v:fail.append(f'{k}: {metrics[k]} != {v}')
  elif metrics[k]>v:fail.append(f'{k}: {metrics[k]} > {v}')
-report={'version':'3.81.0','metrics':metrics,'limits':limits,'passed':not fail,'failures':fail,'modules':dm}
+report={'version':project_version(),'metrics':metrics,'limits':limits,'passed':not fail,'failures':fail,'modules':dm}
 (ROOT/'architecture-gate.json').write_text(json.dumps(report,indent=2));print(json.dumps(report,indent=2));raise SystemExit(bool(fail))

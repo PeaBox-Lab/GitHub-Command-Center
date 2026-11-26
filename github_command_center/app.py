@@ -3,14 +3,17 @@ from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report
 import os
 import threading
 import tkinter as tk
+import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from . import __version__
 from .config import load_config, save_config
 from .github_api import GitHubClient
 from .git_ops import clone_repo, git_available, pull_repo, status_repo
 from .local_git_gui import LocalGitWindow
+from .services.preferences_service import PreferencesService
 from .ui.styles import CorporateStyleManager, ThemePreferences
 
 # Color constants retained for backward compatibility
@@ -27,13 +30,15 @@ theme_manager: CorporateStyleManager | None = None
 class GitHubCommandCenter(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("GitHub Command Center 3.2")
+        self.title(f"GitHub Command Center {__version__}")
         self.geometry("1400x860")
         self.minsize(1120, 720)
 
         # Initialize corporate theme manager
         global theme_manager
-        theme_manager = CorporateStyleManager(self)
+        self.preferences = PreferencesService()
+        theme_manager = CorporateStyleManager(self, self.preferences.load().get("theme_mode", "light"))
+        self.theme_button = None
         self.configure(bg=theme_manager._palette["bg"])
 
         self.config_data = load_config()
@@ -182,7 +187,7 @@ class GitHubCommandCenter(tk.Tk):
         self.switch(self.current_view)
 
     def switch(self, name):
-        if not self.client and name != "Settings": return self.show_connect()
+        if not self.client and name not in ("Settings", "Local Git"): return self.show_connect()
         self.current_view = name; self.title_label.config(text=name)
         for n,b in self.nav_buttons.items(): 
             if theme_manager:
@@ -290,17 +295,15 @@ class GitHubCommandCenter(tk.Tk):
                                   command=self._toggle_theme, bg="white", fg=TEXT,
                                   font=("Segoe UI", 9), cursor="hand2")
             theme_btn.pack(anchor="w", padx=16, pady=(4, 0))
+            self.theme_button = theme_btn
 
     def _toggle_theme(self):
-        """Toggle between light and dark corporate themes."""
+        """Toggle between light and dark corporate themes and persist the choice."""
         if theme_manager:
             new_mode = theme_manager.toggle_theme()
-            # Update the button text
-            for widget in self.winfo_children():
-                for child in widget.winfo_children():
-                    if isinstance(child, tk.Button) and "Mode:" in child.cget("text"):
-                        child.config(text=f"🌙 Mode: {new_mode.title()}")
-                        break
+            self.preferences.update(theme_mode=new_mode)
+            if self.theme_button is not None:
+                self.theme_button.config(text=f"🌙 Mode: {new_mode.title()}")
 
     def new_repository(self):
         if not self.client: return self.show_connect()
@@ -342,4 +345,14 @@ class GitHubCommandCenter(tk.Tk):
 
 
 def main():
-    GitHubCommandCenter().mainloop()
+    """Launch the unified command center.
+
+    The legacy GitHub-first shell remains importable for compatibility. Set
+    ``GCC_LEGACY_UI=1`` to open it explicitly.
+    """
+    if os.getenv("GCC_LEGACY_UI") == "1":
+        GitHubCommandCenter().mainloop()
+        return
+    from .ui.shell import main as modern_main
+
+    modern_main()

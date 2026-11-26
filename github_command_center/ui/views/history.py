@@ -1,0 +1,83 @@
+"""History view: readable log with a detail pane."""
+
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from .base import BaseView, action_button, card, empty_state, tree
+
+
+class HistoryView(BaseView):
+    def build(self):
+        self.root = tk.Frame(self.parent, bg=self.colors["page"])
+        self.root.pack(fill="both", expand=True)
+        self._render()
+        return self
+
+    def refresh(self):
+        for child in self.root.winfo_children():
+            child.destroy()
+        self._render()
+
+    def _render(self):
+        if self.app.current_repo() is None:
+            empty_state(self.root, "No repository selected", "Choose a repository to browse its history.", action="Choose repository", command=self.app.choose_repo).pack(fill="both", expand=True)
+            return
+
+        box = card(self.root, "Commit history", "Select a commit to inspect it. The graph view is available in the command palette.")
+        box.pack(fill="x", pady=(0, 10))
+        row = tk.Frame(box, bg=self.colors["card"])
+        row.pack(fill="x", padx=14, pady=(0, 12))
+        self.query = tk.StringVar()
+        entry = ttk.Entry(row, textvariable=self.query, font=("Segoe UI", 10))
+        entry.pack(side="left", fill="x", expand=True)
+        entry.bind("<KeyRelease>", lambda _e: self._load())
+        action_button(row, "Graph view", lambda: self.app.launch("graph")).pack(side="left", padx=6)
+        action_button(row, "Blame / inspect", lambda: self.app.launch("history")).pack(side="left", padx=3)
+
+        body = ttk.Panedwindow(self.root, orient="horizontal")
+        body.pack(fill="both", expand=True)
+        left = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
+        right = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
+        body.add(left, weight=3)
+        body.add(right, weight=2)
+
+        self.commits = tree(
+            left,
+            ("hash", "date", "author", "subject"),
+            {"hash": "Commit", "date": "Date", "author": "Author", "subject": "Subject"},
+            {"hash": 95, "date": 100, "author": 150, "subject": 520},
+        )
+        self.commits.pack(fill="both", expand=True, padx=10, pady=10)
+        self.commits.bind("<<TreeviewSelect>>", lambda _e: self._detail())
+
+        self.detail = tk.Text(right, wrap="word", font=("Consolas", 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], bd=0)
+        self.detail.pack(fill="both", expand=True, padx=10, pady=10)
+        self._load()
+
+    def _load(self):
+        self.commits.delete(*self.commits.get_children())
+        args = ["log", "-200", "--date=short", "--pretty=format:%h%x09%ad%x09%an%x09%s"]
+        query = self.query.get().strip()
+        if query:
+            args.insert(1, f"--grep={query}")
+        value = self.safe(*args)
+        for index, line in enumerate(value.splitlines()):
+            fields = (line.split("\t") + ["", "", "", ""])[:4]
+            self.commits.insert("", "end", iid=str(index), values=tuple(field.strip() for field in fields))
+        self.detail.delete("1.0", "end")
+        self.detail.insert("1.0", "Select a commit to see its full details.")
+
+    def _detail(self):
+        selection = self.commits.selection()
+        if not selection:
+            return
+        sha = self.commits.item(selection[0], "values")[0]
+        value = self.safe("show", "--stat", "--format=fuller", sha)
+        self.detail.delete("1.0", "end")
+        self.detail.insert("1.0", value)
+
+
+def build(app, parent):
+    return HistoryView(app, parent).build()

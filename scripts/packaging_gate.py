@@ -1,6 +1,11 @@
 from __future__ import annotations
-import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, tomllib, zipfile
+import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 ROOT=Path(__file__).resolve().parents[1]
 from version_info import project_version
 VERSION=project_version()
@@ -32,7 +37,8 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--output-dir',default='dist');ap.add_argument('--evidence-dir',default='release-evidence');args=ap.parse_args()
     pyproject=tomllib.loads((ROOT/'pyproject.toml').read_text());pkg=(ROOT/'github_command_center/__init__.py').read_text()
     failures=[]
-    if pyproject['project']['version']!=VERSION: failures.append('pyproject version mismatch')
+    if pyproject['project'].get('dynamic')!=['version']: failures.append('pyproject version is not dynamic')
+    if pyproject['tool']['setuptools']['dynamic']['version']['attr']!='github_command_center.__version__': failures.append('pyproject version attr mismatch')
     if f'__version__ = "{VERSION}"' not in pkg: failures.append('package version mismatch')
     outdir=ROOT/args.output_dir; evidence=ROOT/args.evidence_dir; shutil.rmtree(outdir,ignore_errors=True);outdir.mkdir();evidence.mkdir(exist_ok=True)
     archive=outdir/f'{NAME}.zip'; build_zip(archive)

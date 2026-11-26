@@ -16,7 +16,8 @@ def test_dependabot_covers_pip_and_actions():
     t=(ROOT/'.github/dependabot.yml').read_text(); assert 'package-ecosystem: pip' in t and 'package-ecosystem: github-actions' in t
 
 def test_workflow_yaml_is_valid():
- import yaml
+ import pytest
+ yaml = pytest.importorskip('yaml')
  for path in WF.glob('*.yml'):
   assert yaml.safe_load(path.read_text(encoding='utf-8')) is not None
 

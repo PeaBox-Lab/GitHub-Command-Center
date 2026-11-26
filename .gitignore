@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.tox/
+
+# Tests, coverage and reports
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+test-output/
+test_output*.txt
+test_results.txt
+*.log
+
+# Packaging and build output
+build/
+dist/
+*.spec.bak
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

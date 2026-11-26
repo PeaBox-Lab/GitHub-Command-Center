@@ -29,35 +29,57 @@ class GitService:
     ) -> CommandResult:
         command = ("git", *map(str, args))
         try:
-            process = subprocess.run(
-                command,
-                cwd=self.repository,
-                input=input_text,
-                text=True,
-                capture_output=True,
-                timeout=timeout or self.timeout,
-                encoding="utf-8",
-                errors="replace",
-            )
+            if input_text is not None:
+                # Bytes on stdin keep LF intact on Windows. text=True would
+                # translate newlines to CRLF and break `git apply` patches.
+                process = subprocess.run(
+                    command,
+                    cwd=self.repository,
+                    input=input_text.encode("utf-8"),
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=timeout or self.timeout,
+                )
+                stdout = self._as_text(process.stdout)
+                stderr = self._as_text(process.stderr)
+            else:
+                process = subprocess.run(
+                    command,
+                    cwd=self.repository,
+                    text=True,
+                    capture_output=True,
+                    timeout=timeout or self.timeout,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+                stdout, stderr = process.stdout, process.stderr
             result = CommandResult(
                 args=command,
                 cwd=self.repository,
                 returncode=process.returncode,
-                stdout=process.stdout,
-                stderr=process.stderr,
+                stdout=stdout,
+                stderr=stderr,
             )
         except subprocess.TimeoutExpired as exc:
             result = CommandResult(
                 args=command,
                 cwd=self.repository,
                 returncode=124,
-                stdout=exc.stdout or "",
-                stderr=exc.stderr or f"Timed out after {timeout or self.timeout} seconds.",
+                stdout=self._as_text(exc.stdout),
+                stderr=self._as_text(exc.stderr) or f"Timed out after {timeout or self.timeout} seconds.",
                 timed_out=True,
             )
         if check and not result.ok:
             raise GitCommandError(result)
         return result
+
+    @staticmethod
+    def _as_text(value) -> str:
+        if value is None:
+            return ""
+        if isinstance(value, bytes):
+            return value.decode("utf-8", errors="replace")
+        return str(value)
 
     def text(self, *args: str, **kwargs) -> str:
         return self.execute(*args, **kwargs).output
