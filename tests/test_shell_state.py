@@ -60,7 +60,8 @@ def test_launch_and_favorite_keep_prefs_dict_and_sidebar_works(tmp_path, monkeyp
         for button in buttons:
             button.invoke()
             app.update_idletasks()
-            expected = button.cget("text").split()[-1].lower()
-            assert app._current_view == expected
+            label = button.cget("text").split()[-1]
+            assert app._current_view == label.lower()
+            assert label in app.title()
     finally:
         app.destroy()

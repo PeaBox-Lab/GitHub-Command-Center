@@ -218,10 +218,19 @@ class CommandCenterApp(tk.Tk):
         frame.tkraise()
         view.refresh()
         self._current_view = view_id
+        label = dict((item[0], item[1]) for item in NAVIGATION)[view_id]
         accent = self.theme.palette["accent"]
         for key, button in self._nav_buttons.items():
-            button.config(bg=accent if key == view_id else "#182235", fg="white" if key == view_id else "#d7deea")
-        self.set_status(f"{dict((item[0], item[1]) for item in NAVIGATION)[view_id]} view")
+            active = key == view_id
+            button.config(
+                bg=accent if active else "#182235",
+                fg="white" if active else "#d7deea",
+                font=("Segoe UI Semibold" if active else "Segoe UI", 10),
+                relief="sunken" if active else "flat",
+            )
+        # Visible confirmation even if the content pane is scrolled off-screen.
+        self.title(f"Command Center {__version__} — {label}")
+        self.set_status(f"{label} view")
 
     def refresh_active(self) -> None:
         view = self._views.get(self._current_view)
