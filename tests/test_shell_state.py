@@ -18,7 +18,7 @@ def test_launch_and_favorite_keep_prefs_dict_and_sidebar_works(tmp_path, monkeyp
 
     monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
     try:
-        app = shell.CommandCenterApp()
+        app = shell.CommandCenterApp(auto_onboard=False)
     except tk.TclError as exc:  # no display on CI
         pytest.skip(f"Tk is not available: {exc}")
     try:

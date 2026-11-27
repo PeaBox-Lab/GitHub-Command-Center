@@ -109,6 +109,7 @@ _COMMANDS = (
     _c("recovery", "Recovery center", "Recover", "reflog lost commit restore reset", "github_command_center.centers.recovery", "RecoveryDashboardV2", "Find and restore lost work safely."),
     _c("backup-restore", "Backup & restore", "Recover", "backup restore checkpoint bundle", "github_command_center.centers.recovery", "RecoveryDashboardV2", "Safety branches and restore points."),
     # Workspace & settings
+    _c("setup-workspace", "Set up workspace", "Workspace", "onboarding setup workspace root discover repositories", "github_command_center.ui.onboarding", "WorkspaceSetupCenter", "Choose where your projects live and review their health.", "none"),
     _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export group", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories.", "none"),
     _c("dashboard", "Operations dashboard", "Workspace", "dashboard next action portfolio", "github_command_center.features.domains.workspace_operations", "RepositoryDashboardCenter", "A status overview across your work.", "none"),
     _c("plugins", "Plugin manager", "Workspace", "plugins extensions trust permissions", "github_command_center.centers.plugin_security_center", "PluginSecurityCenter", "Review and manage trusted extensions.", "none"),

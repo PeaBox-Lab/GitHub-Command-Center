@@ -27,11 +27,13 @@ from ..config import load_config
 from ..core.command_gateway import git
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.git_service import GitService
+from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
 from ..providers import ProviderRegistry
 from . import command_registry as registry
 from .command_palette import CommandPalette
+from .onboarding import ONBOARDING_VERSION, OnboardingDialog
 from .repo_picker import RepoPicker
 from .styles import CorporateStyleManager
 from .views import VIEW_MODULES
@@ -50,10 +52,13 @@ NAVIGATION = (
 class CommandCenterApp(tk.Tk):
     """Unified, local-first desktop shell."""
 
-    def __init__(self):
+    def __init__(self, *, auto_onboard: bool = True):
         super().__init__()
         self._preferences = PreferencesService()
         self.prefs = self._preferences.load()
+        self.portfolio = PortfolioDashboardService(
+            cache_path=self._preferences.path.parent / ".gccc-portfolio.json"
+        )
         self.providers = ProviderRegistry(lambda args: self.external(*args))
         self.providers.load_entry_points()
         self.theme = CorporateStyleManager(self, self.prefs.get("theme_mode", "light"))
@@ -82,6 +87,8 @@ class CommandCenterApp(tk.Tk):
         self.show_view("home")
         self.after(120, self._poll_events)
         self.discover()
+        if auto_onboard and self._needs_onboarding():
+            self.after_idle(self.open_onboarding)
 
     # ---------------------------------------------------------------- shell
     def _build_shell(self) -> None:
@@ -422,6 +429,10 @@ class CommandCenterApp(tk.Tk):
                 else:
                     self.repositories = list(payload)
                     self.set_status(f"Found {len(self.repositories)} repositories")
+                    try:
+                        self.portfolio.adopt_discovered(self.repositories, self._roots())
+                    except HANDLED_EXCEPTIONS as exc:
+                        self.set_status(f"Portfolio refresh failed: {exc}")
                 self._update_repo_label()
                 for callback in self._callbacks:
                     callback()
@@ -491,6 +502,17 @@ class CommandCenterApp(tk.Tk):
             self._repo_label.set(f"{info.name}   ·   {info.branch or 'detached'}   ·   {info.health}")
         else:
             self._repo_label.set(str(self.repo))
+
+    def _needs_onboarding(self) -> bool:
+        completed = bool(self.prefs.get("onboarding_complete"))
+        version = self.prefs.get("onboarding_version", 0)
+        return not completed or str(version) != str(ONBOARDING_VERSION)
+
+    def open_onboarding(self) -> OnboardingDialog:
+        """Open the local-only workspace setup wizard."""
+        dialog = OnboardingDialog(self)
+        dialog.lift()
+        return dialog
 
     def choose_repo(self) -> None:
         picker = RepoPicker(
@@ -642,6 +664,7 @@ class CommandCenterApp(tk.Tk):
         messagebox.showinfo(
             "Command Center",
             "Local Git works without any account.\n\n"
+            "Home    set up your workspace and review the portfolio\n"
             "Ctrl+K  search every tool\n"
             "F5      refresh\n"
             "Ctrl+1…7 switch views\n"

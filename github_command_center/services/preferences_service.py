@@ -14,6 +14,8 @@ DEFAULTS = {
     # Modern command center state
     "last_repo": "",
     "workspace_roots": [],
+    "onboarding_complete": False,
+    "onboarding_version": 1,
     "favorites": [],
     "recents": [],
     "font_scale": 1.0,

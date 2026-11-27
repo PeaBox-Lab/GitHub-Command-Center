@@ -38,6 +38,7 @@ class RepositoryInfo:
     name: str
     branch: str = ""
     changed: int = 0
+    upstream: str = ""
     ahead: int = 0
     behind: int = 0
     valid: bool = True
@@ -123,6 +124,7 @@ def inspect_repo(path: Path | str) -> RepositoryInfo:
             "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False
         )
         if upstream.ok:
+            info.upstream = upstream.stdout.strip()
             info.ahead = int(service.text("rev-list", "--count", "@{u}..HEAD").strip() or 0)
             info.behind = int(service.text("rev-list", "--count", "HEAD..@{u}").strip() or 0)
     except (GitCommandError, FileNotFoundError, OSError, ValueError) as exc:

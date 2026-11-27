@@ -4,7 +4,17 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from .base import BaseView, action_button, card, empty_state, section, status_badge, tree
+from ...core.error_boundary import HANDLED_EXCEPTIONS
+from .base import (
+    HEALTH_COLORS,
+    BaseView,
+    action_button,
+    card,
+    empty_state,
+    section,
+    status_badge,
+    tree,
+)
 
 
 class HomeView(BaseView):
@@ -23,6 +33,8 @@ class HomeView(BaseView):
         return self.app.current_repo()
 
     def _render(self):
+        if self.app._needs_onboarding():
+            self._setup_banner()
         section(self.root, "Your workspace", "One place to see what needs you today.")
         repo = self._repo()
         if repo is None:
@@ -36,6 +48,7 @@ class HomeView(BaseView):
             box.pack(fill="both", expand=True, pady=12)
             actions = tk.Frame(self.root, bg=self.colors["page"])
             actions.pack(fill="x", padx=12, pady=(0, 12))
+            action_button(actions, "Set up workspace…", self.app.open_onboarding, primary=True).pack(side="left", padx=4)
             action_button(actions, "Clone repository…", self.app.clone_repository).pack(side="left", padx=4)
             action_button(actions, "Refresh workspace", lambda: self.app.discover(callback=self.refresh)).pack(side="left", padx=4)
             return
@@ -49,23 +62,33 @@ class HomeView(BaseView):
 
         self._next_action(summary)
         self._quick_actions()
+        self._portfolio()
 
-        work = card(self.root, "Repositories in this workspace")
-        work.pack(fill="both", expand=True)
-        columns = ("name", "health", "details", "location")
-        widget = tree(
-            work,
-            columns,
-            {"name": "Repository", "health": "Status", "details": "Details", "location": "Location"},
-            {"name": 170, "health": 150, "details": 240, "location": 340},
+    def _setup_banner(self) -> None:
+        box = tk.Frame(
+            self.root,
+            bg=self.colors["soft"],
+            highlightbackground=self.colors["border"],
+            highlightthickness=1,
         )
-        for item in self.app.repositories:
-            widget.insert("", "end", iid=str(item.path), values=(item.name, item.health, item.summary, str(item.path)))
-        widget.pack(fill="both", expand=True, padx=14, pady=(4, 14))
-        widget.bind("<Double-1>", lambda _e: self._open_selected(widget))
-        widget.bind("<Return>", lambda _e: self._open_selected(widget))
-        widget.bind("<space>", lambda _e: self._open_selected(widget))
-        action_button(work, "Refresh workspace", lambda: self.app.discover(callback=self.refresh)).pack(anchor="w", padx=14, pady=(0, 14))
+        box.pack(fill="x", pady=(0, 10))
+        tk.Label(
+            box,
+            text="New here? Let GCC find your projects first.",
+            bg=self.colors["soft"],
+            fg=self.colors["soft_text"],
+            font=("Segoe UI Semibold", 11),
+        ).pack(anchor="w", padx=14, pady=(10, 2))
+        tk.Label(
+            box,
+            text="Choose a workspace root and review Ready / Needs attention cards. No sign-in required.",
+            bg=self.colors["soft"],
+            fg=self.colors["soft_message"],
+            font=("Segoe UI", 9),
+            wraplength=760,
+            justify="left",
+        ).pack(anchor="w", padx=14)
+        action_button(box, "Set up workspace", self.app.open_onboarding, primary=True).pack(anchor="w", padx=14, pady=10)
 
     def _next_action(self, parent):
         repo = self._repo()
@@ -124,6 +147,179 @@ class HomeView(BaseView):
                 command,
                 primary=index == 0,
             ).pack(side="left", padx=(4 if index == 0 else 2, 2))
+
+    # -------------------------------------------------------------- portfolio
+    def _portfolio(self) -> None:
+        snapshot = self.app.portfolio.snapshot
+        work = card(
+            self.root,
+            "Workspace portfolio",
+            "Local Git state is always ready. Forge status loads only when you ask for it.",
+        )
+        work.pack(fill="both", expand=True)
+        columns = ("name", "health", "details", "forge", "location")
+        widget = tree(
+            work,
+            columns,
+            {
+                "name": "Repository",
+                "health": "Status",
+                "details": "Local state",
+                "forge": "Forge",
+                "location": "Location",
+            },
+            {"name": 160, "health": 145, "details": 210, "forge": 150, "location": 290},
+        )
+        for health, color in HEALTH_COLORS.items():
+            widget.tag_configure(health, foreground=color)
+        for path, name, health, details, forge in self._portfolio_rows():
+            widget.insert(
+                "",
+                "end",
+                iid=path,
+                values=(name, health, details, forge, path),
+                tags=(health,),
+            )
+        widget.pack(fill="both", expand=True, padx=14, pady=(4, 12))
+        widget.bind("<Double-1>", lambda _e: self._open_selected(widget))
+        widget.bind("<Return>", lambda _e: self._open_selected(widget))
+        widget.bind("<space>", lambda _e: self._open_selected(widget))
+        self._portfolio_tree = widget
+
+        controls = tk.Frame(work, bg=self.colors["card"])
+        controls.pack(fill="x", padx=14, pady=(0, 14))
+        action_button(
+            controls,
+            "Refresh local status",
+            lambda: self.app.discover(callback=self.refresh),
+        ).pack(side="left", padx=(0, 6))
+        action_button(controls, "Load forge status", self._load_forge).pack(side="left", padx=6)
+        summary = snapshot.summary
+        if summary:
+            label = (
+                f"{summary.get('ready', 0)} ready · "
+                f"{summary.get('needs_attention', 0)} need attention · "
+                f"{sum(1 for value in (summary.get('dirty', 0), summary.get('ahead', 0), summary.get('behind', 0)) if value)} active"
+            )
+            tk.Label(
+                controls,
+                text=label,
+                bg=self.colors["card"],
+                fg=self.colors["muted"],
+                font=("Segoe UI", 9),
+            ).pack(side="right")
+
+    def _portfolio_rows(self) -> list[tuple[str, str, str, str, str]]:
+        snapshot = self.app.portfolio.snapshot
+        if snapshot.items:
+            return [
+                (
+                    item.path,
+                    item.name,
+                    item.local.health,
+                    self._local_details(item.local),
+                    self._forge_label(item.forge),
+                )
+                for item in snapshot.items
+            ]
+        return [
+            (
+                str(item.path),
+                item.name,
+                item.health,
+                item.summary,
+                "not loaded",
+            )
+            for item in self.app.repositories
+        ]
+
+    @staticmethod
+    def _local_details(local) -> str:
+        if not local.valid:
+            return local.error or "Unavailable"
+        parts = [local.branch or "detached"]
+        if local.changed:
+            parts.append(f"{local.changed} change{'s' if local.changed != 1 else ''}")
+        if local.ahead is not None or local.behind is not None:
+            parts.append(f"+{local.ahead or 0}/-{local.behind or 0}")
+        return "  ·  ".join(parts)
+
+    @staticmethod
+    def _forge_label(forge) -> str:
+        if forge.status == "error":
+            return "Forge error — retry"
+        if forge.status != "ok":
+            return "not loaded"
+        parts: list[str] = []
+        if forge.pull_requests:
+            parts.append(f"PR {len(forge.pull_requests)}")
+        if forge.review_requested is not None:
+            parts.append(f"review {forge.review_requested}")
+        if forge.ci_status != "unknown":
+            parts.append(f"CI {forge.ci_status}")
+        return "  ·  ".join(parts) or "No open items"
+
+    def _load_forge(self) -> None:
+        tree_widget = getattr(self, "_portfolio_tree", None)
+        selection = tree_widget.selection() if tree_widget else ()
+        path = selection[0] if selection else (self.app.repo or "")
+        if not path:
+            self.app.set_status("Choose a repository before loading forge status.")
+            return
+        provider = next(
+            (
+                item
+                for item in self.app.providers.available_forges()
+                if "pull_requests" in item.info.capabilities
+            ),
+            None,
+        )
+        if provider is None:
+            self.app.set_status("Install gh or glab to load forge status.")
+            return
+        self.app.set_status(f"Loading {provider.info.name} status…")
+        self.app.run_provider_call(
+            provider,
+            "pull_requests",
+            lambda rows, error: self._forge_pull_requests(
+                provider, path, rows, error
+            ),
+            25,
+        )
+
+    def _forge_pull_requests(self, provider, path: str, rows, error: str | None) -> None:
+        if error:
+            self._attach_forge(path, provider, error=error)
+            return
+        workflows = getattr(provider, "workflows", None)
+        if not callable(workflows):
+            self._attach_forge(path, provider, pull_requests=rows)
+            return
+        self.app.run_provider_call(
+            provider,
+            "workflows",
+            lambda ci_rows, ci_error: self._attach_forge(
+                path,
+                provider,
+                pull_requests=rows,
+                workflows=ci_rows,
+                error=ci_error or "",
+            ),
+            10,
+        )
+
+    def _attach_forge(self, path: str, provider, **values) -> None:
+        try:
+            self.app.portfolio.attach_forge(path, provider=provider.info.id, **values)
+        except HANDLED_EXCEPTIONS as exc:
+            self.app.set_status(f"Forge status failed: {exc}")
+            return
+        error = values.get("error")
+        if error:
+            self.app.set_status(f"Forge status failed: {error}")
+        else:
+            self.app.set_status(f"Loaded {provider.info.name} status")
+        self.refresh()
 
     def _open_selected(self, widget):
         selection = widget.selection()

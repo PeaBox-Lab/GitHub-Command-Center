@@ -20,7 +20,7 @@ def _temp_app(tmp_path, monkeypatch):
 
     monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
     try:
-        return tk, shell.CommandCenterApp()
+        return tk, shell.CommandCenterApp(auto_onboard=False)
     except tk.TclError as exc:
         pytest.skip(f"Tk is not available: {exc}")
 

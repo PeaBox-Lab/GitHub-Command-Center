@@ -61,7 +61,7 @@ def test_forge_view_loads_pull_requests_without_blocking(tmp_path, monkeypatch):
 
     monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
     try:
-        app = shell.CommandCenterApp()
+        app = shell.CommandCenterApp(auto_onboard=False)
     except tk.TclError as exc:
         pytest.skip(f"Tk is not available: {exc}")
     try:

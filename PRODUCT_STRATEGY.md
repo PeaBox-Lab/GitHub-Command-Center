@@ -4,13 +4,14 @@
 **Applies to:** v3.82.0 source (latest commit labelled "v3.83")
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
-**Implementation status (2026-11-27):**
+**Implementation status (2026-11-28):**
 - **UI revamp — done.** New local-first shell (`github_command_center/ui/shell.py`), seven stable views, lazy specialist centers, fuzzy/favorite/recent command palette, repository discovery/picker, persisted theme/last repository, keyboard navigation and accessible theming. Entry point now opens the new shell (`GCC_LEGACY_UI=1` restores the old one).
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
+- **Phase 1 foundation — done.** First-run/local-only setup wizard, persisted workspace roots and setup completion, reusable portfolio snapshot service, Home portfolio with local health plus on-demand PR/CI status, and a command-palette entry to rerun setup. Fresh full suite: 282 passed, 2 skipped.
 - **Phase 2 foundation — done.** `github_command_center/providers/` defines `ForgeProvider`, `ToolProvider` and `AppLauncher`, with GitHub (`gh`) and GitLab (`glab`, including self-managed hosts) adapters, entry-point discovery, normalized review rows, capability-gated Forge actions, and one shared conformance suite for both forges.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** finish Phase 1 first-run/onboarding wizard and portfolio dashboard, then the remaining Phase 2 adapters (Gitea/Forgejo, Bitbucket, Azure DevOps) and per-provider credentials.
+- **Next:** finish Phase 1 activation measurement and README landing-page polish, then the remaining Phase 2 adapters (Gitea/Forgejo, Bitbucket, Azure DevOps) and per-provider credentials.
 
 ---
 
@@ -221,11 +222,11 @@ Each phase has a **goal**, **build list**, and **exit criteria**. Do not start t
 **Goal:** make the first five minutes magical and define the metric you will optimize.
 
 **Build**
-- Onboarding wizard: pick workspace root → auto-discover Git repos → run health checks → show "Ready / Needs attention" cards.
-- Portfolio dashboard: repo cards with branch, dirty state, ahead/behind, PRs needing review, CI status — from local Git + GitHub.
+- Onboarding wizard: pick workspace root → auto-discover Git repos → run health checks → show "Ready / Needs attention" cards. *Shipped as a local-only, re-openable wizard in the unified shell.*
+- Portfolio dashboard: repo cards with branch, dirty state, ahead/behind, PRs needing review, CI status — from local Git + GitHub. *Home now renders a local-first portfolio; forge columns are loaded only on request and never presented as zero when unloaded.*
 - One guided "happy path": **Select files → Preview → Commit → Push**, with safety confirmation and visible result. This is the activation event. *Shell workflow shipped; activation counter still open.*
 - Palette upgrades: fuzzy search, recents, favorites, per-command help text, keyboard-only flow. *Shipped in the unified shell.*
-- Local-only activation counters (opt-in, never uploaded) or simply a documented manual research method; decide and disclose.
+- Local-only activation counters (opt-in, never uploaded) or simply a documented manual research method; decide and disclose. **Decision:** ship no telemetry or counters; use manual research and opt-in interviews. The portfolio cache is local UI state, not an activation metric.
 - Rewrite README as a landing page: one-line description, animated GIF, install commands (pipx/winget/brew/scoop), 60-second quickstart, "What it does not do", license, contributing, good-first-issue labels, GitHub topics (`git`, `github`, `developer-tools`, `gui`, `python`, `tui`, `git-workflow`, `mcp`, `git-gui`), social preview image.
 - Recruit 10–50 design partners from recommendation threads with one-to-one messages.
 
