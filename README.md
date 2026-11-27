@@ -37,7 +37,7 @@ The v3.81 Workspace Profiles feature remains available for saving a friendly nam
 - Python 3.10 or newer.
 - Git installed and available on `PATH`.
 - Tkinter, normally included with standard Windows Python installations.
-- A forge CLI only for forge features: `gh`, `glab`, `gt`/`tea` or `az`. All Git and recovery tools work offline.
+- A forge CLI only for forge features: `gh`, `glab`, `gt`/`tea`, `bkt`/`bb` or `az`. All Git and recovery tools work offline.
 
 ### Linux Tkinter packages
 
@@ -131,11 +131,12 @@ The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 - **GitHub Enterprise Server** - `gh api --hostname` for self-hosted pull requests, issues and Actions.
 - **Gitea / Forgejo / Codeberg** - `gt pr list` (with `gt --host`) or the legacy `tea pulls list`.
 - **Azure DevOps** - `az repos pr list` with local organization/project/repository context.
+- **Bitbucket Cloud / Data Center** - `bkt pr list` or `bb pr list`, with optional workspace/project context.
 - **Third-party** - install a distribution that advertises a `gccc.providers` entry point. Providers implement `ForgeProvider`, `ToolProvider` or `AppLauncher` from `github_command_center.providers`; broken plugins are reported in the Forge view instead of stopping startup.
 
 All built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
 
-Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add` or `az login`. No sign-in or network call happens automatically.
+Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add`, `bkt auth login` / your `bb` login command or `az login`. No sign-in or network call happens automatically.
 
 ## Workspace Profiles help
 

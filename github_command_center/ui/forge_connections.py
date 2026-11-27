@@ -19,15 +19,17 @@ PROVIDERS = (
     ("github_enterprise", "GitHub Enterprise Server"),
     ("gitea", "Gitea / Forgejo / Codeberg"),
     ("azure_devops", "Azure DevOps"),
+    ("bitbucket", "Bitbucket Cloud / Data Center"),
 )
 
 LABELS = {
     "hostname": "Hostname",
     "cli": "CLI",
-    "host": "Instance host (gt)",
+    "host": "Host override",
     "organization": "Organization URL",
     "project": "Project",
     "repository": "Repository (optional)",
+    "workspace": "Workspace (Cloud)",
 }
 
 HELP = {
@@ -35,6 +37,7 @@ HELP = {
     "github_enterprise": "Enter your GitHub Enterprise Server hostname. Sign in with 'gh auth login --hostname ...'.",
     "gitea": "Choose 'auto' to use whichever CLI is installed. 'gt --host' supports custom instances; tea uses its own named login.",
     "azure_devops": "Set the context 'az repos pr list' should use. Sign in with 'az login' and install the azure-devops extension when prompted.",
+    "bitbucket": "Choose 'auto' to use bkt or bb. Cloud uses a workspace; Data Center uses a host and project. Sign in with 'bkt auth login' or your bb CLI's login command.",
 }
 
 

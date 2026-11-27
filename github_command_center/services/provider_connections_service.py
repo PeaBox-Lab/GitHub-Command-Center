@@ -16,6 +16,7 @@ CONNECTION_FIELDS: dict[str, tuple[str, ...]] = {
     "github_enterprise": ("hostname",),
     "gitea": ("cli", "host"),
     "azure_devops": ("organization", "project", "repository"),
+    "bitbucket": ("cli", "workspace", "project", "repository", "host"),
 }
 
 SECRET_MARKERS = ("token", "password", "secret", "credential", "apikey", "api_key")

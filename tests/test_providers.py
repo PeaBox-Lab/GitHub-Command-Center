@@ -8,6 +8,7 @@ from unittest import mock
 
 from github_command_center.providers import (
     AzureDevOpsForgeProvider,
+    BitbucketForgeProvider,
     GiteaForgeProvider,
     GitHubEnterpriseForgeProvider,
     GitHubForgeProvider,
@@ -181,13 +182,70 @@ class AzureDevOpsProviderTests(unittest.TestCase):
         self.assertEqual(rows[0]["author"]["login"], "dev@example.com")
 
 
+class BitbucketProviderTests(unittest.TestCase):
+    def test_bkt_envelope_is_normalized(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps(
+                {
+                    "pull_requests": [
+                        {
+                            "id": 42,
+                            "title": "Cloud fix",
+                            "state": "OPEN",
+                            "author": {"nickname": "dev"},
+                            "links": {"html": {"href": "https://bitbucket.org/o/r/pull-requests/42"}},
+                        }
+                    ]
+                }
+            )
+
+        with mock.patch(
+            "github_command_center.providers.bitbucket.shutil.which",
+            side_effect=lambda name: "/usr/bin/bkt" if name == "bkt" else None,
+        ):
+            provider = BitbucketForgeProvider(runner, workspace="team", repository="api")
+            self.assertTrue(provider.available())
+            rows = provider.pull_requests(6)
+        self.assertEqual(calls[0][:3], ("bkt", "pr", "list"))
+        self.assertIn("--workspace", calls[0])
+        self.assertEqual(rows[0]["number"], 42)
+        self.assertEqual(rows[0]["state"], "open")
+        self.assertEqual(rows[0]["author"]["login"], "dev")
+
+    def test_bb_flat_json_is_supported(self):
+        def runner(args):
+            return json.dumps(
+                [
+                    {
+                        "id": 7,
+                        "title": "BB fix",
+                        "state": "MERGED",
+                        "author": {"display_name": "Tester"},
+                        "url": "https://bitbucket.org/o/r/pull-requests/7",
+                    }
+                ]
+            )
+
+        with mock.patch(
+            "github_command_center.providers.bitbucket.shutil.which",
+            side_effect=lambda name: "/usr/bin/bb" if name == "bb" else None,
+        ):
+            provider = BitbucketForgeProvider(runner, cli="bb")
+            rows = provider.pull_requests()
+        self.assertEqual(rows[0]["state"], "closed")
+        self.assertEqual(rows[0]["author"]["login"], "Tester")
+
+
 class ProviderRegistryTests(unittest.TestCase):
     def setUp(self):
         self.registry = ProviderRegistry(lambda args: "")
 
     def test_builtin_forges_are_registered(self):
         self.assertEqual(
-            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops"},
+            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops", "bitbucket"},
             {forge.info.id for forge in self.registry.forges()},
         )
 
@@ -243,7 +301,7 @@ class ProviderRegistryTests(unittest.TestCase):
             self.registry.load_entry_points()
         self.assertEqual(
             {forge.info.id for forge in self.registry.forges()},
-            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops"},
+            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops", "bitbucket"},
         )
         self.assertTrue(self.registry.errors)
 

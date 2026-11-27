@@ -8,6 +8,7 @@ from typing import Iterable
 from ..core.error_boundary import HANDLED_EXCEPTIONS, report_error
 from .azure_devops import AzureDevOpsForgeProvider
 from .base import ForgeProvider, ProviderInfo, Runner
+from .bitbucket import BitbucketForgeProvider
 from .gitea import GiteaForgeProvider
 from .github import GitHubForgeProvider
 from .github_enterprise import GitHubEnterpriseForgeProvider
@@ -30,6 +31,7 @@ class ProviderRegistry:
         self.register_forge(GitHubEnterpriseForgeProvider(runner))
         self.register_forge(GiteaForgeProvider(runner))
         self.register_forge(AzureDevOpsForgeProvider(runner))
+        self.register_forge(BitbucketForgeProvider(runner))
 
     # ------------------------------------------------------------ registration
     def register_forge(self, provider: ForgeProvider) -> None:
