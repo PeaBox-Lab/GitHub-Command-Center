@@ -103,6 +103,7 @@ python -m pip install -e ".[dev]"
 5. Press `Ctrl+K` to search tools by name or intent, filter by category, and press `Ctrl+D` to favorite one. Favorites appear in the sidebar; `Ctrl+D` also works in the Tools view.
 6. Use **Sync** to fetch, pull or push. Push asks for confirmation first, and remote URLs with embedded credentials are redacted in the UI.
 7. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
+8. Use **Fleet operations** from Home or `Ctrl+K` to plan status, fetch, pull, push or branch creation across many repositories. Plans are dry-run by default.
 
 ## Main navigation
 
@@ -137,6 +138,12 @@ The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 All built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
 
 Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add`, `bkt auth login` / your `bb` login command or `az login`. No sign-in or network call happens automatically.
+
+### Fleet operations
+
+Open **Home -> Fleet operations** or press `Ctrl+K` and search "Fleet operations". Choose repositories with `Space`, pick an action, then press **Plan** to see a dry-run table before anything changes. **Run** asks for confirmation and produces the same table with real Git output.
+
+Fleet operations are local Git operations: status, fetch, pull (fast-forward only), push, and create branch. Dirty worktrees, divergent branches, missing upstreams and unpublished branches are skipped with a visible reason; no mutating command runs for those rows. A report can be exported as JSON. Fleet work runs on a background thread, so navigation and typing stay responsive, and it does not use forge credentials.
 
 ## Workspace Profiles help
 

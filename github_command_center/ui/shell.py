@@ -26,6 +26,7 @@ from .. import __version__
 from ..config import load_config
 from ..core.command_gateway import git
 from ..core.error_boundary import HANDLED_EXCEPTIONS
+from ..services.fleet_operations_service import FleetOperationsService
 from ..services.git_service import GitService
 from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
@@ -60,6 +61,7 @@ class CommandCenterApp(tk.Tk):
         self.portfolio = PortfolioDashboardService(
             cache_path=self._preferences.path.parent / ".gccc-portfolio.json"
         )
+        self.fleet = FleetOperationsService()
         self.providers = ProviderRegistry(lambda args: self.external(*args))
         self.connections = ProviderConnectionsService(
             self._preferences.path.parent / ".gccc-providers.json"
@@ -404,6 +406,35 @@ class CommandCenterApp(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def run_fleet_operation(
+        self,
+        operation: str,
+        repositories: list,
+        *,
+        dry_run: bool = True,
+        branch: str = "",
+        on_done: Callable | None = None,
+    ) -> None:
+        """Run a reviewed fleet plan off the Tk thread, then post its report."""
+
+        def work():
+            report = None
+            error = "Unexpected error"
+            try:
+                report = self.fleet.run(
+                    operation,
+                    repositories,
+                    dry_run=dry_run,
+                    branch=branch,
+                )
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("fleet", (on_done, report), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -455,6 +486,14 @@ class CommandCenterApp(tk.Tk):
                 if error:
                     self.set_status(f"Provider call failed: {error}")
                 callback(rows, error)
+            elif kind == "fleet":
+                callback, report = payload
+                if error:
+                    self.set_status(f"Fleet operation failed: {error}")
+                elif report is not None:
+                    self.set_status(f"Fleet {report.operation} complete")
+                if callback:
+                    callback(report, error)
         self.after(120, self._poll_events)
 
     def _refresh_active_view(self) -> None:
@@ -677,12 +716,12 @@ class CommandCenterApp(tk.Tk):
         messagebox.showinfo(
             "Command Center",
             "Local Git works without any account.\n\n"
-            "Home    set up your workspace and review the portfolio\n"
-            "Ctrl+K  search every tool\n"
+            "Home    set up your workspace, portfolio and fleet plans\n"
+            "Ctrl+K  search every tool, including Fleet operations\n"
             "F5      refresh\n"
             "Ctrl+1…7 switch views\n"
             "Ctrl+D  favorite a tool in the palette\n\n"
-            "Everything you see is on your machine. Forge features use the GitHub CLI when installed.",
+            "Everything you see is on your machine. Forge features use the forge CLI you configure.",
             parent=self,
         )
 

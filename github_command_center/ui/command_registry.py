@@ -112,6 +112,7 @@ _COMMANDS = (
     # Workspace & settings
     _c("setup-workspace", "Set up workspace", "Workspace", "onboarding setup workspace root discover repositories", "github_command_center.ui.onboarding", "WorkspaceSetupCenter", "Choose where your projects live and review their health.", "none"),
     _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export group", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories.", "none"),
+    _c("fleet", "Fleet operations", "Workspace", "fleet multi repository batch status fetch pull push checkout dry run plan", "github_command_center.ui.fleet_operations", "FleetOperationsCenter", "Plan or run safe Git operations across many repositories.", "none"),
     _c("dashboard", "Operations dashboard", "Workspace", "dashboard next action portfolio", "github_command_center.features.domains.workspace_operations", "RepositoryDashboardCenter", "A status overview across your work.", "none"),
     _c("plugins", "Plugin manager", "Workspace", "plugins extensions trust permissions", "github_command_center.centers.plugin_security_center", "PluginSecurityCenter", "Review and manage trusted extensions.", "none"),
     _c("accessibility", "Accessibility", "Workspace", "contrast font motion focus", "github_command_center.centers.accessibility_center", "AccessibilityCenter", "Adjust the interface to how you work.", "none"),

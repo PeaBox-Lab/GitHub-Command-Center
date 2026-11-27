@@ -194,6 +194,11 @@ class HomeView(BaseView):
             lambda: self.app.discover(callback=self.refresh),
         ).pack(side="left", padx=(0, 6))
         action_button(controls, "Load forge status", self._load_forge).pack(side="left", padx=6)
+        action_button(
+            controls,
+            "Fleet operations…",
+            lambda: self.app.launch("fleet"),
+        ).pack(side="left", padx=6)
         summary = snapshot.summary
         if summary:
             label = (
