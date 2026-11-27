@@ -103,7 +103,7 @@ python -m pip install -e ".[dev]"
 5. Press `Ctrl+K` to search tools by name or intent, filter by category, and press `Ctrl+D` to favorite one. Favorites appear in the sidebar; `Ctrl+D` also works in the Tools view.
 6. Use **Sync** to fetch, pull or push. Push asks for confirmation first, and remote URLs with embedded credentials are redacted in the UI.
 7. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
-8. Use **Fleet operations** from Home or `Ctrl+K` to plan status, fetch, pull, push or branch creation across many repositories. Plans are dry-run by default.
+8. Use **Fleet operations** from Home or `Ctrl+K` to plan status, fetch, pull, push, branch creation, commands or tracked-file searches across many repositories. Plans are dry-run by default.
 
 ## Main navigation
 
@@ -143,7 +143,9 @@ Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connection
 
 Open **Home -> Fleet operations** or press `Ctrl+K` and search "Fleet operations". Choose repositories with `Space`, pick an action, then press **Plan** to see a dry-run table before anything changes. **Run** asks for confirmation and produces the same table with real Git output.
 
-Fleet operations are local Git operations: status, fetch, pull (fast-forward only), push, and create branch. Dirty worktrees, divergent branches, missing upstreams and unpublished branches are skipped with a visible reason; no mutating command runs for those rows. A report can be exported as JSON. Fleet work runs on a background thread, so navigation and typing stay responsive, and it does not use forge credentials.
+Fleet operations cover status, fetch, pull (fast-forward only), push, create branch, run command and search code. Dirty worktrees, divergent branches, missing upstreams and unpublished branches are skipped with a visible reason; no mutating Git command runs for those rows. **Run command** uses an argument list with no implicit shell, so quote only when the target command needs it. **Search code** uses `git grep` on tracked files. Reports can be exported as JSON. Fleet work runs on a background thread, so navigation and typing stay responsive, and it does not use forge credentials.
+
+Save the current action as a named recipe, then load it again from the **Recipe** list. Non-secret recipes are stored in `~/.gccc-fleet-recipes.json`. **Export YAML** writes a GitHub Actions starting point that you should review before committing it to a repository.
 
 ## Workspace Profiles help
 

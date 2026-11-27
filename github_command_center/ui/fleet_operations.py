@@ -9,18 +9,21 @@ from __future__ import annotations
 
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.fleet_operations_service import (
     CHECKOUT,
+    EXEC,
     FETCH,
+    GREP,
     OPERATIONS,
     PULL,
     PUSH,
     STATUS,
     FleetOperationsService,
 )
+from ..services.fleet_recipes_service import FleetRecipe, FleetRecipeService
 from .views.base import action_button, card, colors
 
 LABELS = {
@@ -29,6 +32,8 @@ LABELS = {
     PULL: "Pull (ff-only)",
     PUSH: "Push",
     CHECKOUT: "Create branch",
+    EXEC: "Run command",
+    GREP: "Search code",
 }
 
 ACTION_TONES = {
@@ -57,6 +62,11 @@ class FleetOperationsCenter(tk.Toplevel):
 
         self.operation = tk.StringVar(value=STATUS)
         self.branch = tk.StringVar()
+        self.argument = tk.StringVar()
+        self.recipe = tk.StringVar()
+        self.recipes = getattr(app, "fleet_recipes", None) or FleetRecipeService(
+            self._preference_dir(app) / ".gccc-fleet-recipes.json"
+        )
         self.summary = tk.StringVar(value="Choose repositories, then plan a safe operation.")
         self.detail = tk.StringVar()
         self.selected: set[str] | None = None
@@ -64,6 +74,11 @@ class FleetOperationsCenter(tk.Toplevel):
         self.report = None
         self._build()
         self.refresh()
+
+    @staticmethod
+    def _preference_dir(app) -> Path:
+        preferences = getattr(app, "_preferences", None)
+        return Path(preferences.path).parent if preferences else Path.home()
 
     def _build(self) -> None:
         c = colors(self)
@@ -73,14 +88,14 @@ class FleetOperationsCenter(tk.Toplevel):
         intro = card(
             wrapper,
             "Fleet operations are dry-run first",
-            "Plan shows exactly what would happen. Dirty, divergent and unpublished branches are skipped with a reason. Nothing here signs in or calls a forge.",
+            "Plan shows exactly what would happen. Dirty, divergent and unpublished branches are skipped with a reason. Run command uses argv with no implicit shell; nothing here signs in or calls a forge.",
         )
         intro.pack(fill="x")
 
         controls = card(wrapper, "Operation")
         controls.pack(fill="x", pady=(10, 0))
         row = tk.Frame(controls, bg=c["card"])
-        row.pack(fill="x", padx=14, pady=(0, 10))
+        row.pack(fill="x", padx=14, pady=(0, 8))
         tk.Label(row, text="Action", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
         ttk.Combobox(
             row,
@@ -89,11 +104,32 @@ class FleetOperationsCenter(tk.Toplevel):
             state="readonly",
             width=20,
         ).pack(side="left", padx=(6, 14))
-        tk.Label(row, text="Branch", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
-        tk.Entry(row, textvariable=self.branch, width=24, font=("Segoe UI", 10)).pack(side="left", padx=6)
-        action_button(row, "Plan", self._plan, primary=True).pack(side="left", padx=(12, 4))
+        action_button(row, "Plan", self._plan, primary=True).pack(side="left", padx=(4, 4))
         action_button(row, "Run", self._run).pack(side="left", padx=4)
         action_button(row, "Export JSON", self._export).pack(side="left", padx=4)
+
+        inputs = tk.Frame(controls, bg=c["card"])
+        inputs.pack(fill="x", padx=14, pady=(0, 8))
+        tk.Label(inputs, text="Branch", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Entry(inputs, textvariable=self.branch, width=18, font=("Segoe UI", 10)).pack(side="left", padx=(6, 14))
+        tk.Label(inputs, text="Command / pattern", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Entry(inputs, textvariable=self.argument, width=34, font=("Segoe UI", 10)).pack(side="left", padx=6)
+
+        recipe_row = tk.Frame(controls, bg=c["card"])
+        recipe_row.pack(fill="x", padx=14, pady=(0, 10))
+        tk.Label(recipe_row, text="Recipe", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        self.recipe_box = ttk.Combobox(
+            recipe_row,
+            textvariable=self.recipe,
+            values=self._recipe_names(),
+            state="readonly",
+            width=28,
+        )
+        self.recipe_box.pack(side="left", padx=(6, 10))
+        action_button(recipe_row, "Load", self._load_recipe).pack(side="left", padx=4)
+        action_button(recipe_row, "Save current", self._save_recipe).pack(side="left", padx=4)
+        action_button(recipe_row, "Delete", self._delete_recipe).pack(side="left", padx=4)
+        action_button(recipe_row, "Export YAML", self._export_workflow).pack(side="left", padx=4)
 
         hint = tk.Frame(controls, bg=c["card"])
         hint.pack(fill="x", padx=14, pady=(0, 12))
@@ -158,7 +194,7 @@ class FleetOperationsCenter(tk.Toplevel):
             ("name", "Repository", 150),
             ("action", "Result", 90),
             ("reason", "Why", 260),
-            ("output", "Git output", 320),
+            ("output", "Output", 320),
         ):
             self.result_tree.heading(key, text=text)
             self.result_tree.column(key, width=width, anchor="w")
@@ -258,9 +294,13 @@ class FleetOperationsCenter(tk.Toplevel):
             return
         if self.app.prefs.get("confirm_destructive", True):
             verb = LABELS[operation].lower()
+            detail = {
+                EXEC: "This runs your command in each selected repository. Only use trusted commands.",
+                GREP: "This searches tracked files in each selected repository.",
+            }.get(operation, "The plan skips dirty, divergent and unpublished worktrees.")
             confirmed = messagebox.askyesno(
                 "Run fleet operation",
-                f"{verb} in {len(targets)} repository(s)?\n\nThe plan skips dirty, divergent and unpublished worktrees. Per-repository results will be shown here.",
+                f"{verb} in {len(targets)} repository(s)?\n\n{detail}\n\nPer-repository results will be shown here.",
                 parent=self,
             )
             if not confirmed:
@@ -281,6 +321,7 @@ class FleetOperationsCenter(tk.Toplevel):
                 targets,
                 dry_run=dry_run,
                 branch=self.branch.get(),
+                argument=self.argument.get(),
                 on_done=self._show_report,
             )
         except HANDLED_EXCEPTIONS as exc:
@@ -330,6 +371,91 @@ class FleetOperationsCenter(tk.Toplevel):
         if path:
             self.app.open_repository(path)
             self.lift()
+
+    # ------------------------------------------------------------------ recipes
+    def _recipe_names(self) -> list[str]:
+        try:
+            return [recipe.name for recipe in self.recipes.load()]
+        except HANDLED_EXCEPTIONS:
+            return []
+
+    def _selected_recipe(self) -> FleetRecipe | None:
+        name = self.recipe.get()
+        try:
+            return next((item for item in self.recipes.load() if item.name == name), None)
+        except HANDLED_EXCEPTIONS as exc:
+            messagebox.showerror("Fleet recipe", str(exc), parent=self)
+            return None
+
+    def _load_recipe(self) -> None:
+        recipe = self._selected_recipe()
+        if recipe is None:
+            messagebox.showinfo("Fleet recipe", "Choose a saved recipe first.", parent=self)
+            return
+        self.operation.set(LABELS[recipe.operation])
+        self.branch.set("")
+        self.argument.set("")
+        if recipe.operation == CHECKOUT:
+            self.branch.set(recipe.argument)
+        elif recipe.operation in (EXEC, GREP):
+            self.argument.set(recipe.argument)
+        self.summary.set(f"Loaded recipe '{recipe.name}'. Press Plan to review it.")
+
+    def _save_recipe(self) -> None:
+        name = simpledialog.askstring("Fleet recipe", "Recipe name:", parent=self)
+        if not name or not name.strip():
+            return
+        operation = self._current_operation()
+        argument = self.branch.get() if operation == CHECKOUT else self.argument.get()
+        recipe = FleetRecipe(
+            name.strip(),
+            operation,
+            argument,
+            f"{LABELS[operation]} across selected repositories",
+        )
+        try:
+            self.recipes.upsert(recipe)
+        except HANDLED_EXCEPTIONS as exc:
+            messagebox.showerror("Fleet recipe", str(exc), parent=self)
+            return
+        self.recipe_box.configure(values=self._recipe_names())
+        self.recipe.set(recipe.name)
+        self.app.set_status(f"Saved fleet recipe '{recipe.name}'")
+
+    def _delete_recipe(self) -> None:
+        recipe = self._selected_recipe()
+        if recipe is None:
+            messagebox.showinfo("Fleet recipe", "Choose a saved recipe first.", parent=self)
+            return
+        try:
+            self.recipes.remove(recipe.name)
+        except HANDLED_EXCEPTIONS as exc:
+            messagebox.showerror("Fleet recipe", str(exc), parent=self)
+            return
+        self.recipe_box.configure(values=self._recipe_names())
+        self.recipe.set("")
+        self.app.set_status(f"Deleted fleet recipe '{recipe.name}'")
+
+    def _export_workflow(self) -> None:
+        recipe = self._selected_recipe()
+        if recipe is None:
+            messagebox.showinfo("Fleet recipe", "Choose a saved recipe first.", parent=self)
+            return
+        target = filedialog.asksaveasfilename(
+            parent=self,
+            title="Export CI workflow",
+            defaultextension=".yml",
+            initialfile=f"gcc-{recipe.name.lower().replace(' ', '-')}.yml",
+            filetypes=(("YAML", "*.yml *.yaml"), ("All files", "*.*")),
+        )
+        if not target:
+            return
+        try:
+            Path(target).write_text(self.recipes.to_workflow_yaml(recipe), encoding="utf-8")
+        except HANDLED_EXCEPTIONS as exc:
+            messagebox.showerror("Fleet recipe", str(exc), parent=self)
+            return
+        self.app.set_status(f"CI workflow saved to {target}")
 
     # ------------------------------------------------------------------- export
     def _export(self) -> None:

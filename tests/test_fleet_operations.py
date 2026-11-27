@@ -10,7 +10,9 @@ import pytest
 
 from github_command_center.services.fleet_operations_service import (
     CHECKOUT,
+    EXEC,
     FETCH,
+    GREP,
     PULL,
     PUSH,
     STATUS,
@@ -131,6 +133,43 @@ class FleetOperationsTests(unittest.TestCase):
         )
         self.assertEqual(calls[0], ("checkout", "-b", "feature/fleet"))
 
+    def test_grep_searches_tracked_files_without_a_shell(self):
+        calls = []
+        service = FleetOperationsService(lambda _path, args: calls.append(args) or "api.py:1:token")
+
+        plan = service.run(GREP, [repo("api")], argument="token")
+        self.assertEqual(plan.results[0].action, "planned")
+        self.assertFalse(calls)
+
+        live = service.run(GREP, [repo("api")], dry_run=False, argument="token")
+        self.assertEqual(live.results[0].action, "run")
+        self.assertEqual(calls[0], ("grep", "-n", "-I", "-e", "token", "--"))
+        with self.assertRaises(ValueError):
+            service.run(GREP, [repo("api")], argument="")
+
+    def test_exec_uses_the_command_runner_with_parsed_argv(self):
+        git_calls = []
+        command_calls = []
+        service = FleetOperationsService(
+            lambda _path, args: git_calls.append(args) or "unexpected",
+            command_runner=lambda path, args: command_calls.append((path.name, args)) or "ok",
+        )
+        plan = service.run(EXEC, [repo("api")], argument="python -m pytest -q")
+        self.assertEqual(plan.results[0].action, "planned")
+        self.assertFalse(command_calls)
+
+        live = service.run(
+            EXEC,
+            [repo("api")],
+            dry_run=False,
+            argument="python -m pytest -q",
+        )
+        self.assertEqual(live.results[0].action, "run")
+        self.assertEqual(command_calls[0][1], ("python", "-m", "pytest", "-q"))
+        self.assertFalse(git_calls)
+        with self.assertRaises(ValueError):
+            service.run(EXEC, [repo("api")], argument="")
+
     def test_results_keep_input_order_and_isolate_failures(self):
         def runner(path, _args):
             if path.name == "broken":
@@ -192,8 +231,14 @@ def test_fleet_center_plans_through_the_shell(tmp_path, monkeypatch):
         app.repositories = [repo("api", branch="main")]
         seen = {}
 
-        def fake_run(operation, repositories, *, dry_run, branch, on_done):
-            seen.update(operation=operation, count=len(repositories), dry_run=dry_run, branch=branch)
+        def fake_run(operation, repositories, *, dry_run, branch, argument, on_done):
+            seen.update(
+                operation=operation,
+                count=len(repositories),
+                dry_run=dry_run,
+                branch=branch,
+                argument=argument,
+            )
             on_done(
                 FleetReport(
                     operation=operation,
@@ -215,7 +260,13 @@ def test_fleet_center_plans_through_the_shell(tmp_path, monkeypatch):
         center = FleetOperationsCenter(app)
         center.operation.set("Fetch")
         center._plan()
-        assert seen == {"operation": FETCH, "count": 1, "dry_run": True, "branch": ""}
+        assert seen == {
+            "operation": FETCH,
+            "count": 1,
+            "dry_run": True,
+            "branch": "",
+            "argument": "",
+        }
         assert len(center.result_tree.get_children()) == 1
         assert "planned" in center.summary.get()
     finally:

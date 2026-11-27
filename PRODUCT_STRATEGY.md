@@ -12,8 +12,9 @@
 - **Phase 2 foundation — done.** `github_command_center/providers/` defines `ForgeProvider`, `ToolProvider` and `AppLauncher`, with GitHub, GitLab, GitHub Enterprise Server, Gitea/Forgejo/Codeberg, Azure DevOps and Bitbucket Cloud/Data Center adapters, entry-point discovery, normalized review rows, capability-gated Forge actions, and shared conformance tests.
 - **Phase 2 connection settings — done.** Local-only, non-secret connection context for self-hosted hosts and Azure projects; credentials stay in each CLI's own store. No provider call is made during view rendering.
 - **Phase 3 fleet foundation — done.** Dry-run-first multi-repository status, fetch, pull, push and branch creation with parallel local Git inspection, per-repository skip reasons, a reviewable results table, JSON export and a Home/palette entry point. Dirty, divergent and unpublished worktrees are refused before any mutating command.
+- **Phase 3 fleet commands and recipes — done.** Added argv-only `exec` and tracked-file `grep`, plus local named recipes with reviewable GitHub Actions YAML export. No shell is implied for user commands.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** finish Phase 1 activation measurement, then add named workspace groups and the remaining Phase 3 fleet commands (`exec`, `grep`, recipes).
+- **Next:** finish Phase 1 activation measurement, then named workspace groups with tags/nested roots and worktree-first task workspaces.
 
 ---
 

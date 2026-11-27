@@ -27,6 +27,7 @@ from ..config import load_config
 from ..core.command_gateway import git
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.fleet_operations_service import FleetOperationsService
+from ..services.fleet_recipes_service import FleetRecipeService
 from ..services.git_service import GitService
 from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
@@ -62,6 +63,9 @@ class CommandCenterApp(tk.Tk):
             cache_path=self._preferences.path.parent / ".gccc-portfolio.json"
         )
         self.fleet = FleetOperationsService()
+        self.fleet_recipes = FleetRecipeService(
+            self._preferences.path.parent / ".gccc-fleet-recipes.json"
+        )
         self.providers = ProviderRegistry(lambda args: self.external(*args))
         self.connections = ProviderConnectionsService(
             self._preferences.path.parent / ".gccc-providers.json"
@@ -413,6 +417,7 @@ class CommandCenterApp(tk.Tk):
         *,
         dry_run: bool = True,
         branch: str = "",
+        argument: str = "",
         on_done: Callable | None = None,
     ) -> None:
         """Run a reviewed fleet plan off the Tk thread, then post its report."""
@@ -426,6 +431,7 @@ class CommandCenterApp(tk.Tk):
                     repositories,
                     dry_run=dry_run,
                     branch=branch,
+                    argument=argument,
                 )
                 error = None
             except HANDLED_EXCEPTIONS as exc:
