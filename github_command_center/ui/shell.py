@@ -130,10 +130,14 @@ class CommandCenterApp(tk.Tk):
 
         body = tk.Frame(self, bg="#eef2f7")
         body.pack(fill="both", expand=True)
-        self.nav = tk.Frame(body, bg="#182235", width=210)
+
+        # Left rail: one obvious destination per row. The active row is
+        # highlighted and the content area uses real notebook tabs, so a
+        # navigation change is visible in two places at once.
+        self.nav = tk.Frame(body, bg="#182235", width=228)
         self.nav.pack(side="left", fill="y")
         self.nav.pack_propagate(False)
-        tk.Label(self.nav, text="WORKSPACE", bg="#182235", fg="#72819a", font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(18, 6))
+        tk.Label(self.nav, text="NAVIGATE", bg="#182235", fg="#8fa2bd", font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=18, pady=(20, 8))
         self._nav_buttons: dict[str, tk.Button] = {}
         for view_id, label, icon, hint in NAVIGATION:
             button = tk.Button(
@@ -147,22 +151,25 @@ class CommandCenterApp(tk.Tk):
                 fg="#d7deea",
                 activebackground="#27344a",
                 activeforeground="white",
-                font=("Segoe UI", 10),
-                padx=18,
-                pady=9,
+                font=("Segoe UI", 11),
+                padx=20,
+                pady=12,
                 cursor="hand2",
+                highlightthickness=0,
+                highlightbackground="#182235",
             )
             button.bind("<Enter>", lambda _e, text=hint: self.set_status(text))
             button.bind("<Leave>", lambda _e: self.set_status("Ready"))
-            button.pack(fill="x", padx=8, pady=1)
+            button.pack(fill="x", padx=8, pady=2)
             self._nav_buttons[view_id] = button
 
         self.favorites_frame = tk.Frame(self.nav, bg="#182235")
-        self.favorites_frame.pack(fill="x", pady=(18, 0))
+        self.favorites_frame.pack(fill="x", pady=(20, 0))
         self._render_favorites()
 
-        self.content = tk.Frame(body, bg="#eef2f7")
+        self.content = ttk.Notebook(body)
         self.content.pack(side="left", fill="both", expand=True)
+        self.content.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
         status = tk.Frame(self, bg="#111827", height=28)
         status.pack(fill="x")
@@ -205,32 +212,57 @@ class CommandCenterApp(tk.Tk):
             ).pack(fill="x", padx=8, pady=1)
 
     # ------------------------------------------------------------ navigation
+    @staticmethod
+    def _nav_title(view_id: str) -> tuple[str, str]:
+        for item_id, label, icon, _hint in NAVIGATION:
+            if item_id == view_id:
+                return label, icon
+        return view_id.title(), "•"
+
     def show_view(self, view_id: str) -> None:
         if view_id not in VIEW_MODULES:
             return
         if view_id not in self._views:
-            frame = tk.Frame(self.content, bg="#eef2f7")
+            label, icon = self._nav_title(view_id)
+            tab = ttk.Frame(self.content)
             module = importlib.import_module(VIEW_MODULES[view_id])
-            view = module.build(self, frame)
-            frame.pack(fill="both", expand=True)
-            self._views[view_id] = (frame, view)
-        frame, view = self._views[view_id]
-        frame.tkraise()
+            view = module.build(self, tab)
+            self.content.add(tab, text=f"{icon}  {label}", sticky="nsew")
+            self._views[view_id] = (tab, view)
+        tab, view = self._views[view_id]
+        self.content.select(tab)
         view.refresh()
+        self._set_current_view(view_id)
+
+    def _set_current_view(self, view_id: str) -> None:
+        """Update every visible signal that says where the user is."""
         self._current_view = view_id
-        label = dict((item[0], item[1]) for item in NAVIGATION)[view_id]
+        label, _icon = self._nav_title(view_id)
         accent = self.theme.palette["accent"]
         for key, button in self._nav_buttons.items():
             active = key == view_id
             button.config(
                 bg=accent if active else "#182235",
                 fg="white" if active else "#d7deea",
-                font=("Segoe UI Semibold" if active else "Segoe UI", 10),
+                font=("Segoe UI Semibold" if active else "Segoe UI", 11),
                 relief="sunken" if active else "flat",
+                highlightbackground=accent if active else "#182235",
+                highlightthickness=2 if active else 0,
             )
-        # Visible confirmation even if the content pane is scrolled off-screen.
         self.title(f"Command Center {__version__} — {label}")
         self.set_status(f"{label} view")
+
+    def _on_tab_changed(self, _event=None) -> None:
+        """Keep the rail and title in sync when a tab is clicked directly."""
+        selected = self.content.select()
+        if not selected:
+            return
+        tab = self.nametowidget(selected)
+        for view_id, (frame, _view) in self._views.items():
+            if str(frame) == str(tab):
+                if view_id != self._current_view:
+                    self._set_current_view(view_id)
+                break
 
     def refresh_active(self) -> None:
         view = self._views.get(self._current_view)
@@ -472,7 +504,6 @@ class CommandCenterApp(tk.Tk):
         self.prefs = self._preferences.update(theme_mode=mode)
         self.theme_text.set(self._theme_button_text())
         self.configure(bg=self.theme.palette["bg"])
-        self.content.configure(bg=self.theme.palette["bg"])
         self.show_view(self._current_view)
         self.set_status(f"Appearance: {mode} (saved)")
 

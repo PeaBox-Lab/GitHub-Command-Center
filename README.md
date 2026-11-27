@@ -117,7 +117,7 @@ The unified shell has seven views:
 | Forge | Pull requests / merge requests and CI state when `gh` or `glab` is installed |
 | Tools | Every specialist tool, grouped by category |
 
-Specialist centers are opened from the palette or Tools view, so the sidebar stays stable as features grow. The classic 193-command palette remains available as **All classic commands**.
+The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow. The Forge view loads pull requests on demand, so switching views never waits on the network. The classic 193-command palette remains available as **All classic commands**.
 
 Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
