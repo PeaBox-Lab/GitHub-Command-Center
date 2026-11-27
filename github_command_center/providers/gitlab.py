@@ -30,6 +30,11 @@ class GitLabForgeProvider(ForgeProvider):
     def available(self) -> bool:
         return shutil.which("glab") is not None
 
+    def configure(self, *, hostname: str | None = None) -> None:
+        """Apply the non-secret hostname for a self-managed instance."""
+        if hostname is not None:
+            self.hostname = hostname.strip().removeprefix("https://").strip("/")
+
     def _command(self, *args: str) -> tuple[str, ...]:
         if self.hostname:
             return ("glab", "--hostname", self.hostname, *args)

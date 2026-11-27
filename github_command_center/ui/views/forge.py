@@ -25,7 +25,7 @@ class ForgeView(BaseView):
         section = card(
             self.root,
             "Available forge CLIs",
-            "Local Git needs no account. These adapters are detected from installed CLI tools; sign in with the CLI to use collaboration features.",
+            "Local Git needs no account. Adapters are detected from installed CLI tools; sign in with the CLI to use collaboration features.",
         )
         section.pack(fill="x", pady=(0, 10))
         row = tk.Frame(section, bg=self.colors["card"])
@@ -37,6 +37,7 @@ class ForgeView(BaseView):
             fg=self.colors["success"] if available else self.colors["warning"],
             font=("Segoe UI Semibold", 10),
         ).pack(side="left")
+        action_button(row, "Configure connections", self.app.open_forge_connections).pack(side="right", padx=6)
         action_button(row, "Refresh", self.refresh).pack(side="right")
         if self.app.providers.errors:
             action_button(row, "Provider errors", self._show_errors).pack(side="right", padx=6)
@@ -45,7 +46,7 @@ class ForgeView(BaseView):
             empty_state(
                 self.root,
                 "No forge connected yet",
-                "All Git, recovery and workspace tools work offline. Install the GitHub CLI and run 'gh auth login' to enable pull requests and Actions here.",
+                "All Git, recovery and workspace tools work offline. Install gh, glab, gt/tea or az and sign in with that CLI to enable pull requests here.",
                 action="Refresh status",
                 command=self.refresh,
             ).pack(fill="both", expand=True)
@@ -69,6 +70,12 @@ class ForgeView(BaseView):
                 padx=7,
                 pady=2,
             ).pack(side="left", padx=(0, 5))
+        if callable(getattr(provider, "configure", None)):
+            action_button(
+                header,
+                "Configure",
+                lambda provider_id=provider.info.id: self._configure(provider_id),
+            ).pack(side="right", padx=(0, 6))
         action_button(
             header,
             "Open in browser",
@@ -101,6 +108,9 @@ class ForgeView(BaseView):
         ):
             if capability in provider.info.capabilities:
                 action_button(bar, label, lambda cid=command_id: self.app.launch(cid)).pack(side="left", padx=3)
+
+    def _configure(self, provider_id: str) -> None:
+        self.app.open_forge_connections(provider_id)
 
     def _load_pull_requests(self, provider, widget, button) -> None:
         """Fetch in the background so navigation never blocks on the network."""

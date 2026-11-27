@@ -37,7 +37,7 @@ The v3.81 Workspace Profiles feature remains available for saving a friendly nam
 - Python 3.10 or newer.
 - Git installed and available on `PATH`.
 - Tkinter, normally included with standard Windows Python installations.
-- GitHub CLI (`gh`) or GitLab CLI (`glab`) only for forge features; all Git and recovery tools work offline.
+- A forge CLI only for forge features: `gh`, `glab`, `gt`/`tea` or `az`. All Git and recovery tools work offline.
 
 ### Linux Tkinter packages
 
@@ -115,7 +115,7 @@ The unified shell has seven views:
 | History | Commit list, search and detail inspector |
 | Branches | Branch operations and links to worktrees/rebase |
 | Sync | Remote state plus safe fetch, pull and push |
-| Forge | Pull requests / merge requests and CI state when `gh` or `glab` is installed |
+| Forge | Pull requests / merge requests and CI state from installed forge CLIs |
 | Tools | Every specialist tool, grouped by category |
 
 The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
@@ -126,11 +126,16 @@ Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
 The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 
-- **GitHub** — `gh pr list` / `gh run list` for pull requests and Actions.
-- **GitLab** — `glab mr list` / `glab issue list` for merge requests and issues, including self-managed hosts.
-- **Third-party** — install a distribution that advertises a `gccc.providers` entry point. Providers implement `ForgeProvider`, `ToolProvider` or `AppLauncher` from `github_command_center.providers`; broken plugins are reported in the Forge view instead of stopping startup.
+- **GitHub** - `gh pr list` / `gh run list` for pull requests and Actions.
+- **GitLab** - `glab mr list` / `glab issue list` for merge requests and issues.
+- **GitHub Enterprise Server** - `gh api --hostname` for self-hosted pull requests, issues and Actions.
+- **Gitea / Forgejo / Codeberg** - `gt pr list` (with `gt --host`) or the legacy `tea pulls list`.
+- **Azure DevOps** - `az repos pr list` with local organization/project/repository context.
+- **Third-party** - install a distribution that advertises a `gccc.providers` entry point. Providers implement `ForgeProvider`, `ToolProvider` or `AppLauncher` from `github_command_center.providers`; broken plugins are reported in the Forge view instead of stopping startup.
 
-Both built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
+All built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
+
+Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add` or `az login`. No sign-in or network call happens automatically.
 
 ## Workspace Profiles help
 
@@ -160,7 +165,7 @@ Profiles are stored at:
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
 
-Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh.
+Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`.
 
 ## Safety and security
 

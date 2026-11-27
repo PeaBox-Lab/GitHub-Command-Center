@@ -7,6 +7,9 @@ import unittest
 from unittest import mock
 
 from github_command_center.providers import (
+    AzureDevOpsForgeProvider,
+    GiteaForgeProvider,
+    GitHubEnterpriseForgeProvider,
     GitHubForgeProvider,
     ProviderInfo,
     ProviderRegistry,
@@ -55,13 +58,136 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.workflows(), [])
 
 
+class GitHubEnterpriseProviderTests(unittest.TestCase):
+    def test_hostname_is_required_and_normalized(self):
+        provider = GitHubEnterpriseForgeProvider(lambda args: "[]")
+        self.assertFalse(provider.available())
+        provider.configure(hostname="https://ghe.example.com/")
+        self.assertEqual(provider.hostname, "ghe.example.com")
+        self.assertEqual(provider.info.homepage, "https://ghe.example.com")
+        with mock.patch(
+            "github_command_center.providers.github_enterprise.shutil.which",
+            return_value="/usr/bin/gh",
+        ):
+            self.assertTrue(provider.available())
+
+    def test_pull_requests_use_hostname_and_normalize_api_rows(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {
+                    "number": 12,
+                    "title": "Fix enterprise",
+                    "state": "open",
+                    "user": {"login": "dev"},
+                    "html_url": "https://ghe.example.com/o/r/pull/12",
+                }
+            ])
+
+        provider = GitHubEnterpriseForgeProvider(runner, hostname="ghe.example.com")
+        rows = provider.pull_requests(7)
+        self.assertEqual(rows[0]["number"], 12)
+        self.assertEqual(rows[0]["author"]["login"], "dev")
+        self.assertIn("--hostname", calls[0])
+        self.assertIn("ghe.example.com", calls[0])
+        self.assertTrue(any(item.startswith("repos/{owner}/{repo}/pulls") for item in calls[0]))
+
+
+class GiteaProviderTests(unittest.TestCase):
+    def test_gt_cli_command_and_rows(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            if args[0] == "gt":
+                return json.dumps([
+                    {
+                        "number": 4,
+                        "title": "Gitea fix",
+                        "state": "open",
+                        "author": {"login": "dev"},
+                        "url": "https://gitea.test/o/r/pulls/4",
+                    }
+                ])
+            return "[]"
+
+        with mock.patch(
+            "github_command_center.providers.gitea.shutil.which",
+            side_effect=lambda name: "/usr/bin/gt" if name == "gt" else None,
+        ):
+            provider = GiteaForgeProvider(runner, cli="auto", host="gitea.test")
+            self.assertTrue(provider.available())
+            rows = provider.pull_requests(9)
+        self.assertEqual(calls[0][:3], ("gt", "--host", "gitea.test"))
+        self.assertIn("pr", calls[0])
+        self.assertEqual(rows[0]["number"], 4)
+        self.assertEqual(rows[0]["url"], "https://gitea.test/o/r/pulls/4")
+
+    def test_legacy_tea_cli_uses_index(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"index": 8, "title": "Forgejo fix", "state": "open", "author": "dev"}
+            ])
+
+        with mock.patch(
+            "github_command_center.providers.gitea.shutil.which",
+            side_effect=lambda name: "/usr/bin/tea" if name == "tea" else None,
+        ):
+            provider = GiteaForgeProvider(runner, cli="tea")
+            rows = provider.pull_requests()
+        self.assertEqual(calls[0][:2], ("tea", "pulls"))
+        self.assertEqual(rows[0]["number"], 8)
+        self.assertEqual(rows[0]["author"]["login"], "dev")
+
+
+class AzureDevOpsProviderTests(unittest.TestCase):
+    def test_pull_requests_use_context_and_normalize(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {
+                    "pullRequestId": 21,
+                    "title": "Azure fix",
+                    "status": "active",
+                    "createdBy": {"uniqueName": "dev@example.com"},
+                    "url": "https://dev.azure.com/o/_apis/git/pullRequests/21",
+                }
+            ])
+
+        with mock.patch(
+            "github_command_center.providers.azure_devops.shutil.which",
+            return_value="/usr/bin/az",
+        ):
+            provider = AzureDevOpsForgeProvider(
+                runner,
+                organization="https://dev.azure.com/o",
+                project="Demo",
+                repository="api",
+            )
+            self.assertTrue(provider.available())
+            rows = provider.pull_requests(4)
+        self.assertIn("--organization", calls[0])
+        self.assertIn("--project", calls[0])
+        self.assertIn("--repository", calls[0])
+        self.assertEqual(rows[0]["number"], 21)
+        self.assertEqual(rows[0]["state"], "open")
+        self.assertEqual(rows[0]["author"]["login"], "dev@example.com")
+
+
 class ProviderRegistryTests(unittest.TestCase):
     def setUp(self):
         self.registry = ProviderRegistry(lambda args: "")
 
     def test_builtin_forges_are_registered(self):
         self.assertEqual(
-            {"github", "gitlab"},
+            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops"},
             {forge.info.id for forge in self.registry.forges()},
         )
 
@@ -75,6 +201,12 @@ class ProviderRegistryTests(unittest.TestCase):
         self.assertEqual(self.registry.capabilities("tool"), ("format",))
         self.assertEqual(self.registry.capabilities("app"), ("browser",))
         self.assertIsNotNone(self.registry.forge("fake"))
+
+    def test_configure_forge_applies_local_settings(self):
+        provider = self.registry.forge("gitea")
+        self.registry.configure_forge("gitea", cli="tea", host="")
+        self.assertEqual(provider.cli, "tea")
+        self.assertIsNone(self.registry.configure_forge("missing"))
 
     def test_available_forges_filters_unavailable(self):
         unavailable = FakeForge("offline")
@@ -109,7 +241,10 @@ class ProviderRegistryTests(unittest.TestCase):
             side_effect=RuntimeError("no metadata"),
         ):
             self.registry.load_entry_points()
-        self.assertEqual({forge.info.id for forge in self.registry.forges()}, {"github", "gitlab"})
+        self.assertEqual(
+            {forge.info.id for forge in self.registry.forges()},
+            {"github", "gitlab", "github_enterprise", "gitea", "azure_devops"},
+        )
         self.assertTrue(self.registry.errors)
 
 

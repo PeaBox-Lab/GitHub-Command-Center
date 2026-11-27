@@ -94,6 +94,7 @@ _COMMANDS = (
     _c("clone", "Clone a repository", "Sync", "clone url workspace", "github_command_center.centers.sync", "AsyncCloneCenter", "Clone into your workspace.", "none"),
     _c("bundles", "Bundle & archive", "Sync", "bundle backup archive transfer", "github_command_center.centers.backup", "AsyncBundleCenter", "Create and verify portable bundles."),
     # Collaboration / forges
+    _c("forge-connections", "Configure forge connections", "Forge", "connect forge github gitlab gitea azure self hosted", "github_command_center.ui.forge_connections", "ForgeConnectionsCenter", "Set local host and project context for each forge.", "none"),
     _c("pull-requests", "Pull requests", "Forge", "pr review merge github", "github_command_center.centers.github", "AsyncGitHubWorkflowCenter", "Review and merge pull requests.", "gh"),
     _c("actions", "Actions & workflows", "Forge", "actions workflow ci runs dispatch", "github_command_center.centers.github", "AsyncGitHubWorkflowCenter", "Watch and re-run workflow runs.", "gh"),
     _c("security", "Security alerts", "Forge", "dependabot code scanning secret", "github_command_center.centers.github", "AsyncGitHubCenter", "Review dependency and code-scanning alerts.", "gh"),

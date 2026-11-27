@@ -7,7 +7,10 @@ from __future__ import annotations
 
 __all__ = [
     "AppLauncher",
+    "AzureDevOpsForgeProvider",
     "ForgeProvider",
+    "GiteaForgeProvider",
+    "GitHubEnterpriseForgeProvider",
     "GitHubForgeProvider",
     "GitLabForgeProvider",
     "ProviderInfo",
@@ -21,6 +24,18 @@ def __getattr__(name):
         from . import base
 
         return getattr(base, name)
+    if name == "AzureDevOpsForgeProvider":
+        from .azure_devops import AzureDevOpsForgeProvider
+
+        return AzureDevOpsForgeProvider
+    if name == "GiteaForgeProvider":
+        from .gitea import GiteaForgeProvider
+
+        return GiteaForgeProvider
+    if name == "GitHubEnterpriseForgeProvider":
+        from .github_enterprise import GitHubEnterpriseForgeProvider
+
+        return GitHubEnterpriseForgeProvider
     if name == "GitHubForgeProvider":
         from .github import GitHubForgeProvider
 

@@ -6,8 +6,11 @@ import importlib.metadata as metadata
 from typing import Iterable
 
 from ..core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from .azure_devops import AzureDevOpsForgeProvider
 from .base import ForgeProvider, ProviderInfo, Runner
+from .gitea import GiteaForgeProvider
 from .github import GitHubForgeProvider
+from .github_enterprise import GitHubEnterpriseForgeProvider
 from .gitlab import GitLabForgeProvider
 
 ENTRY_POINT_GROUP = "gccc.providers"
@@ -24,10 +27,22 @@ class ProviderRegistry:
         self.errors: list[str] = []
         self.register_forge(GitHubForgeProvider(runner))
         self.register_forge(GitLabForgeProvider(runner))
+        self.register_forge(GitHubEnterpriseForgeProvider(runner))
+        self.register_forge(GiteaForgeProvider(runner))
+        self.register_forge(AzureDevOpsForgeProvider(runner))
 
     # ------------------------------------------------------------ registration
     def register_forge(self, provider: ForgeProvider) -> None:
         self._forges[provider.info.id] = provider
+
+    def configure_forge(self, provider_id: str, **settings) -> ForgeProvider | None:
+        """Apply local connection settings to a registered forge, if supported."""
+
+        provider = self._forges.get(provider_id)
+        configure = getattr(provider, "configure", None)
+        if callable(configure):
+            configure(**settings)
+        return provider
 
     def register_tool(self, provider: object) -> None:
         info: ProviderInfo = provider.info

@@ -29,6 +29,7 @@ from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.git_service import GitService
 from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
+from ..services.provider_connections_service import ProviderConnectionsService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
 from ..providers import ProviderRegistry
 from . import command_registry as registry
@@ -60,6 +61,10 @@ class CommandCenterApp(tk.Tk):
             cache_path=self._preferences.path.parent / ".gccc-portfolio.json"
         )
         self.providers = ProviderRegistry(lambda args: self.external(*args))
+        self.connections = ProviderConnectionsService(
+            self._preferences.path.parent / ".gccc-providers.json"
+        )
+        self.connections.apply(self.providers)
         self.providers.load_entry_points()
         self.theme = CorporateStyleManager(self, self.prefs.get("theme_mode", "light"))
         self.repo: str = str(self.prefs.get("last_repo") or "")
@@ -511,6 +516,14 @@ class CommandCenterApp(tk.Tk):
     def open_onboarding(self) -> OnboardingDialog:
         """Open the local-only workspace setup wizard."""
         dialog = OnboardingDialog(self)
+        dialog.lift()
+        return dialog
+
+    def open_forge_connections(self, provider_id: str = ""):
+        """Open local connection settings; never signs in or calls a forge."""
+        from .forge_connections import ForgeConnectionDialog
+
+        dialog = ForgeConnectionDialog(self, provider_id)
         dialog.lift()
         return dialog
 

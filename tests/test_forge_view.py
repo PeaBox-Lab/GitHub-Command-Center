@@ -127,3 +127,31 @@ def test_forge_view_loads_pull_requests_without_blocking(tmp_path, monkeypatch):
         assert any("Async pull request" in str(row) for row in values)
     finally:
         app.destroy()
+
+
+def test_forge_connection_dialog_saves_without_network(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        dialog = app.open_forge_connections("gitea")
+        assert dialog.provider_var.get() == "Gitea / Forgejo / Codeberg"
+        dialog._vars["cli"].set("tea")
+        dialog._vars["host"].set("")
+        dialog._save()
+        assert app.connections.settings("gitea")["cli"] == "tea"
+        assert app.providers.forge("gitea").cli == "tea"
+        assert not dialog.winfo_exists()
+    finally:
+        app.destroy()
