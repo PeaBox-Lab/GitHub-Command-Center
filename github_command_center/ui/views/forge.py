@@ -76,31 +76,21 @@ class ForgeView(BaseView):
         ).pack(side="right")
 
         if "pull_requests" in provider.info.capabilities:
+            controls = tk.Frame(box, bg=self.colors["card"])
+            controls.pack(fill="x", padx=14, pady=(4, 0))
             widget = tree(
                 box,
                 ("number", "title", "state", "author"),
                 {"number": "#", "title": "Title", "state": "State", "author": "Author"},
                 {"number": 70, "title": 470, "state": 100, "author": 160},
             )
-            try:
-                rows = provider.pull_requests(25)
-            except (OSError, ValueError) as exc:
-                rows = []
-                self.app.set_status(f"Could not read pull requests: {exc}")
-            for pr in rows:
-                author = pr.get("author") or {}
-                widget.insert(
-                    "",
-                    "end",
-                    values=(
-                        pr.get("number", ""),
-                        pr.get("title", ""),
-                        pr.get("state", ""),
-                        author.get("login", "") if isinstance(author, dict) else str(author),
-                    ),
-                )
-            if not rows:
-                widget.insert("", "end", values=("", "No open pull requests found", "", ""))
+            load_button = action_button(
+                controls,
+                "Load pull requests",
+                lambda: self._load_pull_requests(provider, widget, load_button),
+            )
+            load_button.pack(side="right")
+            widget.insert("", "end", values=("", "Click Load to fetch open pull requests", "", ""))
             widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         bar = tk.Frame(box, bg=self.colors["card"])
         bar.pack(fill="x", padx=14, pady=(0, 14))
@@ -111,6 +101,42 @@ class ForgeView(BaseView):
         ):
             if capability in provider.info.capabilities:
                 action_button(bar, label, lambda cid=command_id: self.app.launch(cid)).pack(side="left", padx=3)
+
+    def _load_pull_requests(self, provider, widget, button) -> None:
+        """Fetch in the background so navigation never blocks on the network."""
+        if not widget.winfo_exists():
+            return
+        button.config(state="disabled", text="Loading…")
+        self.app.set_status(f"Loading pull requests from {provider.info.name}…")
+        self.app.run_provider_call(
+            provider,
+            "pull_requests",
+            lambda rows: self._fill_pull_requests(widget, button, rows),
+            25,
+        )
+
+    def _fill_pull_requests(self, widget, button, rows) -> None:
+        if not widget.winfo_exists():
+            return
+        for item in widget.get_children():
+            widget.delete(item)
+        for pr in rows:
+            author = pr.get("author") or {}
+            widget.insert(
+                "",
+                "end",
+                values=(
+                    pr.get("number", ""),
+                    pr.get("title", ""),
+                    pr.get("state", ""),
+                    author.get("login", "") if isinstance(author, dict) else str(author),
+                ),
+            )
+        if not rows:
+            widget.insert("", "end", values=("", "No open pull requests found", "", ""))
+        if button.winfo_exists():
+            button.config(state="normal", text="Load pull requests")
+        self.app.set_status(f"Loaded {len(rows)} pull requests")
 
     def _show_errors(self) -> None:
         from tkinter import messagebox

@@ -286,6 +286,23 @@ class CommandCenterApp(tk.Tk):
         except (OSError, subprocess.SubprocessError) as exc:
             return str(exc)
 
+    def run_provider_call(self, provider, method: str, on_done: Callable, *args) -> None:
+        """Run a forge call off the Tk thread and deliver rows back safely.
+
+        Provider calls may reach the network. Calling them during a view
+        refresh froze the shell while a CLI waited for authentication or a
+        slow server, which made every sidebar button look broken.
+        """
+
+        def work():
+            try:
+                rows = getattr(provider, method)(*args)
+                self._events.put(("provider", (on_done, rows), "", None))
+            except HANDLED_EXCEPTIONS as exc:
+                self._events.put(("provider", (on_done, []), "", str(exc)))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -313,6 +330,11 @@ class CommandCenterApp(tk.Tk):
                 self._callbacks.clear()
                 self._refresh_loaded_views()
                 self.set_status(f"Found {len(self.repositories)} repositories")
+            elif kind == "provider":
+                callback, rows = payload
+                if error:
+                    self.set_status(f"Provider call failed: {error}")
+                callback(rows)
         self.after(120, self._poll_events)
 
     def _refresh_loaded_views(self) -> None:

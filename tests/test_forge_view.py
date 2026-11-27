@@ -1,0 +1,129 @@
+"""The Forge view must never block navigation on a provider network call."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+from tkinter import ttk
+
+import pytest
+
+
+class FakeProvider:
+    class Info:
+        id = "fake"
+        name = "Fake Forge"
+        kind = "forge"
+        capabilities = ("pull_requests",)
+        homepage = "https://example.invalid"
+        description = "Test provider"
+
+    info = Info()
+
+    def __init__(self):
+        self.calls = 0
+
+    def available(self):
+        return True
+
+    def pull_requests(self, limit=25):
+        self.calls += 1
+        return [
+            {
+                "number": 7,
+                "title": "Async pull request",
+                "state": "open",
+                "author": {"login": "tester"},
+            }
+        ]
+
+
+class FakeRegistry:
+    def __init__(self, provider):
+        self.errors: list[str] = []
+        self._provider = provider
+
+    def available_forges(self):
+        return (self._provider,)
+
+    def forges(self):
+        return (self._provider,)
+
+
+def test_forge_view_loads_pull_requests_without_blocking(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp()
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        for args in (
+            ["git", "init", "-q", "-b", "main"],
+            ["git", "config", "user.name", "Test"],
+            ["git", "config", "user.email", "test@example.com"],
+        ):
+            subprocess.run(args, cwd=repo, check=True, capture_output=True)
+        (repo / "README.md").write_text("hello\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "initial"], cwd=repo, check=True, capture_output=True)
+        app.open_repository(str(repo), refresh_view=False)
+
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.calls == 0, "Rendering the Forge view called the network synchronously"
+
+        buttons = [
+            child
+            for child in app._views["forge"][0].winfo_children()
+            if isinstance(child, tk.Button) and "Load pull requests" in str(child.cget("text"))
+        ]
+        if not buttons:
+            # The button lives in a nested frame; walk the whole view.
+            stack = [app._views["forge"][0]]
+            while stack and not buttons:
+                widget = stack.pop()
+                stack.extend(widget.winfo_children())
+                if isinstance(widget, (tk.Button, ttk.Button)) and "Load pull requests" in str(widget.cget("text")):
+                    buttons.append(widget)
+        assert buttons, "Load pull requests button not found"
+        buttons[0].invoke()
+
+        deadline = time.monotonic() + 3
+        values: list[tuple] = []
+        while time.monotonic() < deadline:
+            app.update()
+            view = app._views["forge"][1]
+            for child in view.root.winfo_children():
+                stack = [child]
+                while stack:
+                    widget = stack.pop()
+                    stack.extend(widget.winfo_children())
+                    if hasattr(widget, "get_children") and hasattr(widget, "item"):
+                        try:
+                            values = [widget.item(item, "values") for item in widget.get_children()]
+                        except Exception:  # noqa: BLE001 - several widgets expose item()
+                            pass
+                        if any("Async pull request" in str(row) for row in values):
+                            break
+                if any("Async pull request" in str(row) for row in values):
+                    break
+            if any("Async pull request" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.calls == 1
+        assert any("Async pull request" in str(row) for row in values)
+    finally:
+        app.destroy()
