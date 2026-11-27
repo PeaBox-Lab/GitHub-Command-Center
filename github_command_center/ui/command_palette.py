@@ -125,11 +125,16 @@ class CommandPalette(tk.Toplevel):
         if available:
             self._tree.selection_set(available[0].id)
             self._tree.see(available[0].id)
+        else:
+            self._tree.insert("", "end", iid="__empty__", values=("No commands match these filters", "", ""))
+            self._tree.selection_set("__empty__")
         self._show_help()
 
     def _selected(self) -> registry.CommandSpec | None:
         selection = self._tree.selection()
-        return registry.get(selection[0]) if selection else None
+        if not selection or selection[0] == "__empty__":
+            return None
+        return registry.get(selection[0])
 
     def _show_help(self) -> None:
         spec = self._selected()

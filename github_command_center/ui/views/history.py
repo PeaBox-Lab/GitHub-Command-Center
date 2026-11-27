@@ -12,6 +12,8 @@ class HistoryView(BaseView):
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
         self.root.pack(fill="both", expand=True)
+        self.query = tk.StringVar()
+        self._search_job: str | None = None
         self._render()
         return self
 
@@ -25,16 +27,17 @@ class HistoryView(BaseView):
             empty_state(self.root, "No repository selected", "Choose a repository to browse its history.", action="Choose repository", command=self.app.choose_repo).pack(fill="both", expand=True)
             return
 
-        box = card(self.root, "Commit history", "Select a commit to inspect it. The graph view is available in the command palette.")
+        box = card(self.root, "Commit history", "Search commits, select one, then inspect the full change.")
         box.pack(fill="x", pady=(0, 10))
         row = tk.Frame(box, bg=self.colors["card"])
         row.pack(fill="x", padx=14, pady=(0, 12))
-        self.query = tk.StringVar()
         entry = ttk.Entry(row, textvariable=self.query, font=("Segoe UI", 10))
         entry.pack(side="left", fill="x", expand=True)
-        entry.bind("<KeyRelease>", lambda _e: self._load())
-        action_button(row, "Graph view", lambda: self.app.launch("graph")).pack(side="left", padx=6)
-        action_button(row, "Blame / inspect", lambda: self.app.launch("history")).pack(side="left", padx=3)
+        entry.bind("<KeyRelease>", lambda _e: self._schedule_load())
+        entry.bind("<Return>", lambda _e: self._load())
+        action_button(row, "Clear", self._clear).pack(side="left", padx=6)
+        action_button(row, "Graph view", lambda: self.app.launch("graph")).pack(side="left", padx=3)
+        action_button(row, "Commit inspector", lambda: self.app.launch("history")).pack(side="left", padx=3)
 
         body = ttk.Panedwindow(self.root, orient="horizontal")
         body.pack(fill="both", expand=True)
@@ -56,10 +59,24 @@ class HistoryView(BaseView):
         self.detail.pack(fill="both", expand=True, padx=10, pady=10)
         self._load()
 
+    def _clear(self):
+        self.query.set("")
+        self._load()
+
+    def _schedule_load(self):
+        if self._search_job:
+            self.root.after_cancel(self._search_job)
+
+        def run():
+            self._search_job = None
+            self._load()
+
+        self._search_job = self.root.after(180, run)
+
     def _load(self):
+        query = self.query.get().strip()
         self.commits.delete(*self.commits.get_children())
         args = ["log", "-200", "--date=short", "--pretty=format:%h%x09%ad%x09%an%x09%s"]
-        query = self.query.get().strip()
         if query:
             args.insert(1, f"--grep={query}")
         value = self.safe(*args)
@@ -67,13 +84,20 @@ class HistoryView(BaseView):
             fields = (line.split("\t") + ["", "", "", ""])[:4]
             self.commits.insert("", "end", iid=str(index), values=tuple(field.strip() for field in fields))
         self.detail.delete("1.0", "end")
-        self.detail.insert("1.0", "Select a commit to see its full details.")
+        if not value.strip():
+            message = "No commits match this search." if query else "No commits yet. Make your first commit in the Changes view."
+            self.commits.insert("", "end", values=("", "", "", message))
+            self.detail.insert("1.0", message)
+        else:
+            self.detail.insert("1.0", "Select a commit to see its full details.")
 
     def _detail(self):
         selection = self.commits.selection()
         if not selection:
             return
         sha = self.commits.item(selection[0], "values")[0]
+        if not sha:
+            return
         value = self.safe("show", "--stat", "--format=fuller", sha)
         self.detail.delete("1.0", "end")
         self.detail.insert("1.0", value)

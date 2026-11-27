@@ -24,8 +24,8 @@ class ForgeView(BaseView):
         available = self.app.providers.available_forges()
         section = card(
             self.root,
-            "Connected forges",
-            "Local Git needs no account. Forge adapters are discovered at startup and can be added by plugins.",
+            "Available forge CLIs",
+            "Local Git needs no account. These adapters are detected from installed CLI tools; sign in with the CLI to use collaboration features.",
         )
         section.pack(fill="x", pady=(0, 10))
         row = tk.Frame(section, bg=self.colors["card"])
@@ -111,15 +111,20 @@ class ForgeView(BaseView):
         self.app.run_provider_call(
             provider,
             "pull_requests",
-            lambda rows: self._fill_pull_requests(widget, button, rows),
+            lambda rows, error=None: self._fill_pull_requests(widget, button, rows, error),
             25,
         )
 
-    def _fill_pull_requests(self, widget, button, rows) -> None:
+    def _fill_pull_requests(self, widget, button, rows, error: str | None = None) -> None:
         if not widget.winfo_exists():
             return
         for item in widget.get_children():
             widget.delete(item)
+        if error:
+            widget.insert("", "end", values=("", f"Could not load pull requests: {error}", "", ""))
+            if button.winfo_exists():
+                button.config(state="normal", text="Retry")
+            return
         for pr in rows:
             author = pr.get("author") or {}
             widget.insert(

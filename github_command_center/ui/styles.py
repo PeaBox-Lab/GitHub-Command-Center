@@ -141,10 +141,11 @@ class CorporateStyleManager:
         style.configure(
             "Treeview",
             font=("Segoe UI", 10),
-            rowheight=34,
+            rowheight=36,
             background=p["card_bg"],
             fieldbackground=p["card_bg"],
             foreground=p["text"],
+            borderwidth=0,
         )
         style.configure(
             "Treeview.Heading",
@@ -166,11 +167,18 @@ class CorporateStyleManager:
         )
         style.configure(
             "TNotebook.Tab",
-            font=("Segoe UI", 10),
-            padding=(10, 7),
+            font=("Segoe UI Semibold", 10),
+            padding=(14, 9),
             background=p["bg"],
             foreground=p["muted"],
         )
+        style.map(
+            "TNotebook.Tab",
+            background=[("selected", p["accent"])],
+            foreground=[("selected", "white")],
+        )
+        style.configure("TEntry", padding=6)
+        style.configure("TCombobox", padding=6)
 
 
 def apply_modern_style(widget) -> ttk.Style:

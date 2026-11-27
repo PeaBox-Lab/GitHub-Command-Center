@@ -5,22 +5,55 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .base import BaseView, action_button, card, empty_state, tree
+from .base import BaseView, action_button, card, empty_state, git_status_label, git_status_tone, tree
 
 
 class ChangesView(BaseView):
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
         self.root.pack(fill="both", expand=True)
+        self._message = ""
+        self._selected_paths: list[str] = []
+        self._preview_text = ""
         self._render()
         return self
 
     def refresh(self):
+        # Git commands refresh every loaded view asynchronously. Keep what the
+        # user typed or selected so staging a file never wipes a commit
+        # message or the diff they were reading.
+        if hasattr(self, "message"):
+            self._message = self.message.get("1.0", "end-1c")
+        if hasattr(self, "files"):
+            self._selected_paths = self._paths()
+        if hasattr(self, "preview"):
+            self._preview_text = self.preview.get("1.0", "end-1c")
+
+        # The shell marks the exact command that just finished, so a later
+        # discovery refresh cannot clear a message typed after the commit.
+        commit_ok = getattr(self.app, "_git_completion_for_refresh", None) == ("commit", "-m")
+        if commit_ok:
+            self._message = ""
         for child in self.root.winfo_children():
             child.destroy()
         self._render()
 
-    def _paths(self):
+        if hasattr(self, "message") and self._message and not commit_ok:
+            self.message.insert("1.0", self._message)
+        if hasattr(self, "files"):
+            for item in self.files.get_children():
+                if self.files.item(item, "values")[1] in self._selected_paths:
+                    self.files.selection_add(item)
+            if self.files.selection():
+                self.files.see(self.files.selection()[0])
+                self._preview()
+        elif hasattr(self, "preview") and self._preview_text:
+            self.preview.delete("1.0", "end")
+            self.preview.insert("1.0", self._preview_text)
+
+    def _paths(self) -> list[str]:
+        if not hasattr(self, "files"):
+            return []
         return [self.files.item(item, "values")[1] for item in self.files.selection()]
 
     def _render(self):
@@ -44,6 +77,7 @@ class ChangesView(BaseView):
         action_button(buttons, "Stage all", lambda: self.app.run_git("add", "--all")).pack(side="left", padx=3)
         action_button(buttons, "Unstage all", lambda: self.app.run_git("restore", "--staged", "--")).pack(side="left", padx=3)
         action_button(buttons, "Visual diff", lambda: self.app.launch("visual-diff")).pack(side="left", padx=3)
+        action_button(buttons, "Clear message", self.clear_message).pack(side="left", padx=3)
         action_button(buttons, "Commit", self.commit, primary=True).pack(side="right", padx=3)
 
         body = ttk.Panedwindow(self.root, orient="horizontal")
@@ -58,8 +92,12 @@ class ChangesView(BaseView):
             left,
             ("state", "file"),
             {"state": "State", "file": "File"},
-            {"state": 90, "file": 520},
+            {"state": 170, "file": 520},
         )
+        self.files.tag_configure("staged", foreground=self.colors["success"])
+        self.files.tag_configure("worktree", foreground=self.colors["text"])
+        self.files.tag_configure("danger", foreground=self.colors["error"])
+        self.files.tag_configure("conflict", foreground=self.colors["warning"])
         self.files.pack(fill="both", expand=True, padx=10)
         self.files.bind("<<TreeviewSelect>>", lambda _e: self._preview())
         self.files.bind("<Double-1>", lambda _e: self._preview())
@@ -74,22 +112,42 @@ class ChangesView(BaseView):
         tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", padx=12, pady=(10, 4))
         self.preview = tk.Text(right, wrap="none", font=("Consolas", 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)
         self.preview.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-        self.preview.insert("1.0", "Select a file to see its diff.")
+        self.preview.insert("1.0", "Select one or more files to see their diff.")
 
         status = self.safe("status", "--porcelain=v1")
         self.files.delete(*self.files.get_children())
         for index, line in enumerate(value for value in status.splitlines() if value.strip()):
-            self.files.insert("", "end", iid=str(index), values=(line[:2].strip() or "??", line[3:]))
+            code, path = line[:2], line[3:]
+            self.files.insert(
+                "",
+                "end",
+                iid=str(index),
+                values=(git_status_label(code), path),
+                tags=(git_status_tone(code),),
+            )
 
     def _preview(self):
         paths = self._paths()
         if not paths or self.app.repo is None:
             return
-        diff = self.safe("diff", "--", paths[0])
-        staged = self.safe("diff", "--cached", "--", paths[0])
-        value = (staged or diff or "(no textual diff — binary or new file)").strip()
+        sections = []
+        for path in paths:
+            staged = self.safe("diff", "--cached", "--", path).strip()
+            unstaged = self.safe("diff", "--", path).strip()
+            parts = []
+            if staged:
+                parts.append(f"STAGED (will be committed)\n{staged}")
+            if unstaged:
+                parts.append(f"WORKTREE (not staged)\n{unstaged}")
+            body = "\n\n".join(parts) or "(no textual diff — binary or new file)"
+            sections.append(f"── {path} ──\n{body}")
+        self._preview_text = "\n\n".join(sections)
         self.preview.delete("1.0", "end")
-        self.preview.insert("1.0", value)
+        self.preview.insert("1.0", self._preview_text)
+
+    def clear_message(self):
+        self.message.delete("1.0", "end")
+        self._message = ""
 
     def stage(self):
         paths = self._paths()
@@ -106,17 +164,35 @@ class ChangesView(BaseView):
         if not message:
             messagebox.showwarning("Commit", "Write a commit message first.", parent=self.root)
             return
+        staged = self.safe("diff", "--cached", "--name-only").strip()
+        if not staged:
+            messagebox.showinfo(
+                "Nothing staged",
+                "No files are staged yet. Select files and choose Stage selected, or use Stage all.",
+                parent=self.root,
+            )
+            return
         self.app.run_git("commit", "-m", message)
-        self.message.delete("1.0", "end")
 
     def discard(self):
         paths = self._paths()
-        if paths and messagebox.askyesno(
-            "Discard changes",
-            "Permanently discard the selected tracked-file changes?\n\nThis cannot be undone by Git.",
-            parent=self.root,
-        ):
-            self.app.run_git("restore", "--", *paths)
+        if not paths:
+            return
+        states = {
+            self.files.item(item, "values")[1]: str(self.files.item(item, "values")[0])
+            for item in self.files.selection()
+        }
+        untracked = [path for path in paths if "Untracked" in states.get(path, "")]
+        tracked = [path for path in paths if path not in untracked]
+        detail = "Permanently discard the selected changes?\n\nThis cannot be undone by Git."
+        if untracked:
+            detail += f"\n\nUntracked files will be deleted: {', '.join(untracked)}"
+        if not messagebox.askyesno("Discard changes", detail, parent=self.root):
+            return
+        if tracked:
+            self.app.run_git("restore", "--", *tracked)
+        if untracked:
+            self.app.run_git("clean", "-fd", "--", *untracked)
 
     def clean(self):
         preview = self.safe("clean", "-nd")

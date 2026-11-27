@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import importlib
 import queue
+import re
 import shutil
 import subprocess
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Callable
 
 from .. import __version__
@@ -84,14 +85,15 @@ class CommandCenterApp(tk.Tk):
 
     # ---------------------------------------------------------------- shell
     def _build_shell(self) -> None:
-        header = tk.Frame(self, bg="#111827", height=68)
+        header = tk.Frame(self, bg=self.theme.palette["nav_bg"], height=68)
+        self._header = header
         header.pack(fill="x")
         header.pack_propagate(False)
         tk.Label(header, text="GCC", bg="#4f46e5", fg="white", font=("Segoe UI Semibold", 15), width=4).pack(side="left", padx=(14, 10), pady=15)
-        title = tk.Frame(header, bg="#111827")
+        title = tk.Frame(header, bg=self.theme.palette["nav_bg"])
         title.pack(side="left", fill="x", padx=(4, 12))
-        tk.Label(title, text="Command Center", bg="#111827", fg="white", font=("Segoe UI Semibold", 16)).pack(anchor="w")
-        tk.Label(title, text="Local first · every repository · every tool", bg="#111827", fg="#9ca3af", font=("Segoe UI", 9)).pack(anchor="w")
+        tk.Label(title, text="Command Center", bg=self.theme.palette["nav_bg"], fg="white", font=("Segoe UI Semibold", 16)).pack(anchor="w")
+        tk.Label(title, text="Local first · every repository · every tool", bg=self.theme.palette["nav_bg"], fg="#9ca3af", font=("Segoe UI", 9)).pack(anchor="w")
 
         self.repo_button = tk.Button(
             header,
@@ -128,16 +130,17 @@ class CommandCenterApp(tk.Tk):
         self.theme_button.pack(side="right", padx=4, pady=16)
         ttk.Button(header, text="Help", command=self.show_help).pack(side="right", padx=4, pady=16)
 
-        body = tk.Frame(self, bg="#eef2f7")
+        body = tk.Frame(self, bg=self.theme.palette["bg"])
+        self._body = body
         body.pack(fill="both", expand=True)
 
         # Left rail: one obvious destination per row. The active row is
         # highlighted and the content area uses real notebook tabs, so a
         # navigation change is visible in two places at once.
-        self.nav = tk.Frame(body, bg="#182235", width=228)
+        self.nav = tk.Frame(body, bg=self.theme.palette["nav_bg"], width=228)
         self.nav.pack(side="left", fill="y")
         self.nav.pack_propagate(False)
-        tk.Label(self.nav, text="NAVIGATE", bg="#182235", fg="#8fa2bd", font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=18, pady=(20, 8))
+        tk.Label(self.nav, text="NAVIGATE", bg=self.theme.palette["nav_bg"], fg="#8fa2bd", font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=18, pady=(20, 8))
         self._nav_buttons: dict[str, tk.Button] = {}
         for view_id, label, icon, hint in NAVIGATION:
             button = tk.Button(
@@ -147,7 +150,7 @@ class CommandCenterApp(tk.Tk):
                 anchor="w",
                 relief="flat",
                 bd=0,
-                bg="#182235",
+                bg=self.theme.palette["nav_bg"],
                 fg="#d7deea",
                 activebackground="#27344a",
                 activeforeground="white",
@@ -156,14 +159,14 @@ class CommandCenterApp(tk.Tk):
                 pady=12,
                 cursor="hand2",
                 highlightthickness=0,
-                highlightbackground="#182235",
+                highlightbackground=self.theme.palette["nav_bg"],
             )
-            button.bind("<Enter>", lambda _e, text=hint: self.set_status(text))
-            button.bind("<Leave>", lambda _e: self.set_status("Ready"))
+            button.bind("<Enter>", lambda _e, text=hint: self._show_hint(text))
+            button.bind("<Leave>", lambda _e: self._clear_hint())
             button.pack(fill="x", padx=8, pady=2)
             self._nav_buttons[view_id] = button
 
-        self.favorites_frame = tk.Frame(self.nav, bg="#182235")
+        self.favorites_frame = tk.Frame(self.nav, bg=self.theme.palette["nav_bg"])
         self.favorites_frame.pack(fill="x", pady=(20, 0))
         self._render_favorites()
 
@@ -171,14 +174,15 @@ class CommandCenterApp(tk.Tk):
         self.content.pack(side="left", fill="both", expand=True)
         self.content.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
-        status = tk.Frame(self, bg="#111827", height=28)
+        status = tk.Frame(self, bg=self.theme.palette["nav_bg"], height=28)
+        self._status_frame = status
         status.pack(fill="x")
         status.pack_propagate(False)
-        tk.Label(status, textvariable=self._status, bg="#111827", fg="#cbd5e1", font=("Segoe UI", 9)).pack(side="left", padx=12, pady=5)
+        tk.Label(status, textvariable=self._status, bg=self.theme.palette["nav_bg"], fg="#cbd5e1", font=("Segoe UI", 9)).pack(side="left", padx=12, pady=5)
         tk.Label(
             status,
             text="Ctrl+K commands   F5 refresh   Ctrl+1..7 navigate",
-            bg="#111827",
+            bg=self.theme.palette["nav_bg"],
             fg="#64748b",
             font=("Segoe UI", 8),
         ).pack(side="right", padx=12)
@@ -189,7 +193,7 @@ class CommandCenterApp(tk.Tk):
     def _render_favorites(self) -> None:
         for child in self.favorites_frame.winfo_children():
             child.destroy()
-        tk.Label(self.favorites_frame, text="FAVORITES  (Ctrl+D)", bg="#182235", fg="#72819a", font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(0, 6))
+        tk.Label(self.favorites_frame, text="FAVORITES", bg=self.theme.palette["nav_bg"], fg="#72819a", font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(0, 6))
         for command_id in self.prefs.get("favorites", [])[:6]:
             spec = registry.get(command_id)
             if not spec:
@@ -201,7 +205,7 @@ class CommandCenterApp(tk.Tk):
                 anchor="w",
                 relief="flat",
                 bd=0,
-                bg="#182235",
+                bg=self.theme.palette["nav_bg"],
                 fg="#a5b4fc",
                 activebackground="#27344a",
                 activeforeground="white",
@@ -230,6 +234,9 @@ class CommandCenterApp(tk.Tk):
             self.content.add(tab, text=f"{icon}  {label}", sticky="nsew")
             self._views[view_id] = (tab, view)
         tab, view = self._views[view_id]
+        # Set before selecting so the NotebookTabChanged handler does not
+        # refresh the same view twice.
+        self._current_view = view_id
         self.content.select(tab)
         view.refresh()
         self._set_current_view(view_id)
@@ -242,11 +249,11 @@ class CommandCenterApp(tk.Tk):
         for key, button in self._nav_buttons.items():
             active = key == view_id
             button.config(
-                bg=accent if active else "#182235",
+                bg=accent if active else self.theme.palette["nav_bg"],
                 fg="white" if active else "#d7deea",
                 font=("Segoe UI Semibold" if active else "Segoe UI", 11),
                 relief="sunken" if active else "flat",
-                highlightbackground=accent if active else "#182235",
+                highlightbackground=accent if active else self.theme.palette["nav_bg"],
                 highlightthickness=2 if active else 0,
             )
         self.title(f"Command Center {__version__} — {label}")
@@ -258,9 +265,11 @@ class CommandCenterApp(tk.Tk):
         if not selected:
             return
         tab = self.nametowidget(selected)
-        for view_id, (frame, _view) in self._views.items():
+        for view_id, (frame, view) in self._views.items():
             if str(frame) == str(tab):
                 if view_id != self._current_view:
+                    self._current_view = view_id
+                    view.refresh()
                     self._set_current_view(view_id)
                 break
 
@@ -274,8 +283,18 @@ class CommandCenterApp(tk.Tk):
     def set_status(self, text: str) -> None:
         self._status.set(text)
 
-    def set_hint(self, _command_id: str) -> None:
-        """Reserved for contextual hints; currently a no-op for API stability."""
+    def _show_hint(self, text: str) -> None:
+        self._status_before_hint = self._status.get()
+        self._status.set(text)
+
+    def _clear_hint(self) -> None:
+        self._status.set(getattr(self, "_status_before_hint", "Ready"))
+
+    def set_hint(self, command_id: str) -> None:
+        """Show a short contextual hint for the suggested next command."""
+        spec = registry.get(command_id)
+        if spec and spec.help:
+            self._status_before_hint = spec.help
 
     # ------------------------------------------------------------------ git
     @property
@@ -287,23 +306,54 @@ class CommandCenterApp(tk.Tk):
             raise RuntimeError("No repository selected.")
         return git(self.repo, *args)
 
+    def _valid_repo(self) -> bool:
+        """Guard against running Git in the application's own directory."""
+        if not self.repo or not Path(self.repo).is_dir():
+            return False
+        if (Path(self.repo) / ".git").exists():
+            return True
+        try:
+            return git(self.repo, "rev-parse", "--is-inside-work-tree").strip() == "true"
+        except HANDLED_EXCEPTIONS:
+            return False
+
     def run_git(self, *args: str) -> None:
-        if not self.repo:
-            messagebox.showinfo("No repository", "Choose a repository first.", parent=self)
+        if not self._valid_repo():
+            messagebox.showinfo("No repository", "Choose a valid Git repository first.", parent=self)
             return
+        if args and args[0] == "push" and self.prefs.get("confirm_destructive", True):
+            repo = self.current_repo()
+            target = f"to {repo.name}" if repo else f"in {Path(self.repo).name}"
+            if not messagebox.askyesno(
+                "Push commits",
+                f"Push your commits {target}?\n\nFetch first if you are unsure what changed on the remote.",
+                parent=self,
+            ):
+                return
         self.set_status(f"Running git {' '.join(args[:2])}…")
         repo = self.repo
 
         def work():
+            output = ""
+            error = "Unexpected error"
             try:
                 output = git(repo, *args)
-                self._events.put(("git", args, output, None))
+                error = None
             except HANDLED_EXCEPTIONS as exc:
-                self._events.put(("git", args, "", str(exc)))
+                error = str(exc)
+            finally:
+                # Always deliver an event so the UI never stays on "Running…".
+                self._events.put(("git", args, output, error))
 
         threading.Thread(target=work, daemon=True).start()
 
     def external(self, *args: str) -> str:
+        """Run a forge CLI and fail loudly when it cannot complete.
+
+        Providers treat malformed output as "no rows", so returning stderr as
+        a successful result used to turn an authentication error into a quiet
+        "No pull requests found" message.
+        """
         try:
             process = subprocess.run(
                 list(map(str, args)),
@@ -314,9 +364,12 @@ class CommandCenterApp(tk.Tk):
                 encoding="utf-8",
                 errors="replace",
             )
-            return (process.stdout or process.stderr or "").strip()
         except (OSError, subprocess.SubprocessError) as exc:
-            return str(exc)
+            raise RuntimeError(f"Could not run {args[0]}: {exc}") from exc
+        if process.returncode != 0:
+            detail = (process.stderr or process.stdout or "").strip() or f"exit code {process.returncode}"
+            raise RuntimeError(f"{args[0]} failed: {detail}")
+        return (process.stdout or "").strip()
 
     def run_provider_call(self, provider, method: str, on_done: Callable, *args) -> None:
         """Run a forge call off the Tk thread and deliver rows back safely.
@@ -327,11 +380,15 @@ class CommandCenterApp(tk.Tk):
         """
 
         def work():
+            rows: list = []
+            error = "Unexpected error"
             try:
                 rows = getattr(provider, method)(*args)
-                self._events.put(("provider", (on_done, rows), "", None))
+                error = None
             except HANDLED_EXCEPTIONS as exc:
-                self._events.put(("provider", (on_done, []), "", str(exc)))
+                error = str(exc)
+            finally:
+                self._events.put(("provider", (on_done, rows), "", error))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -352,26 +409,42 @@ class CommandCenterApp(tk.Tk):
                     messagebox.showerror("Git", error, parent=self)
                 else:
                     self.set_status(f"git {command} completed")
-                self._refresh_loaded_views()
+                # Let the active view know which command just finished. This
+                # avoids clearing a freshly typed commit message on the next
+                # unrelated discovery refresh.
+                self._git_completion_for_refresh = tuple(map(str, payload[:2])) if not error else None
+                self._refresh_active_view()
+                self._git_completion_for_refresh = None
                 self.discover()
             elif kind == "discover":
-                self.repositories = list(payload)
+                if error:
+                    self.set_status(f"Workspace discovery failed: {error}")
+                else:
+                    self.repositories = list(payload)
+                    self.set_status(f"Found {len(self.repositories)} repositories")
                 self._update_repo_label()
                 for callback in self._callbacks:
                     callback()
                 self._callbacks.clear()
-                self._refresh_loaded_views()
-                self.set_status(f"Found {len(self.repositories)} repositories")
+                self._refresh_active_view()
+            elif kind == "clone":
+                if error:
+                    messagebox.showerror("Clone repository", error, parent=self)
+                    self.set_status("Clone failed")
+                else:
+                    self.set_status("Clone completed")
+                    self.open_repository(payload)
             elif kind == "provider":
                 callback, rows = payload
                 if error:
                     self.set_status(f"Provider call failed: {error}")
-                callback(rows)
+                callback(rows, error)
         self.after(120, self._poll_events)
 
-    def _refresh_loaded_views(self) -> None:
-        for _frame, view in self._views.values():
-            view.refresh()
+    def _refresh_active_view(self) -> None:
+        view = self._views.get(self._current_view)
+        if view:
+            view[1].refresh()
 
     # ---------------------------------------------------------- repositories
     def current_repo(self) -> RepositoryInfo | None:
@@ -397,10 +470,15 @@ class CommandCenterApp(tk.Tk):
         roots = self._roots()
 
         def work():
+            repositories: list[RepositoryInfo] = []
+            error = "Unexpected error"
             try:
-                self._events.put(("discover", discover_repositories(roots), "", None))
+                repositories = discover_repositories(roots)
+                error = None
             except HANDLED_EXCEPTIONS as exc:
-                self._events.put(("discover", [], "", str(exc)))
+                error = str(exc)
+            finally:
+                self._events.put(("discover", repositories, "", error))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -420,8 +498,41 @@ class CommandCenterApp(tk.Tk):
             self.repositories,
             current=self.repo,
             on_choose=self.open_repository,
+            on_clone=self.clone_repository,
         )
         picker.grab_set()
+
+    def clone_repository(self) -> None:
+        """Clone a Git URL into a folder chosen by the user, then open it."""
+        url = simpledialog.askstring("Clone repository", "Git URL or local path:", parent=self)
+        if not url or not url.strip():
+            return
+        url = url.strip()
+        parent = filedialog.askdirectory(title="Choose the parent folder", parent=self)
+        if not parent:
+            return
+        name = url.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        if name.endswith(".git"):
+            name = name[:-4]
+        if not name or not re.match(r"^[A-Za-z0-9._-]+$", name):
+            name = "repository"
+        target = Path(parent) / name
+        if target.exists():
+            messagebox.showerror("Clone repository", f"{target} already exists.", parent=self)
+            return
+        self.set_status(f"Cloning {name}…")
+
+        def work():
+            error = "Unexpected error"
+            try:
+                git(parent, "clone", url, str(target))
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("clone", "" if error else str(target), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
 
     def open_repository(self, target: RepositoryInfo | str, *, refresh_view: bool = True) -> None:
         path = str(target.path) if isinstance(target, RepositoryInfo) else str(target)
@@ -476,6 +587,14 @@ class CommandCenterApp(tk.Tk):
         command = registry.get(spec) if isinstance(spec, str) else spec
         if command is None:
             return
+        if command.capability == "repo" and not self._valid_repo():
+            if messagebox.askyesno(
+                "Choose a repository",
+                f"{command.label} needs a repository. Choose one now?",
+                parent=self,
+            ):
+                self.choose_repo()
+            return
         if not command.available():
             messagebox.showwarning("Tool unavailable", command.unavailable_reason(), parent=self)
             return
@@ -503,7 +622,19 @@ class CommandCenterApp(tk.Tk):
         mode = self.theme.toggle_theme()
         self.prefs = self._preferences.update(theme_mode=mode)
         self.theme_text.set(self._theme_button_text())
-        self.configure(bg=self.theme.palette["bg"])
+        palette = self.theme.palette
+        self.configure(bg=palette["bg"])
+        for widget in (self._header, self._status_frame, self.nav, self.favorites_frame):
+            widget.configure(bg=palette["nav_bg"])
+        self._body.configure(bg=palette["bg"])
+        for child in self._header.winfo_children():
+            try:
+                child.configure(bg=palette["nav_bg"])
+            except tk.TclError:
+                pass
+        for child in self._status_frame.winfo_children():
+            child.configure(bg=palette["nav_bg"])
+        self._render_favorites()
         self.show_view(self._current_view)
         self.set_status(f"Appearance: {mode} (saved)")
 

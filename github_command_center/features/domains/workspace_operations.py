@@ -204,8 +204,8 @@ class PreferencesCenter(tk.Toplevel):
     def __init__(self,parent,repo):
         super().__init__(parent);self.repo=repo;self.path=Path.home()/".gccc-preferences.json";self.title("Preferences & Appearance");self.geometry("760x540");self._build();self.load()
     def _build(self):
-        f=ttk.Frame(self,padding=14);f.pack(fill="both",expand=True);self.theme=tk.StringVar(value="clam");self.font=tk.IntVar(value=9);self.limit=tk.IntVar(value=200);self.confirm=tk.BooleanVar(value=True);self.default_branch=tk.StringVar(value="main")
-        rows=[("Tk theme",ttk.Combobox(f,textvariable=self.theme,values=ttk.Style().theme_names(),state="readonly")),("Editor font size",ttk.Spinbox(f,from_=8,to=18,textvariable=self.font)),("History row limit",ttk.Spinbox(f,from_=50,to=2000,increment=50,textvariable=self.limit)),("Default base branch",ttk.Entry(f,textvariable=self.default_branch))]
+        f=ttk.Frame(self,padding=14);f.pack(fill="both",expand=True);self.theme=tk.StringVar(value="light");self.font=tk.IntVar(value=9);self.limit=tk.IntVar(value=200);self.confirm=tk.BooleanVar(value=True);self.default_branch=tk.StringVar(value="main")
+        rows=[("Appearance",ttk.Combobox(f,textvariable=self.theme,values=("light","dark"),state="readonly")),("Editor font size",ttk.Spinbox(f,from_=8,to=18,textvariable=self.font)),("History row limit",ttk.Spinbox(f,from_=50,to=2000,increment=50,textvariable=self.limit)),("Default base branch",ttk.Entry(f,textvariable=self.default_branch))]
         for i,(label,w) in enumerate(rows):ttk.Label(f,text=label).grid(row=i,column=0,sticky="w",pady=8);w.grid(row=i,column=1,sticky="ew",padx=8,pady=8)
         ttk.Checkbutton(f,text="Require confirmation for destructive operations",variable=self.confirm).grid(row=4,column=1,sticky="w",pady=8);f.columnconfigure(1,weight=1)
         ttk.Button(f,text="Save preferences",command=self.save).grid(row=5,column=1,sticky="e",pady=18)
@@ -214,13 +214,21 @@ class PreferencesCenter(tk.Toplevel):
         import json
         if self.path.exists():
             try:
-                p=json.loads(self.path.read_text(encoding="utf-8"));self.theme.set(p.get("theme","clam"));self.font.set(p.get("font_size",9));self.limit.set(p.get("history_limit",200));self.confirm.set(p.get("confirm_destructive",True));self.default_branch.set(p.get("default_branch","main"))
+                p=json.loads(self.path.read_text(encoding="utf-8"));self.theme.set(p.get("theme_mode","light"));self.font.set(p.get("font_size",9));self.limit.set(p.get("history_limit",200));self.confirm.set(p.get("confirm_destructive",True));self.default_branch.set(p.get("default_branch","main"))
             except HANDLED_EXCEPTIONS:pass
     def save(self):
         import json
-        p={"theme":self.theme.get(),"font_size":self.font.get(),"history_limit":self.limit.get(),"confirm_destructive":self.confirm.get(),"default_branch":self.default_branch.get()};self.path.write_text(json.dumps(p,indent=2),encoding="utf-8")
-        try:ttk.Style().theme_use(self.theme.get())
-        except HANDLED_EXCEPTIONS:pass
+        p={}
+        if self.path.exists():
+            try:p=json.loads(self.path.read_text(encoding="utf-8"))
+            except HANDLED_EXCEPTIONS:p={}
+        p.update({"theme":"clam","theme_mode":self.theme.get(),"font_size":self.font.get(),"history_limit":self.limit.get(),"confirm_destructive":self.confirm.get(),"default_branch":self.default_branch.get()})
+        self.path.write_text(json.dumps(p,indent=2),encoding="utf-8")
+        theme=getattr(self.master,"theme",None)
+        if theme and hasattr(theme,"set_mode"):
+            theme.set_mode(self.theme.get())
+            if hasattr(self.master,"show_view"):
+                self.master.show_view(getattr(self.master,"_current_view","home"))
         messagebox.showinfo("Preferences",f"Saved {self.path}",parent=self)
 
 class PortfolioHistoryCenter(tk.Toplevel):

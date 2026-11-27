@@ -17,6 +17,7 @@ class RepoPicker(tk.Toplevel):
         *,
         current: str = "",
         on_choose: Callable[[RepositoryInfo | str], None],
+        on_clone: Callable[[], None] | None = None,
     ):
         super().__init__(parent)
         self.title("Choose a repository")
@@ -25,12 +26,15 @@ class RepoPicker(tk.Toplevel):
         self.transient(parent)
         self._repos = list(repositories)
         self._on_choose = on_choose
+        self._on_clone = on_clone
         self._query = tk.StringVar()
         self._build(current)
         self._render()
         self._search.focus_set()
         self.bind("<Escape>", lambda _e: self.destroy())
         self.bind("<Return>", lambda _e: self.choose())
+        self.bind("<Up>", lambda _e: self._move(-1))
+        self.bind("<Down>", lambda _e: self._move(1))
 
     def _build(self, current: str) -> None:
         top = ttk.Frame(self, padding=(12, 12, 12, 6))
@@ -64,6 +68,8 @@ class RepoPicker(tk.Toplevel):
         footer = ttk.Frame(self, padding=(12, 10))
         footer.pack(fill="x")
         ttk.Button(footer, text="Add folder…", command=self._add_folder).pack(side="left")
+        if self._on_clone:
+            ttk.Button(footer, text="Clone…", command=self._clone).pack(side="left", padx=6)
         ttk.Button(footer, text="Cancel", command=self.destroy).pack(side="right")
         ttk.Button(footer, text="Open selected", style="Accent.TButton", command=self.choose).pack(side="right", padx=6)
 
@@ -81,6 +87,24 @@ class RepoPicker(tk.Toplevel):
         children = self._tree.get_children()
         if children:
             self._tree.selection_set(children[0])
+        else:
+            self._tree.insert("", "end", iid="__empty__", values=("No repositories found", "Add a folder or clone a repository to get started", "", ""))
+            self._tree.selection_set("__empty__")
+
+    def _move(self, delta: int) -> None:
+        children = [item for item in self._tree.get_children() if item != "__empty__"]
+        if not children:
+            return
+        current = self._tree.selection()
+        index = children.index(current[0]) if current and current[0] in children else 0
+        index = max(0, min(len(children) - 1, index + delta))
+        self._tree.selection_set(children[index])
+        self._tree.see(children[index])
+
+    def _clone(self) -> None:
+        self.destroy()
+        if self._on_clone:
+            self._on_clone()
 
     def _add_folder(self) -> None:
         folder = filedialog.askdirectory(parent=self)
@@ -94,6 +118,8 @@ class RepoPicker(tk.Toplevel):
             messagebox.showinfo("Choose a repository", "Select a repository or add a folder.", parent=self)
             return
         path = selection[0]
+        if path == "__empty__":
+            return
         chosen = next((repo for repo in self._repos if str(repo.path) == path), path)
         self.destroy()
         self._on_choose(chosen)

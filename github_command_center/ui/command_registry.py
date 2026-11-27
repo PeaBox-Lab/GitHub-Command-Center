@@ -91,7 +91,7 @@ _COMMANDS = (
     _c("maintenance", "Repository maintenance", "Sync", "gc fsck pack clean", "github_command_center.centers.sync", "AsyncMaintenanceCenter", "Run Git housekeeping safely."),
     _c("submodules", "Submodules", "Sync", "submodule recursive update", "github_command_center.centers.sync", "AsyncSubmoduleCenter", "Manage submodules across the tree."),
     _c("lfs", "Git LFS", "Sync", "large files lfs track", "github_command_center.centers.sync", "AsyncLFSCenter", "Track and verify large files."),
-    _c("clone", "Clone a repository", "Sync", "clone url workspace", "github_command_center.centers.sync", "AsyncCloneCenter", "Clone into your workspace."),
+    _c("clone", "Clone a repository", "Sync", "clone url workspace", "github_command_center.centers.sync", "AsyncCloneCenter", "Clone into your workspace.", "none"),
     _c("bundles", "Bundle & archive", "Sync", "bundle backup archive transfer", "github_command_center.centers.backup", "AsyncBundleCenter", "Create and verify portable bundles."),
     # Collaboration / forges
     _c("pull-requests", "Pull requests", "Forge", "pr review merge github", "github_command_center.centers.github", "AsyncGitHubWorkflowCenter", "Review and merge pull requests.", "gh"),
@@ -109,13 +109,13 @@ _COMMANDS = (
     _c("recovery", "Recovery center", "Recover", "reflog lost commit restore reset", "github_command_center.centers.recovery", "RecoveryDashboardV2", "Find and restore lost work safely."),
     _c("backup-restore", "Backup & restore", "Recover", "backup restore checkpoint bundle", "github_command_center.centers.recovery", "RecoveryDashboardV2", "Safety branches and restore points."),
     # Workspace & settings
-    _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export group", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories."),
-    _c("dashboard", "Operations dashboard", "Workspace", "dashboard next action portfolio", "github_command_center.features.domains.workspace_operations", "RepositoryDashboardCenter", "A status overview across your work."),
-    _c("plugins", "Plugin manager", "Workspace", "plugins extensions trust permissions", "github_command_center.centers.plugin_security_center", "PluginSecurityCenter", "Review and manage trusted extensions."),
-    _c("accessibility", "Accessibility", "Workspace", "contrast font motion focus", "github_command_center.centers.accessibility_center", "AccessibilityCenter", "Adjust the interface to how you work."),
-    _c("preferences", "Preferences", "Workspace", "settings theme defaults", "github_command_center.features.domains.workspace_operations", "PreferencesCenter", "Application defaults and appearance."),
-    _c("update", "Updates", "Workspace", "update verify checksum release", "github_command_center.centers.update", "UpdateCenter", "Check and verify application updates."),
-    _c("all-commands", "All classic commands", "Workspace", "classic palette full list 193", "github_command_center.features.domains.workspace_productivity", "CommandPalette", "Open the full legacy command list."),
+    _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export group", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories.", "none"),
+    _c("dashboard", "Operations dashboard", "Workspace", "dashboard next action portfolio", "github_command_center.features.domains.workspace_operations", "RepositoryDashboardCenter", "A status overview across your work.", "none"),
+    _c("plugins", "Plugin manager", "Workspace", "plugins extensions trust permissions", "github_command_center.centers.plugin_security_center", "PluginSecurityCenter", "Review and manage trusted extensions.", "none"),
+    _c("accessibility", "Accessibility", "Workspace", "contrast font motion focus", "github_command_center.centers.accessibility_center", "AccessibilityCenter", "Adjust the interface to how you work.", "none"),
+    _c("preferences", "Preferences", "Workspace", "settings theme defaults", "github_command_center.features.domains.workspace_operations", "PreferencesCenter", "Application defaults and appearance.", "none"),
+    _c("update", "Updates", "Workspace", "update verify checksum release", "github_command_center.centers.update", "UpdateCenter", "Check and verify application updates.", "none"),
+    _c("all-commands", "All classic commands", "Workspace", "classic palette full list 193", "github_command_center.features.domains.workspace_productivity", "CommandPalette", "Open the full legacy command list.", "none"),
 )
 
 COMMANDS: tuple[CommandSpec, ...] = _COMMANDS

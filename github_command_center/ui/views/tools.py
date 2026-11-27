@@ -15,6 +15,7 @@ class ToolsView(BaseView):
         self.root.pack(fill="both", expand=True)
         self.category = tk.StringVar(value="All")
         self.query = tk.StringVar()
+        self._selected_command = ""
         self._render()
         return self
 
@@ -36,6 +37,13 @@ class ToolsView(BaseView):
         self.nav = tk.Listbox(left, height=18, exportselection=False, font=("Segoe UI", 10), bd=0, highlightthickness=0)
         for item in categories:
             self.nav.insert("end", item)
+        if self.category.get() in categories:
+            index = categories.index(self.category.get())
+            self.nav.selection_set(index)
+            self.nav.see(index)
+        else:
+            self.category.set("All")
+            self.nav.selection_set(0)
         self.nav.pack(fill="both", expand=True, padx=8)
         self.nav.bind("<<ListboxSelect>>", lambda _e: self._category_selected())
 
@@ -45,6 +53,8 @@ class ToolsView(BaseView):
         bar.pack(fill="x", padx=14, pady=(0, 10))
         entry = ttk.Entry(bar, textvariable=self.query, font=("Segoe UI", 10))
         entry.pack(side="left", fill="x", expand=True)
+        entry.bind("<Return>", lambda _e: self.launch())
+        entry.bind("<Control-d>", lambda _e: self.toggle_favorite())
         self.query.trace_add("write", lambda *_: self._load())
         action_button(bar, "Command palette", lambda: self.app.open_palette(), primary=True).pack(side="left", padx=6)
 
@@ -56,6 +66,7 @@ class ToolsView(BaseView):
         self.list.pack(fill="both", expand=True, padx=14)
         self.list.bind("<Double-1>", lambda _e: self.launch())
         self.list.bind("<Return>", lambda _e: self.launch())
+        self.list.bind("<Control-d>", lambda _e: self.toggle_favorite())
         self.list.bind("<<TreeviewSelect>>", lambda _e: self._show_help())
         self.help = ttk.Label(box, text="", wraplength=780, justify="left")
         self.help.pack(anchor="w", padx=14, pady=(8, 4))
@@ -87,13 +98,25 @@ class ToolsView(BaseView):
             note = "" if spec.available() else " (not installed)"
             self.list.insert("", "end", iid=spec.id, values=(mark + spec.label, spec.category, spec.help + note))
         children = self.list.get_children()
-        if children:
+        if not children:
+            self.list.insert("", "end", iid="__empty__", values=("No tools match these filters", "", "Clear the search or choose another category."))
+            children = self.list.get_children()
+        if self._selected_command in children:
+            self.list.selection_set(self._selected_command)
+            self.list.see(self._selected_command)
+        elif children:
             self.list.selection_set(children[0])
         self._show_help()
 
     def _selected(self):
         selection = self.list.selection()
-        return registry.get(selection[0]) if selection else None
+        if selection and selection[0] == "__empty__":
+            return None
+        if selection:
+            self._selected_command = selection[0]
+        if self._selected_command not in self.list.get_children():
+            return None
+        return registry.get(self._selected_command)
 
     def _show_help(self):
         spec = self._selected()

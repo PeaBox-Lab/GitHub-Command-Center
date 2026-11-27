@@ -97,11 +97,12 @@ python -m pip install -e ".[dev]"
 ## Quick start
 
 1. Start the application. It opens on **Home** with local Git ready — no account, token or network needed.
-2. Click the repository selector in the top bar. The app discovers Git repositories in your workspace; you can also add any folder.
+2. Click the repository selector in the top bar. The app discovers Git repositories in your workspace; you can also **Add folder…** or **Clone…** from a Git URL.
 3. **Home** shows the single next action for the selected repository (review changes, update from remote, or share commits) plus six everyday quick actions.
-4. Open **Changes** to stage selected files, preview a diff and commit in one screen.
-5. Press `Ctrl+K` to search tools by name or intent, filter by category, and press `Ctrl+D` to favorite one. Favorites appear in the sidebar.
-6. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
+4. Open **Changes** to stage selected files, preview staged and worktree diffs, and commit in one screen. Your draft message survives refreshes until the commit actually succeeds.
+5. Press `Ctrl+K` to search tools by name or intent, filter by category, and press `Ctrl+D` to favorite one. Favorites appear in the sidebar; `Ctrl+D` also works in the Tools view.
+6. Use **Sync** to fetch, pull or push. Push asks for confirmation first, and remote URLs with embedded credentials are redacted in the UI.
+7. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
 
 ## Main navigation
 
@@ -117,7 +118,7 @@ The unified shell has seven views:
 | Forge | Pull requests / merge requests and CI state when `gh` or `glab` is installed |
 | Tools | Every specialist tool, grouped by category |
 
-The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow. The Forge view loads pull requests on demand, so switching views never waits on the network. The classic 193-command palette remains available as **All classic commands**.
+The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. The classic 193-command palette remains available as **All classic commands**.
 
 Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
@@ -154,7 +155,8 @@ Profiles are stored at:
 | `Ctrl+K` | Open command palette |
 | `Ctrl+1` … `Ctrl+7` | Switch views |
 | `F5` | Refresh the current view and repository list |
-| `Ctrl+D` | Favorite the selected tool in the palette |
+| `Ctrl+D` | Favorite the selected tool in the palette or Tools view |
+| `↑` / `↓` in repository picker | Move through discovered repositories without leaving the search box |
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
 

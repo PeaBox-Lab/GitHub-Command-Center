@@ -20,6 +20,54 @@ HEALTH_COLORS = {
     "Unavailable": "#b91c1c",
 }
 
+# Git porcelain status codes are terse by design. The UI translates them into
+# language a developer can act on without memorising the short codes.
+_STATUS_NAMES = {
+    "M": "Modified",
+    "A": "Added",
+    "D": "Deleted",
+    "R": "Renamed",
+    "C": "Copied",
+    "U": "Unmerged",
+    "T": "Type changed",
+    "?": "Untracked",
+    "!": "Ignored",
+}
+
+
+def _status_code(code: str) -> str:
+    """Keep porcelain's meaningful spaces; only normalise length."""
+    value = code or ""
+    if not value.strip():
+        return "??"
+    return value if len(value) >= 2 else f"{value} "
+
+
+def git_status_label(code: str) -> str:
+    """Turn a two-character porcelain code into a readable status."""
+    code = _status_code(code)
+    staged, worktree = code[0], code[1]
+    if staged == "?" and worktree == "?":
+        return "Untracked"
+    parts: list[str] = []
+    if staged not in (" ", "?"):
+        parts.append(f"Staged · {_STATUS_NAMES.get(staged, staged)}")
+    if worktree not in (" ", "?"):
+        parts.append(_STATUS_NAMES.get(worktree, worktree))
+    return " + ".join(parts) if parts else "Clean"
+
+
+def git_status_tone(code: str) -> str:
+    """Return a treeview tag for a porcelain code."""
+    code = _status_code(code)
+    if "U" in code:
+        return "conflict"
+    if code[0:1] not in (" ", "?", ""):
+        return "staged"
+    if "D" in code:
+        return "danger"
+    return "worktree"
+
 
 def colors(widget) -> dict[str, str]:
     """Resolve the active palette from any widget back to the shell."""

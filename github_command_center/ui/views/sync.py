@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+import re
+
 import tkinter as tk
+from tkinter import messagebox, simpledialog
 
 from .base import BaseView, action_button, card, empty_state
+
+_CREDENTIALS = re.compile(r"(https?://)[^/@\s]+@")
+
+
+def _redact(text: str) -> str:
+    return _CREDENTIALS.sub(r"\1***@", text or "")
 
 
 class SyncView(BaseView):
@@ -28,11 +37,14 @@ class SyncView(BaseView):
         box.pack(fill="x", pady=(0, 10))
         rows = tk.Frame(box, bg=self.colors["card"])
         rows.pack(fill="x", padx=14, pady=(0, 12))
-        branch = self.safe("branch", "--show-current") or "detached HEAD"
-        remotes = self.safe("remote", "-v") or "No remotes configured"
-        ahead = self.safe("rev-list", "--count", "@{u}..HEAD", default="0")
-        behind = self.safe("rev-list", "--count", "HEAD..@{u}", default="0")
-        for label, value in (("Branch", branch), ("Ahead", ahead.strip()), ("Behind", behind.strip())):
+        branch = self.safe("branch", "--show-current", default="") or "detached HEAD"
+        upstream = self.safe("rev-parse", "--abbrev-ref", "@{upstream}", default="").strip()
+        if upstream:
+            ahead = self.safe("rev-list", "--count", "@{u}..HEAD", default="0").strip()
+            behind = self.safe("rev-list", "--count", "HEAD..@{u}", default="0").strip()
+        else:
+            ahead = behind = "No upstream"
+        for label, value in (("Branch", branch), ("Upstream", upstream or "Not set"), ("Ahead", ahead), ("Behind", behind)):
             line = tk.Frame(rows, bg=self.colors["card"])
             line.pack(fill="x", pady=2)
             tk.Label(line, text=label, bg=self.colors["card"], fg=self.colors["muted"], font=("Segoe UI", 9), width=10, anchor="w").pack(side="left")
@@ -46,6 +58,7 @@ class SyncView(BaseView):
             ("Fetch", lambda: self.app.run_git("fetch", "--all", "--prune")),
             ("Pull safely", lambda: self.app.run_git("pull", "--ff-only")),
             ("Push", lambda: self.app.run_git("push")),
+            ("Set upstream", self.set_upstream),
         ):
             action_button(row, label, command, primary=label == "Pull safely").pack(side="left", padx=3)
         action_button(row, "Fetch preview", lambda: self.app.launch("fetch-preview")).pack(side="right", padx=3)
@@ -56,8 +69,17 @@ class SyncView(BaseView):
         remote_box.pack(fill="both", expand=True)
         text = tk.Text(remote_box, wrap="none", font=("Consolas", 9), bg=self.colors["code_soft_bg"], fg=self.colors["text"], bd=0, height=8)
         text.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        text.insert("1.0", remotes)
+        text.insert("1.0", _redact(self.safe("remote", "-v", default="No remotes configured")))
         text.config(state="disabled")
+
+    def set_upstream(self):
+        branch = self.safe("branch", "--show-current", default="").strip()
+        if not branch:
+            messagebox.showinfo("Set upstream", "Switch to a branch first.", parent=self.root)
+            return
+        value = simpledialog.askstring("Set upstream", f"Upstream for {branch} (for example origin/{branch}):", parent=self.root)
+        if value and value.strip():
+            self.app.run_git("branch", "--set-upstream-to", value.strip())
 
 
 def build(app, parent):

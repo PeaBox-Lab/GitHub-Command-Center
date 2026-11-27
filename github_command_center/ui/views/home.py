@@ -26,13 +26,18 @@ class HomeView(BaseView):
         section(self.root, "Your workspace", "One place to see what needs you today.")
         repo = self._repo()
         if repo is None:
-            empty_state(
+            box = empty_state(
                 self.root,
-                "No repository selected",
-                "Choose a folder or clone a repository. Everything else works without a GitHub account.",
+                "Start with a repository",
+                "Pick a folder we discover, add any local folder, or clone from a Git URL. No account is required.",
                 action="Choose repository",
                 command=self.app.choose_repo,
-            ).pack(fill="both", expand=True, pady=12)
+            )
+            box.pack(fill="both", expand=True, pady=12)
+            actions = tk.Frame(self.root, bg=self.colors["page"])
+            actions.pack(fill="x", padx=12, pady=(0, 12))
+            action_button(actions, "Clone repository…", self.app.clone_repository).pack(side="left", padx=4)
+            action_button(actions, "Refresh workspace", lambda: self.app.discover(callback=self.refresh)).pack(side="left", padx=4)
             return
 
         summary = card(self.root, repo.name, str(repo.path))
@@ -58,6 +63,8 @@ class HomeView(BaseView):
             widget.insert("", "end", iid=str(item.path), values=(item.name, item.health, item.summary, str(item.path)))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 14))
         widget.bind("<Double-1>", lambda _e: self._open_selected(widget))
+        widget.bind("<Return>", lambda _e: self._open_selected(widget))
+        widget.bind("<space>", lambda _e: self._open_selected(widget))
         action_button(work, "Refresh workspace", lambda: self.app.discover(callback=self.refresh)).pack(anchor="w", padx=14, pady=(0, 14))
 
     def _next_action(self, parent):
@@ -86,7 +93,7 @@ class HomeView(BaseView):
         else:
             title, message, command_id, view = (
                 "All clear",
-                "Your branch is in sync. Pick a tool below when you need something deeper.",
+                "Your branch is in sync. Browse every specialist tool when you need something deeper.",
                 "all-commands",
                 "tools",
             )
@@ -94,7 +101,7 @@ class HomeView(BaseView):
         box.pack(fill="x", padx=14, pady=(0, 4))
         tk.Label(box, text=title, bg=self.colors["soft"], fg=self.colors["soft_text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", padx=14, pady=(12, 2))
         tk.Label(box, text=message, bg=self.colors["soft"], fg=self.colors["soft_message"], font=("Segoe UI", 10), wraplength=700, justify="left").pack(anchor="w", padx=14)
-        action_button(box, "Open", lambda: self.app.show_view(view), primary=True).pack(anchor="w", padx=14, pady=12)
+        action_button(box, f"Open {view.title()}", lambda: self.app.show_view(view), primary=True).pack(anchor="w", padx=14, pady=12)
         self.app.set_hint(command_id)
 
     def _quick_actions(self):
