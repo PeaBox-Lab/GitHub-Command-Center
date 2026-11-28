@@ -155,6 +155,12 @@ Open **Home -> Workspace groups** or press `Ctrl+K` and search "Workspace groups
 
 Groups are local and non-secret. **Export** writes JSON next to the file you choose; paths under that folder are stored relative to it, so you can commit the file in the repository that owns the workspace. **Import** merges groups by name and never deletes unrelated local groups. Existing workspace profiles remain available under the separate **Workspace profiles** command.
 
+### Task workspaces
+
+Open **Home -> Task workspace** or press `Ctrl+K` and search "Task workspaces". Enter a task name, choose a parent folder and select repositories. **Plan** runs locally in the background and shows one row per repository: safe worktrees are planned, while dirty, divergent or conflicting worktrees are skipped with a reason. The branch defaults to `task/<task-name>` from the current commit; you can change the prefix or starting point.
+
+**Create** asks for confirmation, creates only the planned local worktrees, and writes a `.code-workspace` file next to them with relative folder paths. The default parent folder is `~/gccc-task-workspaces`. No network or forge credential is used. **Export JSON** saves the reviewed plan or the creation report. Duplicate repository names get unique worktree folder names.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

@@ -196,6 +196,11 @@ class HomeView(BaseView):
         action_button(controls, "Load forge status", self._load_forge).pack(side="left", padx=6)
         action_button(
             controls,
+            "Task workspace…",
+            lambda: self.app.launch("task-workspaces"),
+        ).pack(side="left", padx=6)
+        action_button(
+            controls,
             "Workspace groups…",
             lambda: self.app.launch("workspace-groups"),
         ).pack(side="left", padx=6)

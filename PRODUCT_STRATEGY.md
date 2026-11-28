@@ -14,8 +14,9 @@
 - **Phase 3 fleet foundation — done.** Dry-run-first multi-repository status, fetch, pull, push and branch creation with parallel local Git inspection, per-repository skip reasons, a reviewable results table, JSON export and a Home/palette entry point. Dirty, divergent and unpublished worktrees are refused before any mutating command.
 - **Phase 3 fleet commands and recipes — done.** Added argv-only `exec` and tracked-file `grep`, plus local named recipes with reviewable GitHub Actions YAML export. No shell is implied for user commands.
 - **Phase 3 workspace groups — done.** Named groups carry tags, notes, nested discovery roots and explicit repositories, with local-only save/apply, relative-path JSON export suitable for Git tracking, and merge-on-import. They are reachable from Home and the command palette without adding a navigation view.
+- **Phase 3 task workspaces — done.** Dry-run-first plans create one isolated branch and worktree per safe repository, skip dirty/divergent/conflicting sources with reasons, and generate a relative-path `.code-workspace` file only for successful worktrees. Work runs off the Tk thread; no forge or network call is involved.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** finish Phase 1 activation measurement, then worktree-first task workspaces and `.code-workspace` generation.
+- **Next:** finish Phase 1 activation measurement, then cross-repo tracked-file search and aggregated forge alerts.
 
 ---
 

@@ -32,6 +32,7 @@ from ..services.git_service import GitService
 from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
 from ..services.provider_connections_service import ProviderConnectionsService
+from ..services.task_workspace_service import TaskWorkspaceService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
 from ..providers import ProviderRegistry
 from . import command_registry as registry
@@ -63,6 +64,7 @@ class CommandCenterApp(tk.Tk):
             cache_path=self._preferences.path.parent / ".gccc-portfolio.json"
         )
         self.fleet = FleetOperationsService()
+        self.task_workspaces = TaskWorkspaceService()
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
         )
@@ -441,6 +443,26 @@ class CommandCenterApp(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def run_task_workspace(
+        self,
+        action: Callable[[], object],
+        on_done: Callable | None = None,
+    ) -> None:
+        """Plan or create a task workspace off the Tk thread."""
+
+        def work():
+            result = None
+            error = "Unexpected error"
+            try:
+                result = action()
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("task-workspace", (on_done, result), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -498,6 +520,14 @@ class CommandCenterApp(tk.Tk):
                     self.set_status(f"Fleet operation failed: {error}")
                 elif report is not None:
                     self.set_status(f"Fleet {report.operation} complete")
+                if callback:
+                    callback(report, error)
+            elif kind == "task-workspace":
+                callback, report = payload
+                if error:
+                    self.set_status(f"Task workspace failed: {error}")
+                elif report is not None:
+                    self.set_status("Task workspace ready")
                 if callback:
                     callback(report, error)
         self.after(120, self._poll_events)
