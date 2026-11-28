@@ -25,6 +25,7 @@ dev = [
 
 [project.scripts]
 github-command-center = "github_command_center.app:main"
+gccc-mcp = "github_command_center.mcp.cli:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "github_command_center.__version__"}

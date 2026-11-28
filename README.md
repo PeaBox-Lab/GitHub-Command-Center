@@ -179,6 +179,25 @@ Open **Home -> Agent prompts** or press `Ctrl+K` and search "Agent prompt librar
 
 Open **Home -> Agent sessions** or press `Ctrl+K` and search "Agent sessions". Press **Scan logs** to read recent local session files from Claude Code, Codex, Copilot, Gemini CLI and Aider, or from log folders you add with **Add folder...**. Results show the agent, session id, matching repository, last file activity, event count and the first prompt or message; selecting a row shows the last excerpt with obvious secrets masked. **Export JSON** saves the report. This is local file activity, not live process status: GCC does not inspect processes, run Git, launch an agent or call a forge. Added folders are stored as non-secret preferences.
 
+### Local MCP server
+
+Run `gccc-mcp` (or `github-command-center mcp`) to serve GCC tools over stdio using newline-delimited JSON-RPC. Eleven read-only tools are always available: repository discovery and status, recent commits, fleet status, tracked-file grep and dry-run plans, task-workspace plans, agent readiness, attribution and sessions, and the prompt list. Every tool stays on this machine: arguments are passed as argv to Git, no shell is implied, and no forge call is made.
+
+Mutating tools are not registered by default. Start with `--allow-writes` to expose `gccc_fleet_apply` and `gccc_task_workspace_create`; each call still returns an approval token that a human must review and repeat with `approval_token`. Tokens are bound to the exact arguments, single-use and expire after five minutes. Repeat `--root FOLDER` to override the workspace roots from preferences. There is no account, telemetry or network listener.
+
+Example MCP client configuration:
+
+```json
+{
+  "mcpServers": {
+    "gccc": {
+      "command": "gccc-mcp",
+      "args": ["--root", "C:/src"]
+    }
+  }
+}
+```
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

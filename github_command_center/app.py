@@ -1,6 +1,7 @@
 from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
 
 import os
+import sys
 import threading
 import tkinter as tk
 import webbrowser
@@ -344,12 +345,18 @@ class GitHubCommandCenter(tk.Tk):
         return "today" if d==0 else f"{d} day{'s' if d!=1 else ''} ago"
 
 
-def main():
-    """Launch the unified command center.
+def main(argv=None):
+    """Launch the unified command center or the local MCP server.
 
-    The legacy GitHub-first shell remains importable for compatibility. Set
+    Pass ``mcp`` as the first argument to serve MCP tools over stdio. The
+    legacy GitHub-first shell remains importable for compatibility; set
     ``GCC_LEGACY_UI=1`` to open it explicitly.
     """
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "mcp":
+        from .mcp.cli import main as mcp_main
+
+        raise SystemExit(mcp_main(args[1:]))
     if os.getenv("GCC_LEGACY_UI") == "1":
         GitHubCommandCenter().mainloop()
         return
