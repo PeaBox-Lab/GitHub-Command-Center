@@ -29,6 +29,7 @@ from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.fleet_operations_service import FleetOperationsService
 from ..services.agent_attribution_service import AgentAttributionService
 from ..services.agent_config_service import AgentConfigService
+from ..services.agent_prompt_service import AgentPromptService
 from ..services.fleet_recipes_service import FleetRecipeService
 from ..services.forge_alerts_service import ForgeAlertsService
 from ..services.git_service import GitService
@@ -71,6 +72,9 @@ class CommandCenterApp(tk.Tk):
         self.alerts = ForgeAlertsService()
         self.agent_configs = AgentConfigService()
         self.agent_attribution = AgentAttributionService()
+        self.agent_prompts = AgentPromptService(
+            self._preferences.path.parent / ".gccc-agent-prompts.json"
+        )
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
         )

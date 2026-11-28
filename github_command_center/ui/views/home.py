@@ -206,6 +206,11 @@ class HomeView(BaseView):
         ).pack(side="left", padx=6)
         action_button(
             controls,
+            "Agent prompts…",
+            lambda: self.app.launch("agent-prompts"),
+        ).pack(side="left", padx=6)
+        action_button(
+            controls,
             "Task workspace…",
             lambda: self.app.launch("task-workspaces"),
         ).pack(side="left", padx=6)

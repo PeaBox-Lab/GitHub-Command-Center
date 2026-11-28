@@ -171,6 +171,10 @@ Open **Home -> Agent readiness** or press `Ctrl+K` and search "Agent readiness".
 
 Open **Home -> Agent attribution** or press `Ctrl+K` and search "Agent attribution". Press **Analyze** to read the last 200 commits per repository (configurable) and report the agent-authored share from local trailers such as `Co-authored-by:` and `Generated-by:`, or from known bot authors such as Dependabot. The table shows agent commits, percentage, detected agents, distinct files touched and the most recent agent commit; selecting a row shows sample subjects. **Export JSON** saves the report. Analysis is read-only, runs on a background thread and never contacts a forge.
 
+### Agent prompt library
+
+Open **Home -> Agent prompts** or press `Ctrl+K` and search "Agent prompt library". Save named prompt recipes with tags and an optional repository scope, then render them with `{{repo}}`, `{{branch}}`, `{{task}}` and `{{name}}` placeholders. **Preview** shows the rendered prompt and a suggested argv command for Claude, Copilot, Codex, Gemini, Aider or Cursor; **Copy prompt** and **Copy command** put them on the clipboard. **Import** merges shared JSON by name and scope. Prompts are stored in `~/.gccc-agent-prompts.json` as non-secret context. GCC never launches an agent from this window and stores no credentials.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.
@@ -199,7 +203,7 @@ Profiles are stored at:
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
 
-Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`, and named workspace groups are stored in `~/.gccc-workspace-groups.json`.
+Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`, named workspace groups in `~/.gccc-workspace-groups.json`, and agent prompt recipes in `~/.gccc-agent-prompts.json`.
 
 ## Safety and security
 
