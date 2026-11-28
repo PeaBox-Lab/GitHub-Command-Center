@@ -111,7 +111,8 @@ _COMMANDS = (
     _c("backup-restore", "Backup & restore", "Recover", "backup restore checkpoint bundle", "github_command_center.centers.recovery", "RecoveryDashboardV2", "Safety branches and restore points."),
     # Workspace & settings
     _c("setup-workspace", "Set up workspace", "Workspace", "onboarding setup workspace root discover repositories", "github_command_center.ui.onboarding", "WorkspaceSetupCenter", "Choose where your projects live and review their health.", "none"),
-    _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export group", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories.", "none"),
+    _c("workspaces", "Workspace profiles", "Workspace", "workspace profile import export", "github_command_center.centers.workspace_profiles", "WorkspaceProfileCenter", "Save and switch sets of repositories.", "none"),
+    _c("workspace-groups", "Workspace groups", "Workspace", "workspace group tag nested root repository import export git tracked share", "github_command_center.centers.workspace_groups", "WorkspaceGroupsCenter", "Define, apply and share named groups of related repositories.", "none"),
     _c("fleet", "Fleet operations", "Workspace", "fleet multi repository batch status fetch pull push checkout dry run plan", "github_command_center.ui.fleet_operations", "FleetOperationsCenter", "Plan or run safe Git operations across many repositories.", "none"),
     _c("dashboard", "Operations dashboard", "Workspace", "dashboard next action portfolio", "github_command_center.features.domains.workspace_operations", "RepositoryDashboardCenter", "A status overview across your work.", "none"),
     _c("plugins", "Plugin manager", "Workspace", "plugins extensions trust permissions", "github_command_center.centers.plugin_security_center", "PluginSecurityCenter", "Review and manage trusted extensions.", "none"),

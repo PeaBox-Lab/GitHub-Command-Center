@@ -147,6 +147,14 @@ Fleet operations cover status, fetch, pull (fast-forward only), push, create bra
 
 Save the current action as a named recipe, then load it again from the **Recipe** list. Non-secret recipes are stored in `~/.gccc-fleet-recipes.json`. **Export YAML** writes a GitHub Actions starting point that you should review before committing it to a repository.
 
+### Workspace groups
+
+Open **Home -> Workspace groups** or press `Ctrl+K` and search "Workspace groups". A group gives a project, customer or shift a name, tags and a note. Add one or more roots; discovery scans nested folders for Git repositories. Add explicit repositories only when they live outside those roots. Embedded repositories under a root are collapsed automatically.
+
+**Use current workspace** copies your existing roots and repository into the editor. **Use group** applies the saved paths to the workspace and scans them in the background. **Choose folder** and **Add current repo** help build a group without typing long paths.
+
+Groups are local and non-secret. **Export** writes JSON next to the file you choose; paths under that folder are stored relative to it, so you can commit the file in the repository that owns the workspace. **Import** merges groups by name and never deletes unrelated local groups. Existing workspace profiles remain available under the separate **Workspace profiles** command.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.
@@ -175,7 +183,7 @@ Profiles are stored at:
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
 
-Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`.
+Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`, and named workspace groups are stored in `~/.gccc-workspace-groups.json`.
 
 ## Safety and security
 
@@ -210,7 +218,7 @@ User preferences and Workspace Profiles are stored under:
 ~/.github_command_center/
 ```
 
-The application does not store repository contents in this folder. Export important workspace profiles before replacing or resetting your user configuration.
+The application does not store repository contents in this folder. Export important workspace profiles and groups before replacing or resetting your user configuration.
 
 ## Troubleshooting
 
