@@ -137,6 +137,8 @@ The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 
 All built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge buttons are shown only for capabilities the connected provider reports.
 
+The Forge view's **Aggregated forge alerts** panel loads only when you press **Load alerts**. Providers with a `security` capability return dependency and code-scanning alerts; each forge is reported separately, so one CLI error or an unsupported forge cannot hide the others. GitHub reads open Dependabot and code-scanning alerts through `gh api`. No forge call happens while views render.
+
 Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add`, `bkt auth login` / your `bb` login command or `az login`. No sign-in or network call happens automatically.
 
 ### Fleet operations

@@ -51,5 +51,27 @@ class GitHubForgeProvider(ForgeProvider):
             "--limit", str(limit),
         )
 
+    def security_alerts(self, limit: int = 25) -> list[dict]:
+        """Return open Dependabot and code-scanning alerts for the current repo."""
+        dependabot = self._rows(
+            "api", "repos/{owner}/{repo}/dependabot/alerts",
+            "--jq", (
+                '.[] | select(.state == "open") | '
+                '{number: .number, state: .state, '
+                'severity: .security_advisory.severity, '
+                'summary: .security_advisory.summary, '
+                'package: .dependency.package.name, html_url: .html_url}'
+            ),
+        )
+        code_scanning = self._rows(
+            "api", "repos/{owner}/{repo}/code-scanning/alerts",
+            "--jq", (
+                '.[] | select(.state == "open") | '
+                '{number: .number, state: .state, severity: .rule.severity, '
+                'summary: .rule.name, html_url: .html_url}'
+            ),
+        )
+        return [*dependabot, *code_scanning][:limit]
+
 
 __all__ = ["GitHubForgeProvider"]

@@ -129,6 +129,80 @@ def test_forge_view_loads_pull_requests_without_blocking(tmp_path, monkeypatch):
         app.destroy()
 
 
+def test_forge_view_loads_aggregated_alerts_only_on_request(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    class AlertProvider(FakeProvider):
+        class Info(FakeProvider.Info):
+            capabilities = ("pull_requests", "security")
+
+        info = Info()
+
+        def __init__(self):
+            super().__init__()
+            self.alert_calls = 0
+
+        def security_alerts(self, limit=25):
+            self.alert_calls += 1
+            return [
+                {
+                    "number": 11,
+                    "state": "open",
+                    "severity": "high",
+                    "summary": "Vulnerable dependency",
+                    "package": "flask",
+                }
+            ]
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = AlertProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.alert_calls == 0, "Rendering the Forge view called a forge API"
+
+        buttons = []
+        stack = [app._views["forge"][0]]
+        while stack:
+            widget = stack.pop()
+            stack.extend(widget.winfo_children())
+            if isinstance(widget, ttk.Button) and str(widget.cget("text")) == "Load alerts":
+                buttons.append(widget)
+        assert buttons, "Load alerts button not found"
+        buttons[0].invoke()
+
+        deadline = time.monotonic() + 3
+        values: list[tuple] = []
+        while time.monotonic() < deadline:
+            app.update()
+            view = app._views["forge"][1]
+            widget = getattr(view, "_alerts_tree", None)
+            if widget:
+                values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("Vulnerable dependency" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.alert_calls == 1
+        assert any("Vulnerable dependency" in str(row) for row in values), (
+            values,
+            view._alert_status.get(),
+        )
+    finally:
+        app.destroy()
+
+
 def test_forge_connection_dialog_saves_without_network(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from github_command_center.services.preferences_service import PreferencesService
