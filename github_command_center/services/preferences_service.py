@@ -18,6 +18,7 @@ DEFAULTS = {
     "onboarding_version": 1,
     "favorites": [],
     "recents": [],
+    "agent_log_roots": [],
     "font_scale": 1.0,
     "high_contrast": False,
     "reduced_motion": False,

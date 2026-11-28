@@ -19,8 +19,9 @@
 - **Phase 4 agent config detection — done.** A local-only scanner detects `AGENTS.md`, `CLAUDE.md`, `.claude/`, Copilot, Cursor, Aider, Gemini and Windsurf instructions, marks repositories agent-enabled and exposes a Home/palette "Agent readiness" center with JSON export. No Git command or network call is involved.
 - **Phase 4 agent attribution — done.** A read-only Git service parses `Co-authored-by`, `Generated-by`, `Authored-by` and `Assisted-by` trailers plus bot authors, reporting agent-authored share, agents, files touched and recent samples in a Home/palette center with JSON export.
 - **Phase 4 prompt library — done.** Local, non-secret JSON recipes support global or repo-scoped prompts, tags, `{{repo}}`/`{{branch}}`/`{{task}}`/`{{name}}` rendering, argv-only command previews, clipboard copy and merge-on-import. No agent is launched and no credential is stored.
+- **Phase 4 agent sessions — done.** A local-only log watcher tails Claude Code, Codex, Copilot, Gemini and Aider session files, associates them with portfolio repositories, masks obvious secrets and shows source attribution. Custom log folders are non-secret preferences. The panel never inspects processes, runs Git, launches an agent or calls a forge.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** Phase 4 agent session panel, then MCP server mode with read-only tools and an approval gate for writes.
+- **Next:** MCP server mode with read-only tools and an approval gate for writes.
 
 ---
 

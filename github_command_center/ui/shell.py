@@ -30,6 +30,7 @@ from ..services.fleet_operations_service import FleetOperationsService
 from ..services.agent_attribution_service import AgentAttributionService
 from ..services.agent_config_service import AgentConfigService
 from ..services.agent_prompt_service import AgentPromptService
+from ..services.agent_session_service import AgentSessionService
 from ..services.fleet_recipes_service import FleetRecipeService
 from ..services.forge_alerts_service import ForgeAlertsService
 from ..services.git_service import GitService
@@ -74,6 +75,9 @@ class CommandCenterApp(tk.Tk):
         self.agent_attribution = AgentAttributionService()
         self.agent_prompts = AgentPromptService(
             self._preferences.path.parent / ".gccc-agent-prompts.json"
+        )
+        self.agent_sessions = AgentSessionService(
+            extra_roots=self.prefs.get("agent_log_roots") or ()
         )
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
@@ -531,6 +535,26 @@ class CommandCenterApp(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def run_agent_session_scan(
+        self,
+        action: Callable[[], object],
+        on_done: Callable | None = None,
+    ) -> None:
+        """Read local agent logs off the Tk thread."""
+
+        def work():
+            report = None
+            error = "Unexpected error"
+            try:
+                report = action()
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("agent-session-scan", (on_done, report), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -620,6 +644,14 @@ class CommandCenterApp(tk.Tk):
                     self.set_status(f"Agent analysis failed: {error}")
                 elif report is not None:
                     self.set_status(getattr(report, "summary", "Agent analysis complete"))
+                if callback:
+                    callback(report, error)
+            elif kind == "agent-session-scan":
+                callback, report = payload
+                if error:
+                    self.set_status(f"Agent session scan failed: {error}")
+                elif report is not None:
+                    self.set_status(getattr(report, "summary", "Agent session scan complete"))
                 if callback:
                     callback(report, error)
         self.after(120, self._poll_events)
