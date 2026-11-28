@@ -27,6 +27,7 @@ from ..config import load_config
 from ..core.command_gateway import git
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 from ..services.fleet_operations_service import FleetOperationsService
+from ..services.agent_config_service import AgentConfigService
 from ..services.fleet_recipes_service import FleetRecipeService
 from ..services.forge_alerts_service import ForgeAlertsService
 from ..services.git_service import GitService
@@ -67,6 +68,7 @@ class CommandCenterApp(tk.Tk):
         self.fleet = FleetOperationsService()
         self.task_workspaces = TaskWorkspaceService()
         self.alerts = ForgeAlertsService()
+        self.agent_configs = AgentConfigService()
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
         )
@@ -483,6 +485,26 @@ class CommandCenterApp(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def run_agent_scan(
+        self,
+        action: Callable[[], object],
+        on_done: Callable | None = None,
+    ) -> None:
+        """Scan local agent configuration off the Tk thread."""
+
+        def work():
+            report = None
+            error = "Unexpected error"
+            try:
+                report = action()
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("agent-scan", (on_done, report), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -556,6 +578,14 @@ class CommandCenterApp(tk.Tk):
                     self.set_status(f"Forge alerts failed: {error}")
                 elif report is not None:
                     self.set_status(report.summary)
+                if callback:
+                    callback(report, error)
+            elif kind == "agent-scan":
+                callback, report = payload
+                if error:
+                    self.set_status(f"Agent scan failed: {error}")
+                elif report is not None:
+                    self.set_status(getattr(report, "summary", "Agent scan complete"))
                 if callback:
                     callback(report, error)
         self.after(120, self._poll_events)

@@ -163,6 +163,10 @@ Open **Home -> Task workspace** or press `Ctrl+K` and search "Task workspaces". 
 
 **Create** asks for confirmation, creates only the planned local worktrees, and writes a `.code-workspace` file next to them with relative folder paths. The default parent folder is `~/gccc-task-workspaces`. No network or forge credential is used. **Export JSON** saves the reviewed plan or the creation report. Duplicate repository names get unique worktree folder names.
 
+### Agent readiness
+
+Open **Home -> Agent readiness** or press `Ctrl+K` and search "Agent readiness". Press **Scan** to inspect the portfolio for agent instruction files: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/copilot-instructions.md`, `.cursorrules`, `.cursor/rules/`, `aider.conf.yml`, `.aider.conf.yml`, `GEMINI.md` and `.windsurfrules`. Repositories with at least one match are marked agent-enabled, with the detecting agents and config paths shown in the results table. **Export JSON** saves the scan. Detection is read-only, local-only, does not run Git and never calls a forge.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.
