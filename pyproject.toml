@@ -26,6 +26,7 @@ dev = [
 [project.scripts]
 github-command-center = "github_command_center.app:main"
 gccc = "github_command_center.cli:main"
+gccc-tui = "github_command_center.tui:main"
 gccc-mcp = "github_command_center.mcp.cli:main"
 
 [tool.setuptools.dynamic]

@@ -23,8 +23,9 @@
 - **Phase 4 local MCP server — done.** `gccc-mcp` (also `github-command-center mcp`) serves newline-delimited JSON-RPC over stdio with 11 read-only tools. Mutating fleet and task-workspace tools are opt-in via `--allow-writes` and still require a per-call, argument-bound, single-use human approval token. No forge, account or network call is involved.
 - **Phase 4 MCP audit trail — done.** Every tool call appends a sanitized JSON line to a bounded local audit file, including client name, outcome, approval decision, duration and masked arguments; approval tokens are never written. A Home/palette "MCP activity" viewer reads the log off the Tk thread and offers refresh, JSON export and clear. The trail is for human review, not telemetry.
 - **Phase 5 local CLI — done.** `gccc` (also `github-command-center <command>`) exposes `status`, `where`, `doctor`, `grep`, `sync`, `task`, `agents`, `prompts` and `audit` through the same services as the desktop shell. Every command supports `--json`; `sync` and `task` are dry-run until `--apply`, and only `sync --apply` can contact a Git remote. No forge call, agent launch, account or telemetry is involved.
+- **Phase 5 terminal dashboard — done.** `gccc-tui` (also `gccc tui`) is a portable, stdlib-only dashboard that calls the same report builders as the CLI. Panels load only on user command, show a stable active marker, and require a reviewed dry-run plan plus explicit confirmation before `apply`. No curses, forge call, agent launch, account or telemetry is involved.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** stdlib TUI dashboard that consumes the same reports, then the plugin marketplace and editor adapters.
+- **Next:** plugin marketplace and editor adapters built on the provider and MCP surfaces.
 
 ---
 

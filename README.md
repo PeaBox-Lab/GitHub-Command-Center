@@ -222,6 +222,24 @@ gccc audit                          # review the local MCP tool-call log
 
 Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task` is dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
 
+### Terminal dashboard
+
+Run `gccc-tui` (or `gccc tui`) for a portable, stdlib-only dashboard over the same reports. It works in any terminal on Windows, Linux and macOS; `curses` and third-party packages are not required. Every panel appears only after you enter a command, and the active panel is marked in the top rail.
+
+```text
+overview | repos | where | doctor   Read-only portfolio views
+grep TEXT                           Search tracked files
+sync fetch|pull|push                Dry-run a safe fleet plan
+task NAME --root FOLDER             Dry-run task worktrees
+agents scan|attribute|sessions      Local agent reports
+prompts [TASK]                      Render prompt previews only
+audit                               Review the local MCP tool log
+apply                               Run the reviewed plan after confirmation
+refresh | quit                      Reload this panel / leave
+```
+
+Numbers `1`-`9` are shortcuts for the same panels. `sync` and `task` always show a dry run first; `apply` refuses to run without a reviewed plan and asks you to type `yes`. Only an applied `sync` plan can contact a Git remote. The dashboard never opens a forge, launches an agent, reads credentials or sends telemetry. Use `--preferences FILE`, `--root FOLDER` (repeatable), `--prompts-file FILE`, `--audit-log FILE` and `--no-color` to control its local inputs.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

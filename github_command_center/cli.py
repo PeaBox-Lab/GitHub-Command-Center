@@ -29,7 +29,8 @@ from .services.task_workspace_service import TaskWorkspaceService
 from .services.workspace_discovery import RepositoryInfo, discover_repositories
 
 SYNC_OPERATIONS = (FETCH, PULL, PUSH)
-CLI_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "audit")
+REPORT_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "audit")
+CLI_COMMANDS = REPORT_COMMANDS + ("tui",)
 
 
 def _clip(value: object, limit: int = 100) -> str:
@@ -117,6 +118,11 @@ def build_parser() -> argparse.ArgumentParser:
     audit = commands.add_parser("audit", parents=[_common_parser()], help="Review the local MCP tool-call audit log.")
     audit.add_argument("--limit", type=int, default=200, help="Latest entries to show (1-1000).")
     audit.add_argument("--audit-log", metavar="FILE", help="Audit JSON Lines file.")
+
+    tui = commands.add_parser("tui", parents=[_common_parser()], help="Open the portable terminal dashboard.")
+    tui.add_argument("--prompts-file", metavar="FILE", help="Local prompt library JSON file.")
+    tui.add_argument("--audit-log", metavar="FILE", help="Local MCP audit JSON Lines file.")
+    tui.add_argument("--no-color", action="store_true", help="Disable ANSI styling even on a terminal.")
     return parser
 
 
@@ -127,13 +133,13 @@ def _common_parser() -> argparse.ArgumentParser:
     return parent
 
 
-def _emit(args: argparse.Namespace, payload: dict, lines: Sequence[str]) -> int:
+def _emit(args: argparse.Namespace, payload: dict, lines: Sequence[str], code: int = 0) -> int:
     if args.json:
         print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
     else:
         for line in lines:
             print(line)
-    return 0
+    return code
 
 
 def _preferences(args: argparse.Namespace) -> dict:
@@ -150,6 +156,39 @@ def _limit(value: object, default: int, maximum: int) -> int:
         return max(1, min(maximum, int(value)))
     except (TypeError, ValueError):
         return default
+
+
+def report_namespace(command: str, **overrides: object) -> argparse.Namespace:
+    """Build a complete parser-shaped request for one shared report.
+
+    Non-CLI surfaces (the terminal dashboard and future adapters) use this to
+    call the exact same builders as ``gccc`` without reimplementing any Git,
+    provider or service logic.
+    """
+    values: dict[str, object] = {
+        "command": command,
+        "roots": None,
+        "json": True,
+        "preferences": None,
+        "limit": 250,
+        "pattern": "",
+        "operation": FETCH,
+        "apply": False,
+        "name": "",
+        "task_root": "",
+        "branch_prefix": "task/",
+        "base": "HEAD",
+        "agent_command": "scan",
+        "prompt_command": "list",
+        "repo": "",
+        "branch": "",
+        "task": "",
+        "prompts_file": None,
+        "audit_log": None,
+        "no_color": False,
+    }
+    values.update(overrides)
+    return argparse.Namespace(**values)
 
 
 def _repositories(args: argparse.Namespace, prefs: dict, maximum: int = 250) -> tuple[list[str], list[RepositoryInfo]]:
@@ -214,7 +253,7 @@ def _locations(args: argparse.Namespace, prefs: dict) -> tuple[str, str]:
     return str(prompts), str(audit)
 
 
-def _cmd_status(args: argparse.Namespace) -> int:
+def _status_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     roots, repos = _repositories(args, prefs)
     payload = {
@@ -222,10 +261,10 @@ def _cmd_status(args: argparse.Namespace) -> int:
         "summary": _inventory_summary(repos),
         "repositories": [_repo_payload(info) for info in repos],
     }
-    return _emit(args, payload, _inventory_lines(roots, repos))
+    return payload, _inventory_lines(roots, repos), 0
 
 
-def _cmd_where(args: argparse.Namespace) -> int:
+def _where_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     roots, repos = _repositories(args, prefs)
     root_rows = []
@@ -247,7 +286,7 @@ def _cmd_where(args: argparse.Namespace) -> int:
     lines.extend(f"  {item['name']} -> {item['path']}" for item in locations)
     if not locations:
         lines.append("  none found")
-    return _emit(args, payload, lines)
+    return payload, lines, 0
 
 
 def _git_version() -> tuple[bool, str]:
@@ -269,7 +308,7 @@ def _git_version() -> tuple[bool, str]:
     return True, _clip(process.stdout)
 
 
-def _cmd_doctor(args: argparse.Namespace) -> int:
+def _doctor_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     roots, repos = _repositories(args, prefs)
     available, detail = _git_version()
@@ -319,8 +358,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     payload = {"ok": not failed, "summary": summary, "checks": checks}
     lines = [summary]
     lines.extend(f"{check['status'].upper():<4} {check['name']}: {check['detail']}" for check in checks)
-    _emit(args, payload, lines)
-    return 1 if failed else 0
+    return payload, lines, 1 if failed else 0
 
 
 def _fleet_lines(label: str, report) -> list[str]:
@@ -338,16 +376,16 @@ def _fleet_lines(label: str, report) -> list[str]:
     return lines
 
 
-def _cmd_grep(args: argparse.Namespace) -> int:
+def _grep_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _roots, repos = _repositories(args, prefs)
     report = FleetOperationsService().run(GREP, repos, argument=args.pattern, dry_run=False)
     payload = {"search": args.pattern, **json.loads(report.to_json())}
     lines = [f"Tracked-file search: {args.pattern}"] + _fleet_lines("Search", report)[1:]
-    return _emit(args, payload, lines)
+    return payload, lines, 0
 
 
-def _cmd_sync(args: argparse.Namespace) -> int:
+def _sync_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     roots, repos = _repositories(args, prefs, maximum=250)
     report = FleetOperationsService().run(args.operation, repos, dry_run=not args.apply)
@@ -357,7 +395,7 @@ def _cmd_sync(args: argparse.Namespace) -> int:
     lines.extend(_fleet_lines("Results", report))
     if not args.apply:
         lines.append("Review the plan, then rerun with --apply to make changes.")
-    return _emit(args, payload, lines)
+    return payload, lines, 0
 
 
 def _task_lines(title: str, items: Sequence[object]) -> list[str]:
@@ -371,7 +409,7 @@ def _task_lines(title: str, items: Sequence[object]) -> list[str]:
     return lines
 
 
-def _cmd_task(args: argparse.Namespace) -> int:
+def _task_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _roots, repos = _repositories(args, prefs)
     service = TaskWorkspaceService()
@@ -390,7 +428,7 @@ def _cmd_task(args: argparse.Namespace) -> int:
         lines = [f"Task '{plan.task}' -> {plan.branch_prefix} | planned {counts['planned']}, skipped {counts['skipped']}"]
         lines.extend(_task_lines("Review the plan:", plan.repositories))
         lines.append("Nothing was created. Rerun with --apply to create the worktrees.")
-        return _emit(args, payload, lines)
+        return payload, lines, 0
 
     report = service.create(plan)
     payload = {"mode": "apply", **json.loads(report.to_json())}
@@ -404,11 +442,10 @@ def _cmd_task(args: argparse.Namespace) -> int:
     if report.workspace_file:
         lines.append(f"Workspace file: {report.workspace_file}")
     lines.extend(_task_lines("Results:", report.results))
-    _emit(args, payload, lines)
-    return 1 if summary.get("error", 0) else 0
+    return payload, lines, 1 if summary.get("error", 0) else 0
 
 
-def _cmd_agents(args: argparse.Namespace) -> int:
+def _agents_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _roots, repos = _repositories(args, prefs)
     if args.agent_command == "scan":
@@ -420,7 +457,7 @@ def _cmd_agents(args: argparse.Namespace) -> int:
             lines.append(
                 f"{_clip(item.name, 28):<28} {_clip(', '.join(item.agents), 24):<24} {_clip(item.summary, 100)}"
             )
-        return _emit(args, payload, lines)
+        return payload, lines, 0
 
     if args.agent_command == "attribute":
         report = AgentAttributionService().analyze_all(repos)
@@ -431,7 +468,7 @@ def _cmd_agents(args: argparse.Namespace) -> int:
             lines.append(
                 f"{_clip(item.name, 28):<28} {item.agent_commits:>13} {item.percent:>6.1f}%  {_clip(item.summary, 100)}"
             )
-        return _emit(args, payload, lines)
+        return payload, lines, 0
 
     report = AgentSessionService(extra_roots=prefs.get("agent_log_roots") or ()).scan_all(repos)
     payload = json.loads(report.to_json())
@@ -439,10 +476,10 @@ def _cmd_agents(args: argparse.Namespace) -> int:
     lines.extend(f"  {_clip(session.summary, 180)}" for session in report.sessions)
     if not report.sessions:
         lines.append("  No recent local agent sessions found.")
-    return _emit(args, payload, lines)
+    return payload, lines, 0
 
 
-def _cmd_prompts(args: argparse.Namespace) -> int:
+def _prompts_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     prompts_path, _audit = _locations(args, prefs)
     service = AgentPromptService(prompts_path)
@@ -473,10 +510,10 @@ def _cmd_prompts(args: argparse.Namespace) -> int:
         lines.append(f"  Command: {_clip(' '.join(row['command']) or 'none (copy the prompt manually)', 160)}")
     if not rows:
         lines.append("No prompts match this scope. Add them in Home -> Agent prompts.")
-    return _emit(args, payload, lines)
+    return payload, lines, 0
 
 
-def _cmd_audit(args: argparse.Namespace) -> int:
+def _audit_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _prompts, audit_path = _locations(args, prefs)
     report = McpAuditService(audit_path).read(limit=args.limit)
@@ -490,20 +527,53 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         )
     if not report.entries:
         lines.append("  No MCP tool calls have been recorded on this machine.")
-    return _emit(args, payload, lines)
+    return payload, lines, 0
+
+
+REPORT_BUILDERS: dict[str, Callable[[argparse.Namespace], tuple[dict, list[str], int]]] = {
+    "status": _status_report,
+    "where": _where_report,
+    "doctor": _doctor_report,
+    "grep": _grep_report,
+    "sync": _sync_report,
+    "task": _task_report,
+    "agents": _agents_report,
+    "prompts": _prompts_report,
+    "audit": _audit_report,
+}
+
+
+def build_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
+    """Return the payload, readable lines and exit code for one CLI report."""
+    return REPORT_BUILDERS[args.command](args)
+
+
+def _cmd_tui(args: argparse.Namespace) -> int:
+    from .tui import main as tui_main
+
+    forwarded: list[str] = []
+    if args.preferences:
+        forwarded.extend(["--preferences", args.preferences])
+    for root in args.roots or ():
+        forwarded.extend(["--root", root])
+    if args.prompts_file:
+        forwarded.extend(["--prompts-file", args.prompts_file])
+    if args.audit_log:
+        forwarded.extend(["--audit-log", args.audit_log])
+    if args.no_color:
+        forwarded.append("--no-color")
+    return tui_main(forwarded)
+
+
+def _emit_report(args: argparse.Namespace) -> int:
+    payload, lines, code = build_report(args)
+    return _emit(args, payload, lines, code)
 
 
 HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
-    "status": _cmd_status,
-    "where": _cmd_where,
-    "doctor": _cmd_doctor,
-    "grep": _cmd_grep,
-    "sync": _cmd_sync,
-    "task": _cmd_task,
-    "agents": _cmd_agents,
-    "prompts": _cmd_prompts,
-    "audit": _cmd_audit,
+    command: _emit_report for command in REPORT_COMMANDS
 }
+HANDLERS["tui"] = _cmd_tui
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -519,4 +589,12 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = ["CLI_COMMANDS", "SYNC_OPERATIONS", "build_parser", "main"]
+__all__ = [
+    "CLI_COMMANDS",
+    "REPORT_COMMANDS",
+    "SYNC_OPERATIONS",
+    "build_parser",
+    "build_report",
+    "main",
+    "report_namespace",
+]
