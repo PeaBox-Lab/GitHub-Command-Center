@@ -200,6 +200,28 @@ Example MCP client configuration:
 
 Every tool call is appended to a local JSON Lines audit file (`~/.gccc-mcp-audit.jsonl` by default; override with `--audit-log`). Open **Home -> MCP activity** or press `Ctrl+K` and search "MCP activity" to review the client name, tool, outcome, approval decision, duration and sanitized arguments. Approval tokens are never written, obvious secrets are masked and the log is bounded. **Refresh**, **Export JSON** and **Clear log...** are local-only actions; the viewer never starts the server or changes a repository. This is a human-review trail on your machine, not telemetry.
 
+### Local CLI
+
+The `gccc` command (also available as `github-command-center <command>`) is a headless companion to the desktop shell. It calls the same local services and duplicates no Git logic. The name `gccc` avoids a collision with the system `gcc` compiler.
+
+```bash
+gccc status                         # local Git state across workspace roots
+gccc where                          # configured roots and discovered repositories
+gccc doctor                         # local-only health checks
+gccc grep "TODO"                    # search tracked files in every repository
+gccc sync fetch                     # dry-run a safe fleet sync; nothing changes
+gccc sync fetch --apply             # explicit human decision to contact remotes
+gccc task "ship CLI" --task-root C:/worktrees
+gccc task "ship CLI" --task-root C:/worktrees --apply
+gccc agents scan                    # local agent instruction files
+gccc agents attribute               # agent-authored commits from local Git history
+gccc agents sessions                # recent local agent session files
+gccc prompts list --task "ship CLI" # render prompts and argv previews only
+gccc audit                          # review the local MCP tool-call log
+```
+
+Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task` is dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

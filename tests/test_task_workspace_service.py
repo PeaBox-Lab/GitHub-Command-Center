@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -66,7 +67,8 @@ def test_plan_is_dry_run_and_uses_nested_task_directory(tmp_path):
         item = plan.repositories[0]
         assert item.action == "planned"
         assert item.branch == "task/auth-flow"
-        assert item.target == str(parent / "auth-flow" / fixture.path.name)
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", fixture.path.name).strip("-._") or "repo-0"
+        assert item.target == str(parent / "auth-flow" / safe_name)
         assert not (parent / "auth-flow").exists()
         assert plan.workspace_file == str(parent / "auth-flow" / "auth-flow.code-workspace")
     finally:

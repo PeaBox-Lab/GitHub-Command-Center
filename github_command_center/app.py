@@ -357,6 +357,11 @@ def main(argv=None):
         from .mcp.cli import main as mcp_main
 
         raise SystemExit(mcp_main(args[1:]))
+    if args and args[0] != "mcp":
+        from .cli import CLI_COMMANDS, main as cli_main
+
+        if args[0] in CLI_COMMANDS:
+            raise SystemExit(cli_main(args))
     if os.getenv("GCC_LEGACY_UI") == "1":
         GitHubCommandCenter().mainloop()
         return

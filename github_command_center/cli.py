@@ -1,0 +1,522 @@
+"""Headless, local-first CLI for the same services used by the desktop app.
+
+The CLI never opens a forge, launches an agent or sends telemetry. Git-only
+commands work offline. ``sync`` and ``task`` are dry-run by default; ``--apply``
+is the explicit human decision to run the planned operation. Remote sync is the
+only CLI path that can contact a Git remote, and only after ``--apply``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable, Sequence
+
+from . import __version__
+from .core.error_boundary import HANDLED_EXCEPTIONS
+from .services.agent_attribution_service import AgentAttributionService
+from .services.agent_config_service import AgentConfigService
+from .services.agent_prompt_service import AgentPromptService
+from .services.agent_session_service import AgentSessionService
+from .services.fleet_operations_service import FETCH, GREP, PULL, PUSH, FleetOperationsService
+from .services.mcp_audit_service import McpAuditService
+from .services.preferences_service import PreferencesService
+from .services.task_workspace_service import TaskWorkspaceService
+from .services.workspace_discovery import RepositoryInfo, discover_repositories
+
+SYNC_OPERATIONS = (FETCH, PULL, PUSH)
+CLI_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "audit")
+
+
+def _clip(value: object, limit: int = 100) -> str:
+    return " ".join(str(value).split())[:limit]
+
+
+def _add_common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--root",
+        action="append",
+        dest="roots",
+        metavar="FOLDER",
+        help="Workspace root to scan. Repeat for multiple roots; defaults to GCC preferences or the current folder.",
+    )
+    parser.add_argument("--json", action="store_true", help="Print a machine-readable JSON document.")
+    parser.add_argument(
+        "--preferences",
+        metavar="FILE",
+        help="GCC preferences file. Defaults to ~/.gccc-preferences.json.",
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="gccc",
+        description=(
+            "Local-first GitHub Command Center CLI. Git works offline; "
+            "sync --apply is the only command that may contact a remote."
+        ),
+    )
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    status = commands.add_parser("status", parents=[_common_parser()], help="Show local Git state across workspace roots.")
+    status.add_argument("--limit", type=int, default=250, help="Maximum repositories to inspect (1-250).")
+
+    where = commands.add_parser("where", parents=[_common_parser()], help="List configured roots and discovered repositories.")
+    where.add_argument("--limit", type=int, default=250, help="Maximum repositories to inspect (1-250).")
+
+    doctor = commands.add_parser("doctor", parents=[_common_parser()], help="Run local-only health checks.")
+    doctor.add_argument("--limit", type=int, default=250, help="Maximum repositories to inspect (1-250).")
+
+    grep = commands.add_parser("grep", parents=[_common_parser()], help="Search tracked files in every repository.")
+    grep.add_argument("pattern", help="Search text passed to git grep as a single argument.")
+    grep.add_argument("--limit", type=int, default=250, help="Maximum repositories to inspect (1-250).")
+
+    sync = commands.add_parser(
+        "sync",
+        parents=[_common_parser()],
+        help="Plan or apply a safe fleet sync (dry-run by default).",
+    )
+    sync.add_argument("operation", choices=SYNC_OPERATIONS, help="Remote operation to plan or apply.")
+    sync.add_argument(
+        "--apply",
+        action="store_true",
+        help="Run the reviewed plan. Without this flag nothing changes and no remote is contacted.",
+    )
+
+    task = commands.add_parser(
+        "task",
+        parents=[_common_parser()],
+        help="Plan or create isolated task worktrees (dry-run by default).",
+    )
+    task.add_argument("name", help="Human-readable task name used for the slug and branch.")
+    task.add_argument("--task-root", required=True, metavar="FOLDER", help="Existing parent folder for task workspaces.")
+    task.add_argument("--branch-prefix", default="task/", help="Branch prefix. Default: task/")
+    task.add_argument("--base", default="HEAD", help="Starting point for new branches. Default: HEAD")
+    task.add_argument("--apply", action="store_true", help="Create the planned worktrees and editor workspace.")
+
+    agents = commands.add_parser("agents", help="Read local agent configuration, attribution and session activity.")
+    agent_commands = agents.add_subparsers(dest="agent_command", required=True)
+    agent_commands.add_parser("scan", parents=[_common_parser()], help="Detect local agent instruction files.")
+    attribute = agent_commands.add_parser("attribute", parents=[_common_parser()], help="Parse local Git history for agent authorship.")
+    attribute.add_argument("--limit", type=int, default=200, help="Commits to inspect per repository (1-1000).")
+    agent_commands.add_parser("sessions", parents=[_common_parser()], help="Read recent coding-agent session logs.")
+
+    prompts = commands.add_parser("prompts", help="Preview saved prompt recipes without launching an agent.")
+    prompt_commands = prompts.add_subparsers(dest="prompt_command", required=True)
+    prompt_list = prompt_commands.add_parser("list", parents=[_common_parser()], help="Render prompts and their argv-only commands.")
+    prompt_list.add_argument("--repo", default="", help="Repository path used for scope and {{repo}} placeholders.")
+    prompt_list.add_argument("--branch", default="", help="Value for the {{branch}} placeholder.")
+    prompt_list.add_argument("--task", default="", help="Value for the {{task}} placeholder.")
+    prompt_list.add_argument("--prompts-file", metavar="FILE", help="Prompt library JSON file.")
+
+    audit = commands.add_parser("audit", parents=[_common_parser()], help="Review the local MCP tool-call audit log.")
+    audit.add_argument("--limit", type=int, default=200, help="Latest entries to show (1-1000).")
+    audit.add_argument("--audit-log", metavar="FILE", help="Audit JSON Lines file.")
+    return parser
+
+
+def _common_parser() -> argparse.ArgumentParser:
+    """Create a fresh parent parser; argparse cannot reuse one instance."""
+    parent = argparse.ArgumentParser(add_help=False)
+    _add_common(parent)
+    return parent
+
+
+def _emit(args: argparse.Namespace, payload: dict, lines: Sequence[str]) -> int:
+    if args.json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
+    else:
+        for line in lines:
+            print(line)
+    return 0
+
+
+def _preferences(args: argparse.Namespace) -> dict:
+    return PreferencesService(args.preferences).load()
+
+
+def _roots(args: argparse.Namespace, prefs: dict) -> list[str]:
+    roots = args.roots or prefs.get("workspace_roots") or [str(Path.cwd())]
+    return [str(Path(root).expanduser()) for root in roots]
+
+
+def _limit(value: object, default: int, maximum: int) -> int:
+    try:
+        return max(1, min(maximum, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _repositories(args: argparse.Namespace, prefs: dict, maximum: int = 250) -> tuple[list[str], list[RepositoryInfo]]:
+    roots = _roots(args, prefs)
+    requested = getattr(args, "limit", maximum)
+    return roots, discover_repositories(roots, max_repos=_limit(requested, maximum, maximum))
+
+
+def _repo_payload(info: RepositoryInfo) -> dict:
+    return {
+        "path": str(info.path),
+        "name": info.name,
+        "branch": info.branch,
+        "changed": info.changed,
+        "ahead": info.ahead,
+        "behind": info.behind,
+        "upstream": info.upstream,
+        "valid": info.valid,
+        "error": info.error,
+        "health": info.health,
+        "summary": info.summary,
+    }
+
+
+def _inventory_summary(repos: list[RepositoryInfo]) -> dict[str, int]:
+    return {
+        "repositories": len(repos),
+        "ready": sum(1 for info in repos if info.health == "Ready"),
+        "attention": sum(1 for info in repos if info.valid and info.health != "Ready"),
+        "unavailable": sum(1 for info in repos if not info.valid),
+        "dirty": sum(1 for info in repos if info.changed),
+        "ahead": sum(1 for info in repos if info.ahead),
+        "behind": sum(1 for info in repos if info.behind),
+    }
+
+
+def _inventory_lines(roots: list[str], repos: list[RepositoryInfo]) -> list[str]:
+    counts = _inventory_summary(repos)
+    lines = [
+        f"Workspace roots: {', '.join(roots)}",
+        (
+            f"{counts['repositories']} repositories | {counts['ready']} ready | {counts['attention']} need attention | "
+            f"{counts['unavailable']} unavailable | {counts['dirty']} dirty"
+        ),
+    ]
+    if not repos:
+        lines.append("No Git repositories found. Add a root with --root or set workspace_roots in preferences.")
+        return lines
+    lines.append(f"{'NAME':<24} {'BRANCH':<20} {'CHANGES':>7} {'AHEAD':>6} {'BEHIND':>6}  HEALTH")
+    for info in repos:
+        lines.append(
+            f"{_clip(info.name, 24):<24} {_clip(info.branch or 'detached', 20):<20} "
+            f"{info.changed:>7} {info.ahead:>6} {info.behind:>6}  {info.health}"
+        )
+    return lines
+
+
+def _locations(args: argparse.Namespace, prefs: dict) -> tuple[str, str]:
+    preferences = Path(args.preferences or Path.home() / ".gccc-preferences.json").expanduser()
+    prompts = Path(args.prompts_file).expanduser() if getattr(args, "prompts_file", "") else preferences.parent / ".gccc-agent-prompts.json"
+    audit = Path(args.audit_log).expanduser() if getattr(args, "audit_log", "") else preferences.parent / ".gccc-mcp-audit.jsonl"
+    return str(prompts), str(audit)
+
+
+def _cmd_status(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    roots, repos = _repositories(args, prefs)
+    payload = {
+        "roots": roots,
+        "summary": _inventory_summary(repos),
+        "repositories": [_repo_payload(info) for info in repos],
+    }
+    return _emit(args, payload, _inventory_lines(roots, repos))
+
+
+def _cmd_where(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    roots, repos = _repositories(args, prefs)
+    root_rows = []
+    for root in roots:
+        resolved = str(Path(root).resolve()).casefold()
+        count = sum(1 for info in repos if str(info.path).casefold().startswith(resolved))
+        root_rows.append({"root": root, "exists": Path(root).is_dir(), "repositories": count})
+    locations = [{"name": info.name, "path": str(info.path)} for info in repos]
+    payload = {
+        "summary": f"{len(roots)} root(s), {len(repos)} repositories",
+        "roots": root_rows,
+        "repositories": locations,
+    }
+    lines = [f"Configured roots ({len(roots)}):"]
+    for row in root_rows:
+        state = "present" if row["exists"] else "missing"
+        lines.append(f"  {row['root']} [{state}, {row['repositories']} repos]")
+    lines.append(f"Repositories ({len(repos)}):")
+    lines.extend(f"  {item['name']} -> {item['path']}" for item in locations)
+    if not locations:
+        lines.append("  none found")
+    return _emit(args, payload, lines)
+
+
+def _git_version() -> tuple[bool, str]:
+    if shutil.which("git") is None:
+        return False, "git was not found on PATH"
+    try:
+        process = subprocess.run(
+            ["git", "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+        return False, f"git --version failed: {exc}"
+    if process.returncode != 0:
+        return False, _clip(process.stderr or process.stdout or "git --version failed")
+    return True, _clip(process.stdout)
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    roots, repos = _repositories(args, prefs)
+    available, detail = _git_version()
+    checks = [{"name": "Git available", "status": "ok" if available else "fail", "detail": detail}]
+    missing = [root for root in roots if not Path(root).is_dir()]
+    checks.append(
+        {
+            "name": "Workspace roots",
+            "status": "warn" if missing else "ok",
+            "detail": f"Missing: {', '.join(missing)}" if missing else f"{len(roots)} root(s) available",
+        }
+    )
+    checks.append(
+        {
+            "name": "Repositories discovered",
+            "status": "ok" if repos else "warn",
+            "detail": f"{len(repos)} local repository(ies) found",
+        }
+    )
+    counts = _inventory_summary(repos)
+    unhealthy = counts["unavailable"] + counts["dirty"] + counts["ahead"] + counts["behind"]
+    checks.append(
+        {
+            "name": "Working tree health",
+            "status": "warn" if unhealthy else "ok",
+            "detail": f"{counts['unavailable']} unavailable, {counts['dirty']} dirty, {counts['ahead']} ahead, {counts['behind']} behind",
+        }
+    )
+    checks.append(
+        {
+            "name": "Agent readiness",
+            "status": "ok",
+            "detail": AgentConfigService().scan_all(repos).summary,
+        }
+    )
+    _, audit_path = _locations(args, prefs)
+    checks.append(
+        {
+            "name": "MCP audit log",
+            "status": "ok" if Path(audit_path).exists() else "warn",
+            "detail": f"{audit_path} ({'present' if Path(audit_path).exists() else 'no calls recorded yet'})",
+        }
+    )
+    failed = any(check["status"] == "fail" for check in checks)
+    warnings = sum(1 for check in checks if check["status"] == "warn")
+    summary = f"Doctor found {warnings} warning(s) and {sum(1 for check in checks if check['status'] == 'fail')} failure(s)"
+    payload = {"ok": not failed, "summary": summary, "checks": checks}
+    lines = [summary]
+    lines.extend(f"{check['status'].upper():<4} {check['name']}: {check['detail']}" for check in checks)
+    _emit(args, payload, lines)
+    return 1 if failed else 0
+
+
+def _fleet_lines(label: str, report) -> list[str]:
+    summary = ", ".join(f"{key} {value}" for key, value in report.summary.items())
+    lines = [f"{label}: {summary}"]
+    if not report.results:
+        lines.append("No repositories were inspected.")
+        return lines
+    lines.append(f"{'NAME':<24} {'ACTION':<9} {'MS':>6}  REASON / OUTPUT")
+    for result in report.results:
+        detail = result.output or result.reason
+        lines.append(
+            f"{_clip(result.name, 24):<24} {_clip(result.action, 9):<9} {result.duration_ms:>6}  {_clip(detail, 120)}"
+        )
+    return lines
+
+
+def _cmd_grep(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    _roots, repos = _repositories(args, prefs)
+    report = FleetOperationsService().run(GREP, repos, argument=args.pattern, dry_run=False)
+    payload = {"search": args.pattern, **json.loads(report.to_json())}
+    lines = [f"Tracked-file search: {args.pattern}"] + _fleet_lines("Search", report)[1:]
+    return _emit(args, payload, lines)
+
+
+def _cmd_sync(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    roots, repos = _repositories(args, prefs, maximum=250)
+    report = FleetOperationsService().run(args.operation, repos, dry_run=not args.apply)
+    mode = "APPLY" if args.apply else "DRY RUN"
+    payload = {"roots": roots, "mode": mode, **json.loads(report.to_json())}
+    lines = [f"Sync {args.operation} [{mode}] across {len(repos)} repositories"]
+    lines.extend(_fleet_lines("Results", report))
+    if not args.apply:
+        lines.append("Review the plan, then rerun with --apply to make changes.")
+    return _emit(args, payload, lines)
+
+
+def _task_lines(title: str, items: Sequence[object]) -> list[str]:
+    lines = [title]
+    lines.append(f"{'NAME':<24} {'ACTION':<9}  REASON")
+    for item in items:
+        lines.append(
+            f"{_clip(getattr(item, 'name', ''), 24):<24} {_clip(getattr(item, 'action', ''), 9):<9}  "
+            f"{_clip(getattr(item, 'reason', '') or getattr(item, 'output', ''), 120)}"
+        )
+    return lines
+
+
+def _cmd_task(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    _roots, repos = _repositories(args, prefs)
+    service = TaskWorkspaceService()
+    plan = service.plan(
+        repos,
+        args.name,
+        args.task_root,
+        branch_prefix=args.branch_prefix,
+        base=args.base,
+    )
+    if not args.apply:
+        payload = {"mode": "dry-run", **json.loads(plan.to_json())}
+        counts = {"planned": 0, "skipped": 0}
+        for item in plan.repositories:
+            counts[item.action] = counts.get(item.action, 0) + 1
+        lines = [f"Task '{plan.task}' -> {plan.branch_prefix} | planned {counts['planned']}, skipped {counts['skipped']}"]
+        lines.extend(_task_lines("Review the plan:", plan.repositories))
+        lines.append("Nothing was created. Rerun with --apply to create the worktrees.")
+        return _emit(args, payload, lines)
+
+    report = service.create(plan)
+    payload = {"mode": "apply", **json.loads(report.to_json())}
+    summary = report.summary
+    lines = [
+        (
+            f"Task '{report.task}': created {summary.get('created', 0)}, skipped {summary.get('skipped', 0)}, "
+            f"errors {summary.get('error', 0)}"
+        )
+    ]
+    if report.workspace_file:
+        lines.append(f"Workspace file: {report.workspace_file}")
+    lines.extend(_task_lines("Results:", report.results))
+    _emit(args, payload, lines)
+    return 1 if summary.get("error", 0) else 0
+
+
+def _cmd_agents(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    _roots, repos = _repositories(args, prefs)
+    if args.agent_command == "scan":
+        report = AgentConfigService().scan_all(repos)
+        payload = json.loads(report.to_json())
+        lines = [report.summary]
+        lines.append(f"{'REPO':<28} {'AGENTS':<24} DETAIL")
+        for item in report.repositories:
+            lines.append(
+                f"{_clip(item.name, 28):<28} {_clip(', '.join(item.agents), 24):<24} {_clip(item.summary, 100)}"
+            )
+        return _emit(args, payload, lines)
+
+    if args.agent_command == "attribute":
+        report = AgentAttributionService().analyze_all(repos)
+        payload = json.loads(report.to_json())
+        lines = [report.summary]
+        lines.append(f"{'REPO':<28} {'AGENT COMMITS':>13} {'SHARE':>7}  DETAIL")
+        for item in report.repositories:
+            lines.append(
+                f"{_clip(item.name, 28):<28} {item.agent_commits:>13} {item.percent:>6.1f}%  {_clip(item.summary, 100)}"
+            )
+        return _emit(args, payload, lines)
+
+    report = AgentSessionService(extra_roots=prefs.get("agent_log_roots") or ()).scan_all(repos)
+    payload = json.loads(report.to_json())
+    lines = [report.summary]
+    lines.extend(f"  {_clip(session.summary, 180)}" for session in report.sessions)
+    if not report.sessions:
+        lines.append("  No recent local agent sessions found.")
+    return _emit(args, payload, lines)
+
+
+def _cmd_prompts(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    prompts_path, _audit = _locations(args, prefs)
+    service = AgentPromptService(prompts_path)
+    rows = []
+    for prompt in service.for_scope(args.repo or ""):
+        rendered = service.render(
+            prompt,
+            repo=args.repo,
+            branch=args.branch,
+            task=args.task,
+        )
+        rows.append(
+            {
+                "name": prompt.name,
+                "agent": prompt.agent,
+                "scope": prompt.scope,
+                "tags": list(prompt.tags),
+                "description": prompt.description,
+                "prompt": rendered,
+                "command": list(service.command_for(prompt, rendered)),
+            }
+        )
+    payload = {"summary": f"{len(rows)} prompt(s) previewed; no agent was launched", "prompts": rows}
+    lines = [payload["summary"]]
+    for row in rows:
+        lines.append(f"{row['name']} [{row['agent']}] {row['description']}")
+        lines.append(f"  Prompt: {_clip(row['prompt'], 160)}")
+        lines.append(f"  Command: {_clip(' '.join(row['command']) or 'none (copy the prompt manually)', 160)}")
+    if not rows:
+        lines.append("No prompts match this scope. Add them in Home -> Agent prompts.")
+    return _emit(args, payload, lines)
+
+
+def _cmd_audit(args: argparse.Namespace) -> int:
+    prefs = _preferences(args)
+    _prompts, audit_path = _locations(args, prefs)
+    report = McpAuditService(audit_path).read(limit=args.limit)
+    payload = json.loads(report.to_json())
+    lines = [report.summary]
+    lines.append(f"{'TIME':<25} {'CLIENT':<18} {'TOOL':<28} {'OUTCOME':<18} APPROVAL")
+    for entry in report.entries:
+        lines.append(
+            f"{_clip(entry.timestamp, 25):<25} {_clip(entry.client, 18):<18} "
+            f"{_clip(entry.tool, 28):<28} {_clip(entry.outcome, 18):<18} {entry.approval}"
+        )
+    if not report.entries:
+        lines.append("  No MCP tool calls have been recorded on this machine.")
+    return _emit(args, payload, lines)
+
+
+HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "status": _cmd_status,
+    "where": _cmd_where,
+    "doctor": _cmd_doctor,
+    "grep": _cmd_grep,
+    "sync": _cmd_sync,
+    "task": _cmd_task,
+    "agents": _cmd_agents,
+    "prompts": _cmd_prompts,
+    "audit": _cmd_audit,
+}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return HANDLERS[args.command](args)
+    except HANDLED_EXCEPTIONS as exc:
+        print(f"gccc: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+__all__ = ["CLI_COMMANDS", "SYNC_OPERATIONS", "build_parser", "main"]
