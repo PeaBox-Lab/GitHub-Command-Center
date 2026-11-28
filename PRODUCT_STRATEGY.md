@@ -17,6 +17,7 @@
 - **Phase 3 task workspaces — done.** Dry-run-first plans create one isolated branch and worktree per safe repository, skip dirty/divergent/conflicting sources with reasons, and generate a relative-path `.code-workspace` file only for successful worktrees. Work runs off the Tk thread; no forge or network call is involved.
 - **Phase 3 aggregated forge alerts — done.** The Forge view offers an on-demand Load alerts action that aggregates Dependabot and code-scanning alerts through capable providers, normalizes rows across forges and shows per-provider issues instead of hiding failures. No provider call happens during rendering.
 - **Phase 4 agent config detection — done.** A local-only scanner detects `AGENTS.md`, `CLAUDE.md`, `.claude/`, Copilot, Cursor, Aider, Gemini and Windsurf instructions, marks repositories agent-enabled and exposes a Home/palette "Agent readiness" center with JSON export. No Git command or network call is involved.
+- **Phase 4 agent attribution — done.** A read-only Git service parses `Co-authored-by`, `Generated-by`, `Authored-by` and `Assisted-by` trailers plus bot authors, reporting agent-authored share, agents, files touched and recent samples in a Home/palette center with JSON export.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
 - **Next:** Phase 4 agent session panel and local prompt/recipe library.
 

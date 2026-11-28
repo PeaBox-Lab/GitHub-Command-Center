@@ -167,6 +167,10 @@ Open **Home -> Task workspace** or press `Ctrl+K` and search "Task workspaces". 
 
 Open **Home -> Agent readiness** or press `Ctrl+K` and search "Agent readiness". Press **Scan** to inspect the portfolio for agent instruction files: `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/copilot-instructions.md`, `.cursorrules`, `.cursor/rules/`, `aider.conf.yml`, `.aider.conf.yml`, `GEMINI.md` and `.windsurfrules`. Repositories with at least one match are marked agent-enabled, with the detecting agents and config paths shown in the results table. **Export JSON** saves the scan. Detection is read-only, local-only, does not run Git and never calls a forge.
 
+### Agent attribution
+
+Open **Home -> Agent attribution** or press `Ctrl+K` and search "Agent attribution". Press **Analyze** to read the last 200 commits per repository (configurable) and report the agent-authored share from local trailers such as `Co-authored-by:` and `Generated-by:`, or from known bot authors such as Dependabot. The table shows agent commits, percentage, detected agents, distinct files touched and the most recent agent commit; selecting a row shows sample subjects. **Export JSON** saves the report. Analysis is read-only, runs on a background thread and never contacts a forge.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

@@ -201,6 +201,11 @@ class HomeView(BaseView):
         ).pack(side="left", padx=6)
         action_button(
             controls,
+            "Agent attribution…",
+            lambda: self.app.launch("agent-attribution"),
+        ).pack(side="left", padx=6)
+        action_button(
+            controls,
             "Task workspace…",
             lambda: self.app.launch("task-workspaces"),
         ).pack(side="left", padx=6)
