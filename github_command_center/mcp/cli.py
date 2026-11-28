@@ -7,6 +7,7 @@ import sys
 from typing import Sequence
 
 from .. import __version__
+from ..services.mcp_audit_service import McpAuditService
 from .protocol import McpServer, serve_stdio
 from .tools import ToolContext, build_tools
 
@@ -29,17 +30,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Register mutating tools. Each mutating call still needs a human-approved token.",
     )
+    parser.add_argument(
+        "--audit-log",
+        metavar="FILE",
+        help="Local JSON Lines audit file for tool calls. Defaults to ~/.gccc-mcp-audit.jsonl.",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     context = ToolContext(roots=args.roots)
-    server = McpServer(build_tools(context, allow_writes=args.allow_writes))
+    audit = McpAuditService(args.audit_log)
+    server = McpServer(build_tools(context, allow_writes=args.allow_writes), audit=audit.append)
     mode = "read-write (approval tokens required)" if args.allow_writes else "read-only"
     print(
         f"GCC MCP server {__version__} ready on stdio: {mode}. "
-        "All tools operate on this machine only.",
+        f"All tools operate on this machine only. Local audit log: {audit.path}",
         file=sys.stderr,
     )
     serve_stdio(server)

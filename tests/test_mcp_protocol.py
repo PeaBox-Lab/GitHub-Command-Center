@@ -155,6 +155,64 @@ def test_text_result_serializes_scalars_and_errors():
     assert text_result("bad", is_error=True)["isError"] is True
 
 
+def test_tool_calls_are_audited_with_outcome_and_client():
+    records = []
+    server, _ = _server()
+    server._audit = records.append
+    meta = {"_meta": {"io.modelcontextprotocol/clientInfo": {"name": "Claude Code"}}}
+    params = {"name": "read", "arguments": {"path": "demo"}, **meta}
+    server.handle(_request("tools/call", params))
+    assert len(records) == 1
+    assert records[0]["tool"] == "read"
+    assert records[0]["client"] == "Claude Code"
+    assert records[0]["outcome"] == "ok"
+    assert records[0]["approval"] == "not_required"
+    assert records[0]["duration_ms"] >= 0
+
+
+def test_approval_decisions_and_failures_are_audited():
+    records = []
+    calls = []
+    audited = McpServer(
+        [
+            McpTool("read", "Read", "Safe", {"type": "object"}, lambda args: {"ok": True}),
+            McpTool("write", "Write", "Reviewed", {"type": "object"}, lambda args: calls.append(args) or {"done": True}, read_only=False),
+        ],
+        token_generator=lambda: "TOKEN-1",
+        audit=records.append,
+    )
+    audited.handle(_request("tools/call", {"name": "write", "arguments": {"path": "demo"}}))
+    assert records[-1]["outcome"] == "approval_required"
+    assert records[-1]["approval"] == "required"
+    assert records[-1]["error"]
+
+    audited.handle(
+        _request("tools/call", {"name": "write", "arguments": {"path": "demo", "approval_token": "TOKEN-1"}})
+    )
+    assert records[-1]["outcome"] == "ok"
+    assert records[-1]["approval"] == "granted"
+
+    audited.handle(_request("tools/call", {"name": "missing"}))
+    assert records[-1]["tool"] == "missing"
+    assert records[-1]["outcome"] == "error"
+
+    broken = McpServer([McpTool("bad", "Bad", "Fails", {"type": "object"}, lambda args: 1 / 0)], audit=records.append)
+    broken.handle(_request("tools/call", {"name": "bad"}))
+    assert records[-1]["outcome"] == "error"
+    assert "division by zero" in records[-1]["error"]
+
+
+def test_audit_failure_does_not_break_a_tool_call(capsys):
+    def broken_audit(_record):
+        raise OSError("disk full")
+
+    server, _ = _server()
+    server._audit = broken_audit
+    result = server.handle(_request("tools/call", {"name": "read"}))["result"]
+    assert json.loads(result["content"][0]["text"]) == {"ok": True}
+    assert "audit write failed" in capsys.readouterr().err
+
+
 def test_serve_stdio_translates_lines_and_ignores_blank_lines():
     server, _ = _server()
     source = io.StringIO(

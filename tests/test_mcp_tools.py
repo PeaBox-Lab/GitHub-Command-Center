@@ -254,7 +254,11 @@ def test_agent_tools_and_prompt_list(tmp_path):
 def test_cli_parser_defaults():
     parser = build_parser()
     assert parser.parse_args([]).allow_writes is False
-    assert parser.parse_args(["--allow-writes", "--root", "one", "--root", "two"]).roots == ["one", "two"]
+    arguments = parser.parse_args(
+        ["--allow-writes", "--root", "one", "--root", "two", "--audit-log", "audit.jsonl"]
+    )
+    assert arguments.roots == ["one", "two"]
+    assert arguments.audit_log == "audit.jsonl"
     assert "Local-only" in parser.description
 
 

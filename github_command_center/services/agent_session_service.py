@@ -117,9 +117,9 @@ def _clip(value: str, limit: int) -> str:
 
 def redact(text: str) -> str:
     """Mask obvious secrets that may appear in a local log excerpt."""
-    value = KEY_SECRET_RE.sub(lambda match: f"{match.group(1)}=[redacted]", text)
+    value = BEARER_RE.sub("Bearer [redacted]", text)
     value = TOKEN_RE.sub("[redacted]", value)
-    return BEARER_RE.sub("Bearer [redacted]", value)
+    return KEY_SECRET_RE.sub(lambda match: f"{match.group(1)}=[redacted]", value)
 
 
 def _iter_dicts(value: object, depth: int = 0) -> Iterator[dict]:

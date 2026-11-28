@@ -13,6 +13,7 @@ import secrets
 import sys
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Callable, Iterable, TextIO
 
 from .. import __version__
@@ -103,10 +104,12 @@ class McpServer:
         *,
         token_generator: Callable[[], str] | None = None,
         clock: Callable[[], float] | None = None,
+        audit: Callable[[dict], object] | None = None,
     ) -> None:
         self._tools = {tool.name: tool for tool in tools}
         self._token_generator = token_generator or (lambda: secrets.token_urlsafe(24))
         self._clock = clock or time.monotonic
+        self._audit = audit
         self._pending: dict[str, PendingApproval] = {}
 
     @property
@@ -212,19 +215,74 @@ class McpServer:
         arguments = params.get("arguments")
         if arguments is None:
             arguments = {}
-        if not isinstance(arguments, dict):
-            raise ToolRequestError("Tool arguments must be an object")
-        tool = self._tools.get(name)
-        if tool is None:
-            raise ToolRequestError(f"Unknown tool: {name}")
-        if not tool.read_only:
-            approval = self._check_approval(tool, arguments)
-            if approval is not None:
-                return approval
+        started = time.monotonic()
+        outcome = "error"
+        approval = "not_required"
+        error = ""
+        tool = None
         try:
-            return text_result(tool.handler(arguments))
+            if not isinstance(arguments, dict):
+                raise ToolRequestError("Tool arguments must be an object")
+            tool = self._tools.get(name)
+            if tool is None:
+                raise ToolRequestError(f"Unknown tool: {name}")
+            if not tool.read_only:
+                approval = "granted" if str(arguments.get("approval_token") or "") else "required"
+                pending = self._check_approval(tool, arguments)
+                if pending is not None:
+                    outcome = "approval_required"
+                    error = pending["content"][0]["text"]
+                    return pending
+            result = text_result(tool.handler(arguments))
+            if result.get("isError"):
+                outcome = "error"
+                error = result["content"][0]["text"]
+            else:
+                outcome = "ok"
+            return result
+        except ToolRequestError:
+            error = "Invalid tool request"
+            raise
         except TOOL_EXCEPTIONS as exc:  # A tool failure must not stop the server loop.
-            return text_result(f"{tool.title} failed: {exc}", is_error=True)
+            error = str(exc)
+            label = tool.title if tool is not None else "Tool"
+            return text_result(f"{label} failed: {exc}", is_error=True)
+        finally:
+            self._record_audit(name, arguments, outcome, approval, error, started, params)
+
+    def _record_audit(
+        self,
+        name: str,
+        arguments: object,
+        outcome: str,
+        approval: str,
+        error: str,
+        started: float,
+        params: dict,
+    ) -> None:
+        if self._audit is None:
+            return
+        meta = params.get("_meta")
+        client = "unknown"
+        if isinstance(meta, dict):
+            info = meta.get("io.modelcontextprotocol/clientInfo")
+            if isinstance(info, dict):
+                client = str(info.get("name") or "unknown")[:80]
+        try:
+            self._audit(
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "tool": name,
+                    "client": client,
+                    "outcome": outcome,
+                    "approval": approval,
+                    "duration_ms": int((time.monotonic() - started) * 1000),
+                    "arguments": arguments if isinstance(arguments, dict) else {},
+                    "error": error,
+                }
+            )
+        except HANDLED_EXCEPTIONS as exc:
+            print(f"GCC audit write failed: {exc}", file=sys.stderr)
 
     def _check_approval(self, tool: McpTool, arguments: dict) -> dict | None:
         clean = {key: value for key, value in arguments.items() if key != "approval_token"}

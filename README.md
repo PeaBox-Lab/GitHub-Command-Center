@@ -198,6 +198,8 @@ Example MCP client configuration:
 }
 ```
 
+Every tool call is appended to a local JSON Lines audit file (`~/.gccc-mcp-audit.jsonl` by default; override with `--audit-log`). Open **Home -> MCP activity** or press `Ctrl+K` and search "MCP activity" to review the client name, tool, outcome, approval decision, duration and sanitized arguments. Approval tokens are never written, obvious secrets are masked and the log is bounded. **Refresh**, **Export JSON** and **Clear log...** are local-only actions; the viewer never starts the server or changes a repository. This is a human-review trail on your machine, not telemetry.
+
 ## Workspace Profiles help
 
 - Select **Workspaces** in the Local Git header.

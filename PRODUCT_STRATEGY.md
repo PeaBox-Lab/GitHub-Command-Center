@@ -21,8 +21,9 @@
 - **Phase 4 prompt library — done.** Local, non-secret JSON recipes support global or repo-scoped prompts, tags, `{{repo}}`/`{{branch}}`/`{{task}}`/`{{name}}` rendering, argv-only command previews, clipboard copy and merge-on-import. No agent is launched and no credential is stored.
 - **Phase 4 agent sessions — done.** A local-only log watcher tails Claude Code, Codex, Copilot, Gemini and Aider session files, associates them with portfolio repositories, masks obvious secrets and shows source attribution. Custom log folders are non-secret preferences. The panel never inspects processes, runs Git, launches an agent or calls a forge.
 - **Phase 4 local MCP server — done.** `gccc-mcp` (also `github-command-center mcp`) serves newline-delimited JSON-RPC over stdio with 11 read-only tools. Mutating fleet and task-workspace tools are opt-in via `--allow-writes` and still require a per-call, argument-bound, single-use human approval token. No forge, account or network call is involved.
+- **Phase 4 MCP audit trail — done.** Every tool call appends a sanitized JSON line to a bounded local audit file, including client name, outcome, approval decision, duration and masked arguments; approval tokens are never written. A Home/palette "MCP activity" viewer reads the log off the Tk thread and offers refresh, JSON export and clear. The trail is for human review, not telemetry.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** audit log for agent-invoked MCP actions, then Phase 5 CLI/TUI surface.
+- **Next:** Phase 5 CLI/TUI surface built on the same local services.
 
 ---
 

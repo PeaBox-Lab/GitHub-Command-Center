@@ -34,6 +34,7 @@ from ..services.agent_session_service import AgentSessionService
 from ..services.fleet_recipes_service import FleetRecipeService
 from ..services.forge_alerts_service import ForgeAlertsService
 from ..services.git_service import GitService
+from ..services.mcp_audit_service import McpAuditService
 from ..services.portfolio_dashboard_service import PortfolioDashboardService
 from ..services.preferences_service import PreferencesService
 from ..services.provider_connections_service import ProviderConnectionsService
@@ -78,6 +79,9 @@ class CommandCenterApp(tk.Tk):
         )
         self.agent_sessions = AgentSessionService(
             extra_roots=self.prefs.get("agent_log_roots") or ()
+        )
+        self.mcp_audit = McpAuditService(
+            self._preferences.path.parent / ".gccc-mcp-audit.jsonl"
         )
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
@@ -555,6 +559,26 @@ class CommandCenterApp(tk.Tk):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def run_mcp_audit_read(
+        self,
+        action: Callable[[], object],
+        on_done: Callable | None = None,
+    ) -> None:
+        """Read the local MCP audit log off the Tk thread."""
+
+        def work():
+            report = None
+            error = "Unexpected error"
+            try:
+                report = action()
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put(("mcp-audit", (on_done, report), "", error))
+
+        threading.Thread(target=work, daemon=True).start()
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -652,6 +676,14 @@ class CommandCenterApp(tk.Tk):
                     self.set_status(f"Agent session scan failed: {error}")
                 elif report is not None:
                     self.set_status(getattr(report, "summary", "Agent session scan complete"))
+                if callback:
+                    callback(report, error)
+            elif kind == "mcp-audit":
+                callback, report = payload
+                if error:
+                    self.set_status(f"MCP audit read failed: {error}")
+                elif report is not None:
+                    self.set_status(getattr(report, "summary", "MCP audit log read"))
                 if callback:
                     callback(report, error)
         self.after(120, self._poll_events)
