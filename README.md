@@ -217,10 +217,14 @@ gccc agents scan                    # local agent instruction files
 gccc agents attribute               # agent-authored commits from local Git history
 gccc agents sessions                # recent local agent session files
 gccc prompts list --task "ship CLI" # render prompts and argv previews only
+gccc plugins list                   # browse the offline plugin catalog
+gccc plugins verify com.githubcc.git-status
+gccc plugins install com.githubcc.git-status --target C:/src/demo
+gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
 gccc audit                          # review the local MCP tool-call log
 ```
 
-Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task` is dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
+Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task` and `plugins install` are dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
 
 ### Terminal dashboard
 
@@ -232,13 +236,24 @@ grep TEXT                           Search tracked files
 sync fetch|pull|push                Dry-run a safe fleet plan
 task NAME --root FOLDER             Dry-run task worktrees
 agents scan|attribute|sessions      Local agent reports
+plugins [QUERY]                     Browse the offline plugin catalog
 prompts [TASK]                      Render prompt previews only
 audit                               Review the local MCP tool log
 apply                               Run the reviewed plan after confirmation
 refresh | quit                      Reload this panel / leave
 ```
 
-Numbers `1`-`9` are shortcuts for the same panels. `sync` and `task` always show a dry run first; `apply` refuses to run without a reviewed plan and asks you to type `yes`. Only an applied `sync` plan can contact a Git remote. The dashboard never opens a forge, launches an agent, reads credentials or sends telemetry. Use `--preferences FILE`, `--root FOLDER` (repeatable), `--prompts-file FILE`, `--audit-log FILE` and `--no-color` to control its local inputs.
+Numbers `1`-`9` are shortcuts for most panels; `plugins` is typed by name. `sync` and `task` always show a dry run first; `apply` refuses to run without a reviewed plan and asks you to type `yes`. Only an applied `sync` plan can contact a Git remote. The dashboard never opens a forge, launches an agent, reads credentials or sends telemetry. Use `--preferences FILE`, `--root FOLDER` (repeatable), `--prompts-file FILE`, `--audit-log FILE` and `--no-color` to control its local inputs.
+
+### Offline plugin catalog
+
+`gccc plugins` is the local foundation for a future marketplace. It discovers three kinds of manifests without a network call:
+
+- three bundled reference plugins (`com.githubcc.git-status`, `com.githubcc.pytest-quick`, `com.githubcc.forge-pr-list`);
+- an optional user catalog at `~/.gccc-plugin-catalog.json` (or `--catalog FILE`), containing a `plugins` array of manifest-version-1 objects;
+- project manifests already stored under `<repo>/.git/gccc-plugins/*.json` in configured workspace roots.
+
+Every entry is assessed with the same allowlist, permission and trust rules as the desktop Plugin Manager. Trusted publishers and signature policy come only from `~/.gccc-plugin-trust.json`; nothing is trusted automatically. `plugins list --query TEXT`, `--allowed-only`, `plugins verify ID` and `plugins install ID --target REPO` are read-only or dry-run by default. `plugins install ... --apply` copies the reviewed JSON into the target repository's `.git/gccc-plugins` folder; it never executes the plugin command.
 
 ## Workspace Profiles help
 

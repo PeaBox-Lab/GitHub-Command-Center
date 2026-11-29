@@ -24,12 +24,13 @@ from .services.agent_prompt_service import AgentPromptService
 from .services.agent_session_service import AgentSessionService
 from .services.fleet_operations_service import FETCH, GREP, PULL, PUSH, FleetOperationsService
 from .services.mcp_audit_service import McpAuditService
+from .services.plugin_catalog import PluginCatalogService
 from .services.preferences_service import PreferencesService
 from .services.task_workspace_service import TaskWorkspaceService
 from .services.workspace_discovery import RepositoryInfo, discover_repositories
 
 SYNC_OPERATIONS = (FETCH, PULL, PUSH)
-REPORT_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "audit")
+REPORT_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "plugins", "audit")
 CLI_COMMANDS = REPORT_COMMANDS + ("tui",)
 
 
@@ -115,6 +116,33 @@ def build_parser() -> argparse.ArgumentParser:
     prompt_list.add_argument("--task", default="", help="Value for the {{task}} placeholder.")
     prompt_list.add_argument("--prompts-file", metavar="FILE", help="Prompt library JSON file.")
 
+    plugins = commands.add_parser("plugins", help="Browse and verify the offline plugin catalog.")
+    plugin_commands = plugins.add_subparsers(dest="plugin_command", required=True)
+    plugin_list = plugin_commands.add_parser("list", parents=[_common_parser()], help="Search local plugin manifests.")
+    plugin_list.add_argument(
+        "--query", dest="plugin_query", default="", help="Match id, name, publisher, description, permission or command."
+    )
+    plugin_list.add_argument("--allowed-only", action="store_true", help="Hide manifests blocked by the trust policy.")
+    plugin_list.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_verify = plugin_commands.add_parser("verify", parents=[_common_parser()], help="Assess one catalog entry.")
+    plugin_verify.add_argument("plugin_id", help="Catalog plugin id.")
+    plugin_verify.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_install = plugin_commands.add_parser(
+        "install",
+        parents=[_common_parser()],
+        help="Copy a reviewed manifest into a repository (dry-run by default).",
+    )
+    plugin_install.add_argument("plugin_id", help="Catalog plugin id.")
+    plugin_install.add_argument(
+        "--target", dest="plugin_target", required=True, metavar="REPO", help="Repository receiving the manifest."
+    )
+    plugin_install.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write the reviewed manifest. Without this flag nothing changes.",
+    )
+    plugin_install.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+
     audit = commands.add_parser("audit", parents=[_common_parser()], help="Review the local MCP tool-call audit log.")
     audit.add_argument("--limit", type=int, default=200, help="Latest entries to show (1-1000).")
     audit.add_argument("--audit-log", metavar="FILE", help="Audit JSON Lines file.")
@@ -185,6 +213,12 @@ def report_namespace(command: str, **overrides: object) -> argparse.Namespace:
         "task": "",
         "prompts_file": None,
         "audit_log": None,
+        "plugin_command": "list",
+        "plugin_query": "",
+        "plugin_id": "",
+        "plugin_target": "",
+        "plugin_catalog": None,
+        "allowed_only": False,
         "no_color": False,
     }
     values.update(overrides)
@@ -513,6 +547,72 @@ def _prompts_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     return payload, lines, 0
 
 
+def _plugin_catalog(args: argparse.Namespace, prefs: dict) -> tuple[PluginCatalogService, str]:
+    default = Path(args.preferences or Path.home() / ".gccc-preferences.json").expanduser().parent / ".gccc-plugin-catalog.json"
+    catalog = args.plugin_catalog or str(default)
+    return PluginCatalogService(catalog_path=catalog, roots=_roots(args, prefs)), catalog
+
+
+def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
+    prefs = _preferences(args)
+    service, catalog = _plugin_catalog(args, prefs)
+    if args.plugin_command == "list":
+        report = service.list_entries(query=args.plugin_query, allowed_only=args.allowed_only)
+        payload = {"catalog": catalog, **json.loads(report.to_json())}
+        lines = [report.summary, f"Catalog file: {catalog}"]
+        lines.append(f"{'ID':<30} {'NAME':<24} {'STATE':<9} SOURCE")
+        for entry in report.entries:
+            state = "allowed" if entry.allowed else "blocked"
+            lines.append(
+                f"{_clip(entry.plugin_id, 30):<30} {_clip(entry.name, 24):<24} {state:<9} {entry.source}"
+            )
+        if not report.entries:
+            lines.append("  No plugin manifests matched this search.")
+        return payload, lines, 0
+
+    entry = service.get(args.plugin_id)
+    if entry is None:
+        payload = {"catalog": catalog, "plugin_id": args.plugin_id, "error": "Plugin not found."}
+        return payload, [f"Plugin '{args.plugin_id}' was not found in the local catalog."], 1
+
+    if args.plugin_command == "verify":
+        payload = {"catalog": catalog, **entry.to_dict()}
+        state = "allowed" if entry.allowed else "blocked"
+        lines = [
+            f"{entry.name} [{entry.plugin_id}] {entry.version} - {state}",
+            f"Publisher: {entry.publisher or 'unspecified'} ({'trusted' if entry.trusted else 'not trusted'})",
+            f"Command: {' '.join(entry.command)}",
+            f"Permissions: {', '.join(entry.permissions) or 'none'}",
+            f"Source: {entry.source} ({entry.path})",
+        ]
+        lines.extend(f"ERROR: {_clip(item, 160)}" for item in entry.errors)
+        lines.extend(f"WARNING: {_clip(item, 160)}" for item in entry.warnings)
+        if not entry.errors and not entry.warnings:
+            lines.append("No assessment issues found.")
+        return payload, lines, 0
+
+    plan = service.install_plan(entry, args.plugin_target)
+    if not args.apply:
+        payload = {"mode": "dry-run", "catalog": catalog, **plan.to_dict()}
+        lines = [f"Install {entry.name} [{entry.plugin_id}] -> {plan.destination} ({plan.action})", plan.reason]
+        if plan.allowed:
+            lines.append("Nothing was installed. Rerun with --apply to copy the reviewed manifest.")
+        else:
+            lines.extend(f"ERROR: {_clip(item, 160)}" for item in plan.errors)
+        return payload, lines, 0
+
+    if not plan.allowed:
+        payload = {"mode": "apply", "catalog": catalog, **plan.to_dict()}
+        lines = [f"Blocked install: {plan.reason}"]
+        lines.extend(f"ERROR: {_clip(item, 160)}" for item in plan.errors)
+        return payload, lines, 1
+
+    result = service.install(plan)
+    payload = {"mode": "apply", "catalog": catalog, **result.to_dict()}
+    lines = [f"Installed {entry.name} [{entry.plugin_id}] -> {result.destination}", result.reason]
+    return payload, lines, 0 if result.ok else 1
+
+
 def _audit_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _prompts, audit_path = _locations(args, prefs)
@@ -539,6 +639,7 @@ REPORT_BUILDERS: dict[str, Callable[[argparse.Namespace], tuple[dict, list[str],
     "task": _task_report,
     "agents": _agents_report,
     "prompts": _prompts_report,
+    "plugins": _plugins_report,
     "audit": _audit_report,
 }
 

@@ -61,6 +61,7 @@ def test_parser_exposes_local_first_commands():
         "task": ["task", "ship", "--task-root", "."],
         "agents": ["agents", "scan"],
         "prompts": ["prompts", "list"],
+        "plugins": ["plugins", "list"],
         "audit": ["audit"],
     }
     for command, values in argv.items():
@@ -333,6 +334,48 @@ def test_prompts_preview_renders_placeholders_without_launching(tmp_path, capsys
     assert row["prompt"] == "Review C:/src/demo at main for ship CLI"
     assert row["command"] == ["codex", "exec", row["prompt"]]
     assert "no agent was launched" in payload["summary"]
+
+
+def test_plugins_list_verify_and_install_are_dry_run_until_apply(tmp_path, capsys):
+    repo = tmp_path / "demo"
+    (repo / ".git").mkdir(parents=True)
+    catalog = tmp_path / "catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "plugins": [
+                    {
+                        "manifest_version": 1,
+                        "id": "com.example.local",
+                        "name": "Example local tool",
+                        "version": "1.2.3",
+                        "publisher": "Example Labs",
+                        "description": "Reviewed local helper",
+                        "command": ["python", "-m", "pytest", "-q"],
+                        "permissions": ["process.execute", "filesystem.read"],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    common = ["--catalog", str(catalog)]
+
+    code, out, _err = _run(capsys, ["plugins", "list", "--json", "--query", "example", *common])
+    assert code == 0 and json.loads(out)["entries"][0]["plugin_id"] == "com.example.local"
+
+    code, out, _err = _run(capsys, ["plugins", "verify", "com.example.local", "--json", *common])
+    assert code == 0 and json.loads(out)["allowed"] is True
+
+    install = ["plugins", "install", "com.example.local", "--target", str(repo), "--json", *common]
+    destination = repo / ".git" / "gccc-plugins" / "com.example.local.json"
+    code, out, _err = _run(capsys, install)
+    assert code == 0
+    assert json.loads(out)["mode"] == "dry-run" and not destination.exists()
+
+    code, out, _err = _run(capsys, install + ["--apply"])
+    assert code == 0
+    assert json.loads(out)["mode"] == "apply" and destination.exists()
 
 
 def test_audit_reads_sanitized_local_log(tmp_path, capsys):

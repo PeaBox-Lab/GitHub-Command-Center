@@ -77,6 +77,7 @@ def test_panels_reuse_cli_reports_without_new_logic(monkeypatch):
         "agents scan": "agents",
         "agents attribute": "agents",
         "agents sessions": "agents",
+        "plugins forge": "plugins",
         "prompts ship": "prompts",
         "audit": "audit",
     }
@@ -87,6 +88,8 @@ def test_panels_reuse_cli_reports_without_new_logic(monkeypatch):
 
     dashboard.handle("agents sessions")
     assert calls[-1].agent_command == "sessions"
+    dashboard.handle("plugins forge")
+    assert calls[-1].plugin_query == "forge"
     dashboard.handle("grep needle")
     assert calls[-1].pattern == "needle"
     dashboard.handle("prompts ship")

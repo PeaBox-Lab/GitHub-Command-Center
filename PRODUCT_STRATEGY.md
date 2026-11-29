@@ -24,8 +24,9 @@
 - **Phase 4 MCP audit trail — done.** Every tool call appends a sanitized JSON line to a bounded local audit file, including client name, outcome, approval decision, duration and masked arguments; approval tokens are never written. A Home/palette "MCP activity" viewer reads the log off the Tk thread and offers refresh, JSON export and clear. The trail is for human review, not telemetry.
 - **Phase 5 local CLI — done.** `gccc` (also `github-command-center <command>`) exposes `status`, `where`, `doctor`, `grep`, `sync`, `task`, `agents`, `prompts` and `audit` through the same services as the desktop shell. Every command supports `--json`; `sync` and `task` are dry-run until `--apply`, and only `sync --apply` can contact a Git remote. No forge call, agent launch, account or telemetry is involved.
 - **Phase 5 terminal dashboard — done.** `gccc-tui` (also `gccc tui`) is a portable, stdlib-only dashboard that calls the same report builders as the CLI. Panels load only on user command, show a stable active marker, and require a reviewed dry-run plan plus explicit confirmation before `apply`. No curses, forge call, agent launch, account or telemetry is involved.
+- **Phase 5 offline plugin catalog — done.** `gccc plugins list|verify|install` discovers bundled reference, user and project manifests, assesses them with the existing security and trust services, and copies reviewed manifests only after a dry run plus `--apply`. No download, execution, signing or implicit trust is involved.
 - **Still open from Phase 0:** macOS CI/package path, documented policy for generated JSON evidence, and conversion of remaining source-text tests into behavioral tests.
-- **Next:** plugin marketplace and editor adapters built on the provider and MCP surfaces.
+- **Next:** editor adapters (VS Code tasks/commands first), then signed remote marketplace distribution and publisher verification.
 
 ---
 

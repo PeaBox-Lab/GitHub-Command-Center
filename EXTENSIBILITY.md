@@ -18,6 +18,19 @@ Plugin files live under `.git/gccc-plugins/*.json` and use this schema:
 
 Commands are executed directly as argument arrays with the repository as working directory. Shell strings are not evaluated. Users must still review plugins because they execute with the current user's permissions.
 
+## Offline plugin catalog
+
+`gccc plugins list|verify|install` reads manifest-version-1 plugins from the bundled reference set, `~/.gccc-plugin-catalog.json` (or `--catalog FILE`) and `<repo>/.git/gccc-plugins/*.json` under configured workspace roots. Each entry is assessed by `PluginSecurityService` against the executable allowlist, declared permissions and the explicit publisher trust store at `~/.gccc-plugin-trust.json`. The catalog never downloads, executes, signs or auto-trusts a plugin.
+
+```bash
+gccc plugins list --query forge --json
+gccc plugins verify com.githubcc.git-status
+gccc plugins install com.githubcc.git-status --target C:/src/demo
+gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
+```
+
+`install` is dry-run by default. With `--apply` it copies only the reviewed manifest JSON into the target repository's `.git/gccc-plugins` folder, where the existing Plugin Manager can enable or run it. Blocked manifests are refused even with `--apply`.
+
 ## Engineering rules
 1. Confirm destructive actions.
 2. Never display stored secrets.

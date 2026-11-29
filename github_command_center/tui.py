@@ -22,7 +22,19 @@ from . import __version__
 from .cli import SYNC_OPERATIONS, build_report, report_namespace
 from .core.error_boundary import HANDLED_EXCEPTIONS
 
-PANELS = ("overview", "repositories", "where", "doctor", "grep", "sync", "agents", "prompts", "audit", "help")
+PANELS = (
+    "overview",
+    "repositories",
+    "where",
+    "doctor",
+    "grep",
+    "sync",
+    "agents",
+    "plugins",
+    "prompts",
+    "audit",
+    "help",
+)
 AGENT_COMMANDS = ("scan", "attribute", "sessions")
 MAX_BODY_LINES = 48
 
@@ -48,6 +60,7 @@ ALIASES = {
     "grep": "grep",
     "sync": "sync",
     "agents": "agents",
+    "plugins": "plugins",
     "prompts": "prompts",
     "audit": "audit",
     "task": "task",
@@ -62,11 +75,12 @@ HELP_LINES = (
     "  sync fetch|pull|push                      Dry-run a safe fleet plan",
     "  task NAME --root FOLDER                   Dry-run task worktrees",
     "  agents scan|attribute|sessions            Local agent reports",
+    "  plugins [QUERY]                           Browse the offline plugin catalog",
     "  prompts [TASK]                            Render prompt previews only",
     "  audit                                     Review the local MCP tool log",
     "  apply                                     Run the reviewed plan after confirmation",
     "  refresh | quit                            Reload this panel / leave",
-    "Numbers 1-9 are shortcuts. Applying a plan changes local state; sync apply may contact a remote.",
+    "Numbers 1-9 are shortcuts for most panels; plugins is typed by name. Applying a plan changes local state; sync apply may contact a remote.",
 )
 
 
@@ -310,6 +324,15 @@ class Dashboard:
                 self.state.status = f"Usage: agents {'|'.join(AGENT_COMMANDS)}"
                 return True
             self._show("agents", f"Agents - {subcommand}", self._args("agents", agent_command=subcommand))
+            return True
+
+        if command == "plugins":
+            query = " ".join(parts[1:]).strip()
+            self._show(
+                "plugins",
+                f"Plugin catalog: {query}" if query else "Plugin catalog",
+                self._args("plugins", plugin_command="list", plugin_query=query),
+            )
             return True
 
         if command == "prompts":
