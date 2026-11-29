@@ -221,10 +221,13 @@ gccc plugins list                   # browse the offline plugin catalog
 gccc plugins verify com.githubcc.git-status
 gccc plugins install com.githubcc.git-status --target C:/src/demo
 gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
+gccc editor vscode --target C:/src/demo         # plan local editor tasks
+gccc editor vscode --target C:/src/demo --apply # write the reviewed tasks file
+gccc editor cursor --target C:/src/demo         # Cursor reads the same tasks file
 gccc audit                          # review the local MCP tool-call log
 ```
 
-Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task` and `plugins install` are dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
+Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task`, `plugins install` and `editor` are dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
 
 ### Terminal dashboard
 
@@ -237,13 +240,14 @@ sync fetch|pull|push                Dry-run a safe fleet plan
 task NAME --root FOLDER             Dry-run task worktrees
 agents scan|attribute|sessions      Local agent reports
 plugins [QUERY]                     Browse the offline plugin catalog
+editor vscode|cursor --target REPO  Plan local editor tasks
 prompts [TASK]                      Render prompt previews only
 audit                               Review the local MCP tool log
 apply                               Run the reviewed plan after confirmation
 refresh | quit                      Reload this panel / leave
 ```
 
-Numbers `1`-`9` are shortcuts for most panels; `plugins` is typed by name. `sync` and `task` always show a dry run first; `apply` refuses to run without a reviewed plan and asks you to type `yes`. Only an applied `sync` plan can contact a Git remote. The dashboard never opens a forge, launches an agent, reads credentials or sends telemetry. Use `--preferences FILE`, `--root FOLDER` (repeatable), `--prompts-file FILE`, `--audit-log FILE` and `--no-color` to control its local inputs.
+Numbers `1`-`9` are shortcuts for most panels; `plugins` and `editor` are typed by name. `sync`, `task` and `editor` always show a dry run first; `apply` refuses to run without a reviewed plan and asks you to type `yes`. Only an applied `sync` plan can contact a Git remote. The dashboard never opens a forge, launches an agent, reads credentials or sends telemetry. Use `--preferences FILE`, `--root FOLDER` (repeatable), `--prompts-file FILE`, `--audit-log FILE` and `--no-color` to control its local inputs.
 
 ### Offline plugin catalog
 
@@ -254,6 +258,12 @@ Numbers `1`-`9` are shortcuts for most panels; `plugins` is typed by name. `sync
 - project manifests already stored under `<repo>/.git/gccc-plugins/*.json` in configured workspace roots.
 
 Every entry is assessed with the same allowlist, permission and trust rules as the desktop Plugin Manager. Trusted publishers and signature policy come only from `~/.gccc-plugin-trust.json`; nothing is trusted automatically. `plugins list --query TEXT`, `--allowed-only`, `plugins verify ID` and `plugins install ID --target REPO` are read-only or dry-run by default. `plugins install ... --apply` copies the reviewed JSON into the target repository's `.git/gccc-plugins` folder; it never executes the plugin command.
+
+### Editor task adapters
+
+`gccc editor vscode --target REPO` (or `gccc editor cursor --target REPO`) plans a set of VS Code-compatible tasks in `<repo>/.vscode/tasks.json`. Each task uses the `process` type with an argv-only `gccc` command for a read-only or dry-run report: status, where, doctor, agent scan, plugin list, audit and a **dry-run** fetch plan. No task applies a plan, contacts a remote, opens a forge or launches an agent.
+
+Existing configuration is preserved: the plan merges the GCC tasks into the current JSON object, keeps your `inputs`, settings and custom tasks, and refuses to replace a `GCC:` label whose command differs. If `tasks.json` contains JSONC comments, trailing commas or unquoted keys, the adapter blocks the write instead of corrupting the file — move it aside, convert it to strict JSON and retry. Nothing changes until you review the dry run and rerun with `--apply`; the write is atomic. Cursor is a VS Code fork and reads the same tasks file, so both adapter names are discoverable without a second format.
 
 ## Workspace Profiles help
 

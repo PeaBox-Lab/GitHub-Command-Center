@@ -78,6 +78,7 @@ def test_panels_reuse_cli_reports_without_new_logic(monkeypatch):
         "agents attribute": "agents",
         "agents sessions": "agents",
         "plugins forge": "plugins",
+        "editor vscode --target C:/src/demo": "editor",
         "prompts ship": "prompts",
         "audit": "audit",
     }
@@ -90,6 +91,8 @@ def test_panels_reuse_cli_reports_without_new_logic(monkeypatch):
     assert calls[-1].agent_command == "sessions"
     dashboard.handle("plugins forge")
     assert calls[-1].plugin_query == "forge"
+    dashboard.handle("editor cursor --target C:/src/demo")
+    assert calls[-1].editor_command == "cursor" and calls[-1].editor_target == "C:/src/demo"
     dashboard.handle("grep needle")
     assert calls[-1].pattern == "needle"
     dashboard.handle("prompts ship")
@@ -142,6 +145,32 @@ def test_task_requires_a_root_then_plans_before_apply(monkeypatch):
 
     assert dashboard.handle("apply") is True
     assert calls[-1].apply is True
+
+
+def test_editor_panel_plans_then_applies_only_after_confirmation(monkeypatch):
+    dashboard, calls, _written = _dashboard(monkeypatch, confirm=lambda _prompt: "yes")
+
+    assert dashboard.handle("editor notepad --target C:/src/demo") is True
+    assert calls == []
+    assert "Usage: editor" in dashboard.state.status
+
+    assert dashboard.handle("editor vscode") is True
+    assert calls == []
+    assert "Usage: editor vscode|cursor --target REPO" in dashboard.state.status
+
+    assert dashboard.handle("editor vscode --target C:/src/demo") is True
+    assert calls[-1].command == "editor"
+    assert calls[-1].editor_command == "vscode"
+    assert calls[-1].editor_target == "C:/src/demo"
+    assert calls[-1].apply is False
+    assert dashboard.state.pending.label == "editor vscode"
+
+    assert dashboard.handle("apply") is True
+    assert calls[-1].apply is True
+    assert dashboard.state.pending is None
+    assert "Applied reviewed plan" in dashboard.state.status
+    dashboard.renderer.render(dashboard.state)
+    assert "[editor]" in "\n".join(_written)
 
 
 def test_service_errors_are_shown_without_a_traceback(monkeypatch):

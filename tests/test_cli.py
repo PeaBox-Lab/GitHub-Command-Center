@@ -62,6 +62,7 @@ def test_parser_exposes_local_first_commands():
         "agents": ["agents", "scan"],
         "prompts": ["prompts", "list"],
         "plugins": ["plugins", "list"],
+        "editor": ["editor", "vscode", "--target", "."],
         "audit": ["audit"],
     }
     for command, values in argv.items():
@@ -376,6 +377,36 @@ def test_plugins_list_verify_and_install_are_dry_run_until_apply(tmp_path, capsy
     code, out, _err = _run(capsys, install + ["--apply"])
     assert code == 0
     assert json.loads(out)["mode"] == "apply" and destination.exists()
+
+
+def test_editor_plans_then_applies_reviewed_tasks_and_blocks_jsonc(tmp_path, capsys):
+    repo = tmp_path / "demo"
+    (repo / ".git").mkdir(parents=True)
+    destination = repo / ".vscode" / "tasks.json"
+    argv = ["editor", "vscode", "--target", str(repo), "--json"]
+
+    code, out, err = _run(capsys, argv)
+    assert code == 0 and err == ""
+    payload = json.loads(out)
+    assert payload["mode"] == "dry-run" and payload["action"] == "create"
+    assert payload["allowed"] is True and not destination.exists()
+    assert all(task["command"] == "gccc" for task in payload["tasks"])
+
+    code, out, _err = _run(capsys, [*argv, "--apply"])
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["mode"] == "apply" and payload["ok"] is True and destination.exists()
+    assert json.loads(destination.read_text(encoding="utf-8"))["tasks"][0]["label"] == "GCC: Status"
+
+    code, out, _err = _run(capsys, ["editor", "cursor", "--target", str(repo)])
+    assert code == 0 and "cursor tasks" in out and "unchanged" in out
+
+    destination.write_text('{\n  // JSONC comments are refused\n  "tasks": [],\n}\n', encoding="utf-8")
+    before = destination.read_text(encoding="utf-8")
+    code, out, _err = _run(capsys, [*argv, "--apply"])
+    assert code == 1
+    assert json.loads(out)["action"] == "blocked"
+    assert destination.read_text(encoding="utf-8") == before
 
 
 def test_audit_reads_sanitized_local_log(tmp_path, capsys):

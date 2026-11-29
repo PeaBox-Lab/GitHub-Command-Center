@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Sequence
 
 from . import __version__
-from .cli import SYNC_OPERATIONS, build_report, report_namespace
+from .cli import EDITOR_ADAPTERS, SYNC_OPERATIONS, build_report, report_namespace
 from .core.error_boundary import HANDLED_EXCEPTIONS
 
 PANELS = (
@@ -31,6 +31,7 @@ PANELS = (
     "sync",
     "agents",
     "plugins",
+    "editor",
     "prompts",
     "audit",
     "help",
@@ -61,6 +62,7 @@ ALIASES = {
     "sync": "sync",
     "agents": "agents",
     "plugins": "plugins",
+    "editor": "editor",
     "prompts": "prompts",
     "audit": "audit",
     "task": "task",
@@ -76,11 +78,12 @@ HELP_LINES = (
     "  task NAME --root FOLDER                   Dry-run task worktrees",
     "  agents scan|attribute|sessions            Local agent reports",
     "  plugins [QUERY]                           Browse the offline plugin catalog",
+    "  editor vscode|cursor --target REPO        Plan local editor tasks",
     "  prompts [TASK]                            Render prompt previews only",
     "  audit                                     Review the local MCP tool log",
     "  apply                                     Run the reviewed plan after confirmation",
     "  refresh | quit                            Reload this panel / leave",
-    "Numbers 1-9 are shortcuts for most panels; plugins is typed by name. Applying a plan changes local state; sync apply may contact a remote.",
+    "Numbers 1-9 are shortcuts for most panels; plugins and editor are typed by name. Applying a plan changes local state; sync apply may contact a remote.",
 )
 
 
@@ -332,6 +335,31 @@ class Dashboard:
                 "plugins",
                 f"Plugin catalog: {query}" if query else "Plugin catalog",
                 self._args("plugins", plugin_command="list", plugin_query=query),
+            )
+            return True
+
+        if command == "editor":
+            adapter = parts[1].lower() if len(parts) > 1 else "vscode"
+            if adapter not in EDITOR_ADAPTERS:
+                self.state.status = f"Usage: editor {'|'.join(EDITOR_ADAPTERS)} --target REPO"
+                return True
+            target = ""
+            index = 2
+            while index < len(parts):
+                if parts[index] in {"--target", "-t"} and index + 1 < len(parts):
+                    target = parts[index + 1]
+                    index += 2
+                    continue
+                index += 1
+            if not target:
+                self.state.status = "Usage: editor vscode|cursor --target REPO"
+                return True
+            self._plan(
+                f"editor {adapter}",
+                "editor",
+                "editor",
+                editor_command=adapter,
+                editor_target=target,
             )
             return True
 

@@ -31,6 +31,25 @@ gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
 
 `install` is dry-run by default. With `--apply` it copies only the reviewed manifest JSON into the target repository's `.git/gccc-plugins` folder, where the existing Plugin Manager can enable or run it. Blocked manifests are refused even with `--apply`.
 
+## Editor task adapters
+
+`gccc editor vscode|cursor --target REPO` generates VS Code-compatible tasks in `<repo>/.vscode/tasks.json`. The task set is defined in `EditorAdapterService.GCC_TASKS` and maps one-to-one to shared CLI reports. Every task uses `type: "process"` with an argv list (`gccc`, subcommand, arguments); no shell string is evaluated and no `--apply` flag is generated. The only remote-shaped task is `sync fetch`, which stays a dry run.
+
+```bash
+gccc editor vscode --target C:/src/demo          # review the plan
+gccc editor vscode --target C:/src/demo --apply  # atomic, reviewed write
+```
+
+The merge rules are deliberately conservative:
+
+- the target must be an existing directory containing `.git`;
+- an existing `tasks.json` must parse as **strict JSON** into an object with an array `tasks` key; JSONC comments, trailing commas and unquoted keys are refused, never rewritten;
+- existing keys (including `inputs` and custom tasks) are preserved; only missing `GCC:` labels are added;
+- a `GCC:` label whose command differs from the canonical task is kept and reported as a warning, so user edits are never silently overwritten;
+- when every task is already present, the action is `unchanged` and `apply` does not touch the file.
+
+Cursor is a VS Code fork and reads the same `.vscode/tasks.json`, so the two adapter names share a format without inventing a second one. The service only reads and writes files: it has no subprocess, network, forge or agent-launch surface.
+
 ## Engineering rules
 1. Confirm destructive actions.
 2. Never display stored secrets.

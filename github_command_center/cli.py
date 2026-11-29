@@ -22,6 +22,11 @@ from .services.agent_attribution_service import AgentAttributionService
 from .services.agent_config_service import AgentConfigService
 from .services.agent_prompt_service import AgentPromptService
 from .services.agent_session_service import AgentSessionService
+from .services.editor_adapter_service import (
+    ADAPTERS as EDITOR_ADAPTERS,
+    EditorAdapterService,
+    render_plan_lines,
+)
 from .services.fleet_operations_service import FETCH, GREP, PULL, PUSH, FleetOperationsService
 from .services.mcp_audit_service import McpAuditService
 from .services.plugin_catalog import PluginCatalogService
@@ -30,7 +35,19 @@ from .services.task_workspace_service import TaskWorkspaceService
 from .services.workspace_discovery import RepositoryInfo, discover_repositories
 
 SYNC_OPERATIONS = (FETCH, PULL, PUSH)
-REPORT_COMMANDS = ("status", "where", "doctor", "grep", "sync", "task", "agents", "prompts", "plugins", "audit")
+REPORT_COMMANDS = (
+    "status",
+    "where",
+    "doctor",
+    "grep",
+    "sync",
+    "task",
+    "agents",
+    "prompts",
+    "plugins",
+    "editor",
+    "audit",
+)
 CLI_COMMANDS = REPORT_COMMANDS + ("tui",)
 
 
@@ -143,6 +160,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     plugin_install.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
 
+    editor = commands.add_parser("editor", help="Generate local editor tasks (dry-run by default).")
+    editor_commands = editor.add_subparsers(dest="editor_command", required=True)
+    for adapter in EDITOR_ADAPTERS:
+        editor_task = editor_commands.add_parser(
+            adapter,
+            parents=[_common_parser()],
+            help=f"Plan or write {adapter} tasks in a repository.",
+        )
+        editor_task.add_argument(
+            "--target",
+            dest="editor_target",
+            required=True,
+            metavar="REPO",
+            help="Repository receiving the reviewed tasks file.",
+        )
+        editor_task.add_argument(
+            "--apply",
+            action="store_true",
+            help="Write the reviewed tasks file. Without this flag nothing changes.",
+        )
+
     audit = commands.add_parser("audit", parents=[_common_parser()], help="Review the local MCP tool-call audit log.")
     audit.add_argument("--limit", type=int, default=200, help="Latest entries to show (1-1000).")
     audit.add_argument("--audit-log", metavar="FILE", help="Audit JSON Lines file.")
@@ -219,6 +257,8 @@ def report_namespace(command: str, **overrides: object) -> argparse.Namespace:
         "plugin_target": "",
         "plugin_catalog": None,
         "allowed_only": False,
+        "editor_command": "vscode",
+        "editor_target": "",
         "no_color": False,
     }
     values.update(overrides)
@@ -613,6 +653,35 @@ def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     return payload, lines, 0 if result.ok else 1
 
 
+def _editor_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
+    service = EditorAdapterService()
+    plan = service.plan(args.editor_command, args.editor_target)
+    if not args.apply:
+        payload = {"mode": "dry-run", **plan.to_dict()}
+        lines = render_plan_lines(plan)
+        if plan.allowed:
+            lines.append("Nothing was written. Rerun with --apply to save the reviewed tasks.")
+        return payload, lines, 0
+
+    if not plan.allowed:
+        payload = {"mode": "apply", **plan.to_dict()}
+        lines = [f"Blocked editor tasks: {plan.reason}"]
+        lines.extend(f"ERROR: {_clip(item, 160)}" for item in plan.errors)
+        return payload, lines, 1
+
+    result = service.apply(plan)
+    payload = {
+        "mode": "apply",
+        "editor": plan.editor,
+        "repository": plan.repository,
+        "destination": plan.destination,
+        **result.to_dict(),
+    }
+    lines = [f"{result.editor} tasks: {result.reason}"]
+    lines.extend(f"WARNING: {_clip(item, 160)}" for item in result.warnings)
+    return payload, lines, 0 if result.ok else 1
+
+
 def _audit_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _prompts, audit_path = _locations(args, prefs)
@@ -640,6 +709,7 @@ REPORT_BUILDERS: dict[str, Callable[[argparse.Namespace], tuple[dict, list[str],
     "agents": _agents_report,
     "prompts": _prompts_report,
     "plugins": _plugins_report,
+    "editor": _editor_report,
     "audit": _audit_report,
 }
 
@@ -692,6 +762,7 @@ if __name__ == "__main__":
 
 __all__ = [
     "CLI_COMMANDS",
+    "EDITOR_ADAPTERS",
     "REPORT_COMMANDS",
     "SYNC_OPERATIONS",
     "build_parser",
