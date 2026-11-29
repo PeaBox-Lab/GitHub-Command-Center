@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from xml.etree import ElementTree as ET
 
 import pytest
 
@@ -407,6 +408,29 @@ def test_editor_plans_then_applies_reviewed_tasks_and_blocks_jsonc(tmp_path, cap
     assert code == 1
     assert json.loads(out)["action"] == "blocked"
     assert destination.read_text(encoding="utf-8") == before
+
+
+def test_editor_jetbrains_plans_and_applies_reviewed_run_configurations(tmp_path, capsys):
+    repo = tmp_path / "jetbrains-demo"
+    (repo / ".git").mkdir(parents=True)
+    destination = repo / ".idea" / "runConfigurations"
+    argv = ["editor", "jetbrains", "--target", str(repo), "--json"]
+
+    code, out, err = _run(capsys, argv)
+    assert code == 0 and err == ""
+    payload = json.loads(out)
+    assert payload["mode"] == "dry-run" and payload["action"] == "create"
+    assert len(payload["files"]) == 7 and not destination.exists()
+
+    code, out, _err = _run(capsys, [*argv, "--apply"])
+    assert code == 0 and json.loads(out)["ok"] is True
+    status = destination / "GCC_Status.xml"
+    assert status.is_file()
+    configuration = ET.parse(status).getroot().find("configuration")
+    assert configuration is not None and configuration.get("name") == "GCC: Status"
+
+    code, out, _err = _run(capsys, ["editor", "jetbrains", "--target", str(repo)])
+    assert code == 0 and "jetbrains tasks" in out and "unchanged" in out
 
 
 def test_audit_reads_sanitized_local_log(tmp_path, capsys):

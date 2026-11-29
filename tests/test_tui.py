@@ -79,6 +79,7 @@ def test_panels_reuse_cli_reports_without_new_logic(monkeypatch):
         "agents sessions": "agents",
         "plugins forge": "plugins",
         "editor vscode --target C:/src/demo": "editor",
+        "editor jetbrains --target C:/src/demo": "editor",
         "prompts ship": "prompts",
         "audit": "audit",
     }
@@ -156,7 +157,7 @@ def test_editor_panel_plans_then_applies_only_after_confirmation(monkeypatch):
 
     assert dashboard.handle("editor vscode") is True
     assert calls == []
-    assert "Usage: editor vscode|cursor --target REPO" in dashboard.state.status
+    assert "Usage: editor vscode|cursor|jetbrains --target REPO" in dashboard.state.status
 
     assert dashboard.handle("editor vscode --target C:/src/demo") is True
     assert calls[-1].command == "editor"

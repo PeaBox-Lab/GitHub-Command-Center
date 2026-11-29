@@ -65,6 +65,19 @@ The merge rules are deliberately conservative:
 
 Cursor is a VS Code fork and reads the same `.vscode/tasks.json`, so the two adapter names share a format without inventing a second one. The service only reads and writes files: it has no subprocess, network, forge or agent-launch surface.
 
+## JetBrains run configurations
+
+`gccc editor jetbrains --target REPO` generates one XML Shell Script run configuration per shared GCC task under `<repo>/.idea/runConfigurations/`.
+
+```bash
+gccc editor jetbrains --target C:/src/demo          # review the plan
+gccc editor jetbrains --target C:/src/demo --apply  # atomic, reviewed write
+```
+
+Each file uses `type="ShConfigurationType"` with `EXECUTE_SCRIPT_FILE=false`, `SCRIPT_TEXT` set to the fixed `gccc` command, and `SCRIPT_WORKING_DIRECTORY` set to `$PROJECT_DIR$`. There are no before-launch steps and nothing runs automatically. JetBrains stores a command string rather than an argv array, so `jetbrains_script()` validates every token against a simple safe-token pattern and refuses spaces, quotes, `$()`, backticks, semicolons and other shell metacharacters. No user-supplied path is embedded in the command.
+
+Merge behavior is intentionally conservative: an existing file whose configuration name, type and `SCRIPT_TEXT` match exactly is left untouched; any other existing file — including malformed XML — is preserved and reported as a warning. Only missing files are added, and each write is atomic. The adapter has no subprocess, network, forge or agent-launch surface.
+
 ## Engineering rules
 1. Confirm destructive actions.
 2. Never display stored secrets.

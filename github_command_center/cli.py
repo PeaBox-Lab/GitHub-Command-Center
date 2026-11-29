@@ -185,13 +185,16 @@ def build_parser() -> argparse.ArgumentParser:
     plugin_trust.add_argument("--keys-file", dest="plugin_keys_file", metavar="FILE", help="Publisher fingerprint file.")
     plugin_trust.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
 
-    editor = commands.add_parser("editor", help="Generate local editor tasks (dry-run by default).")
+    editor = commands.add_parser(
+        "editor",
+        help="Generate local editor tasks or run configurations (dry-run by default).",
+    )
     editor_commands = editor.add_subparsers(dest="editor_command", required=True)
     for adapter in EDITOR_ADAPTERS:
         editor_task = editor_commands.add_parser(
             adapter,
             parents=[_common_parser()],
-            help=f"Plan or write {adapter} tasks in a repository.",
+            help=f"Plan or write {adapter} tasks/run configurations in a repository.",
         )
         editor_task.add_argument(
             "--target",

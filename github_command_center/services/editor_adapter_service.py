@@ -1,30 +1,42 @@
-"""Local-first editor task adapters for VS Code and Cursor.
+"""Local-first editor task adapters for VS Code, Cursor and JetBrains.
 
-Generate VS Code-compatible ``tasks.json`` entries that call the headless GCC
-CLI for read-only or dry-run reports. Existing configuration is preserved by
-strict-JSON safe merge; JSONC/commented files are refused instead of being
-rewritten. Nothing is launched, no forge is contacted and no credential is
-read. Applying an adapter is a local file operation behind a reviewed plan.
+Generate VS Code-compatible ``tasks.json`` entries or JetBrains Shell Script
+run configurations that call the headless GCC CLI for read-only or dry-run
+reports. Existing configuration is preserved by strict-JSON safe merge for VS
+Code/Cursor and by never-overwrite merge for JetBrains XML. Nothing is
+launched, no forge is contacted and no credential is read. Applying an adapter
+is a local file operation behind a reviewed plan.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 
 VSCODE = "vscode"
 CURSOR = "cursor"
+JETBRAINS = "jetbrains"
 
 # Cursor is a VS Code fork and reads the same workspace tasks file. Keeping a
 # separate adapter name makes the surface discoverable without inventing a
-# second, non-existent tasks format.
+# second, non-existent tasks format. JetBrains uses one XML file per run
+# configuration under .idea/runConfigurations.
 ADAPTERS: dict[str, Path] = {
     VSCODE: Path(".vscode") / "tasks.json",
     CURSOR: Path(".vscode") / "tasks.json",
+    JETBRAINS: Path(".idea") / "runConfigurations",
 }
+
+# JetBrains Shell Script configurations hold a command string. Only fixed,
+# simple tokens from GCC_TASKS are emitted; no user path or shell metacharacter
+# is interpolated. This keeps the generated command equivalent to an argv list.
+SAFE_ARGUMENT = re.compile(r"^[A-Za-z0-9._:/=+-]+$")
+XML_ERRORS = HANDLED_EXCEPTIONS + (ET.ParseError,)
 
 TASK_VERSION = "2.0.0"
 LABEL_PREFIX = "GCC: "
@@ -68,6 +80,67 @@ GCC_TASKS: tuple[EditorTask, ...] = (
 )
 
 
+def jetbrains_file_name(task: EditorTask) -> str:
+    """Return a stable, portable run-configuration file name for one task."""
+    stem = re.sub(r"[^A-Za-z0-9]+", "_", task.label).strip("_")
+    return f"{stem}.xml"
+
+
+def jetbrains_script(task: EditorTask) -> str:
+    """Render an argv-only command string, refusing shell-shaped tokens."""
+    for part in task.command:
+        if not SAFE_ARGUMENT.fullmatch(part):
+            raise ValueError(f"Unsafe JetBrains command token: {part!r}")
+    return " ".join(task.command)
+
+
+def jetbrains_xml(task: EditorTask) -> str:
+    """Render one shared Shell Script run configuration (no auto-run hooks)."""
+    root = ET.Element("component", {"name": "ProjectRunConfigurationManager"})
+    configuration = ET.SubElement(
+        root,
+        "configuration",
+        {"default": "false", "name": task.label, "type": "ShConfigurationType"},
+    )
+    options = (
+        ("SCRIPT_TEXT", jetbrains_script(task)),
+        ("INDEPENDENT_SCRIPT_PATH", "true"),
+        ("INDEPENDENT_SCRIPT_WORKING_DIRECTORY", "true"),
+        ("SCRIPT_WORKING_DIRECTORY", "$PROJECT_DIR$"),
+        ("INDEPENDENT_INTERPRETER_PATH", "false"),
+        ("EXECUTE_IN_TERMINAL", "true"),
+        ("EXECUTE_SCRIPT_FILE", "false"),
+    )
+    for name, value in options:
+        ET.SubElement(configuration, "option", {"name": name, "value": value})
+    ET.SubElement(configuration, "envs")
+    ET.SubElement(configuration, "method", {"v": "2"})
+    ET.indent(root, space="  ")
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode") + "\n"
+
+
+def jetbrains_matches(path: Path, task: EditorTask) -> bool:
+    """Return True only for an existing, semantically identical GCC config."""
+    try:
+        root = ET.parse(path).getroot()
+    except XML_ERRORS:
+        return False
+    if root.tag != "component" or root.get("name") != "ProjectRunConfigurationManager":
+        return False
+    configurations = [child for child in root if child.tag == "configuration"]
+    if len(configurations) != 1:
+        return False
+    configuration = configurations[0]
+    if configuration.get("name") != task.label or configuration.get("type") != "ShConfigurationType":
+        return False
+    values = {
+        option.get("name", ""): option.get("value", "")
+        for option in configuration
+        if option.tag == "option"
+    }
+    return values.get("SCRIPT_TEXT", "") == jetbrains_script(task)
+
+
 @dataclass(frozen=True, slots=True)
 class EditorAdapterPlan:
     editor: str
@@ -79,12 +152,14 @@ class EditorAdapterPlan:
     tasks: tuple[EditorTask, ...]
     errors: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    files: tuple[tuple[str, str], ...] = ()
     payload: str = ""
     existing: bool = False
 
     def to_dict(self) -> dict:
         value = asdict(self)
         value["tasks"] = [task.to_dict() for task in self.tasks]
+        value["files"] = [{"path": path, "content": content} for path, content in self.files]
         return value
 
 
@@ -140,6 +215,9 @@ class EditorAdapterService:
                 tasks=tuple(tasks),
                 errors=tuple(errors),
             )
+
+        if name == JETBRAINS:
+            return self._plan_jetbrains(name, repo, destination, tasks)
 
         existing_doc: dict = {}
         warnings: list[str] = []
@@ -234,6 +312,52 @@ class EditorAdapterService:
             existing=bool(existing_doc),
         )
 
+    def _plan_jetbrains(
+        self,
+        name: str,
+        repo: Path,
+        destination: Path,
+        tasks: list[EditorTask],
+    ) -> EditorAdapterPlan:
+        """Plan one XML run configuration per task, never overwriting user XML."""
+        additions: list[EditorTask] = []
+        files: list[tuple[str, str]] = []
+        warnings: list[str] = []
+        existing_files = sorted(path.name for path in destination.glob("*.xml")) if destination.is_dir() else []
+
+        for task in tasks:
+            file_name = jetbrains_file_name(task)
+            path = destination / file_name
+            if path.exists() and jetbrains_matches(path, task):
+                continue
+            if path.exists():
+                warnings.append(
+                    f"Kept existing JetBrains configuration '{file_name}'; it differs from the reviewed GCC task."
+                )
+                continue
+            additions.append(task)
+            files.append((file_name, jetbrains_xml(task)))
+
+        if additions:
+            action = "merge" if existing_files else "create"
+            reason = f"Add {len(additions)} reviewed GCC run configuration(s); existing IDE settings are preserved."
+        else:
+            action = "unchanged"
+            reason = "All reviewed GCC run configurations are already present; nothing will be written."
+
+        return EditorAdapterPlan(
+            editor=name,
+            repository=str(repo),
+            destination=str(destination),
+            action=action,
+            reason=reason,
+            allowed=True,
+            tasks=tuple(additions),
+            warnings=tuple(warnings),
+            files=tuple(files),
+            existing=bool(existing_files),
+        )
+
     def apply(self, plan: EditorAdapterPlan) -> EditorAdapterResult:
         if not plan.allowed:
             return EditorAdapterResult(
@@ -255,6 +379,23 @@ class EditorAdapterService:
                 warnings=plan.warnings,
             )
         destination = Path(plan.destination)
+        if plan.editor == JETBRAINS:
+            destination.mkdir(parents=True, exist_ok=True)
+            for relative, content in plan.files:
+                target = destination / relative
+                temporary = target.with_suffix(target.suffix + ".tmp")
+                temporary.write_text(content, encoding="utf-8")
+                temporary.replace(target)
+            return EditorAdapterResult(
+                editor=plan.editor,
+                destination=str(destination),
+                action=plan.action,
+                reason=f"Wrote {len(plan.files)} reviewed GCC run configuration(s) to {destination}",
+                ok=True,
+                tasks_added=len(plan.tasks),
+                warnings=plan.warnings,
+            )
+
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = destination.with_suffix(destination.suffix + ".tmp")
         temporary.write_text(plan.payload, encoding="utf-8")
@@ -276,6 +417,9 @@ def render_plan_lines(plan: EditorAdapterPlan) -> list[str]:
     if plan.tasks:
         lines.append("Tasks to add:")
         lines.extend(f"  {task.label}: {' '.join(task.command)}" for task in plan.tasks)
+    if plan.files:
+        lines.append("Files to add:")
+        lines.extend(f"  {path}" for path, _content in plan.files)
     lines.extend(f"WARNING: {item}" for item in plan.warnings)
     lines.extend(f"ERROR: {item}" for item in plan.errors)
     return lines
@@ -286,6 +430,7 @@ __all__ = [
     "CLI",
     "CURSOR",
     "GCC_TASKS",
+    "JETBRAINS",
     "LABEL_PREFIX",
     "TASK_VERSION",
     "VSCODE",
@@ -293,5 +438,9 @@ __all__ = [
     "EditorAdapterResult",
     "EditorAdapterService",
     "EditorTask",
+    "jetbrains_file_name",
+    "jetbrains_matches",
+    "jetbrains_script",
+    "jetbrains_xml",
     "render_plan_lines",
 ]

@@ -78,7 +78,7 @@ HELP_LINES = (
     "  task NAME --root FOLDER                   Dry-run task worktrees",
     "  agents scan|attribute|sessions            Local agent reports",
     "  plugins [QUERY]                           Browse the offline plugin catalog",
-    "  editor vscode|cursor --target REPO        Plan local editor tasks",
+    "  editor vscode|cursor|jetbrains --target REPO  Plan local editor tasks",
     "  prompts [TASK]                            Render prompt previews only",
     "  audit                                     Review the local MCP tool log",
     "  apply                                     Run the reviewed plan after confirmation",
@@ -352,7 +352,7 @@ class Dashboard:
                     continue
                 index += 1
             if not target:
-                self.state.status = "Usage: editor vscode|cursor --target REPO"
+                self.state.status = f"Usage: editor {'|'.join(EDITOR_ADAPTERS)} --target REPO"
                 return True
             self._plan(
                 f"editor {adapter}",

@@ -227,6 +227,8 @@ gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
 gccc editor vscode --target C:/src/demo         # plan local editor tasks
 gccc editor vscode --target C:/src/demo --apply # write the reviewed tasks file
 gccc editor cursor --target C:/src/demo         # Cursor reads the same tasks file
+gccc editor jetbrains --target C:/src/demo      # plan JetBrains run configurations
+gccc editor jetbrains --target C:/src/demo --apply
 gccc audit                          # review the local MCP tool-call log
 ```
 
@@ -243,7 +245,7 @@ sync fetch|pull|push                Dry-run a safe fleet plan
 task NAME --root FOLDER             Dry-run task worktrees
 agents scan|attribute|sessions      Local agent reports
 plugins [QUERY]                     Browse the offline plugin catalog
-editor vscode|cursor --target REPO  Plan local editor tasks
+editor vscode|cursor|jetbrains --target REPO  Plan local editor tasks
 prompts [TASK]                      Render prompt previews only
 audit                               Review the local MCP tool log
 apply                               Run the reviewed plan after confirmation
@@ -273,6 +275,8 @@ Every entry is assessed with the same allowlist, permission and trust rules as t
 `gccc editor vscode --target REPO` (or `gccc editor cursor --target REPO`) plans a set of VS Code-compatible tasks in `<repo>/.vscode/tasks.json`. Each task uses the `process` type with an argv-only `gccc` command for a read-only or dry-run report: status, where, doctor, agent scan, plugin list, audit and a **dry-run** fetch plan. No task applies a plan, contacts a remote, opens a forge or launches an agent.
 
 Existing configuration is preserved: the plan merges the GCC tasks into the current JSON object, keeps your `inputs`, settings and custom tasks, and refuses to replace a `GCC:` label whose command differs. If `tasks.json` contains JSONC comments, trailing commas or unquoted keys, the adapter blocks the write instead of corrupting the file — move it aside, convert it to strict JSON and retry. Nothing changes until you review the dry run and rerun with `--apply`; the write is atomic. Cursor is a VS Code fork and reads the same tasks file, so both adapter names are discoverable without a second format.
+
+`gccc editor jetbrains --target REPO` writes one Shell Script run configuration per task under `<repo>/.idea/runConfigurations/`. Each configuration runs `gccc` with the same fixed, simple argument tokens from the shared task set, uses `$PROJECT_DIR$` as the working directory, and has no before-launch hook or automatic execution. JetBrains uses a command string rather than an argv array, so the adapter refuses any token that is not a simple safe token; no path, shell metacharacter or user text is interpolated. Existing XML files are never overwritten: identical GCC configurations are left alone, and differing or malformed files are reported as warnings and preserved. Only missing files are written after review and `--apply`.
 
 ## Workspace Profiles help
 
