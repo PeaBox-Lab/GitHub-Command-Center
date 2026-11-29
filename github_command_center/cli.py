@@ -30,6 +30,7 @@ from .services.editor_adapter_service import (
 from .services.fleet_operations_service import FETCH, GREP, PULL, PUSH, FleetOperationsService
 from .services.mcp_audit_service import McpAuditService
 from .services.plugin_catalog import PluginCatalogService
+from .services.plugin_verification import PluginKeyRing
 from .services.preferences_service import PreferencesService
 from .services.task_workspace_service import TaskWorkspaceService
 from .services.workspace_discovery import RepositoryInfo, discover_repositories
@@ -141,9 +142,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     plugin_list.add_argument("--allowed-only", action="store_true", help="Hide manifests blocked by the trust policy.")
     plugin_list.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_list.add_argument("--keys-file", dest="plugin_keys_file", metavar="FILE", help="Publisher fingerprint file.")
     plugin_verify = plugin_commands.add_parser("verify", parents=[_common_parser()], help="Assess one catalog entry.")
     plugin_verify.add_argument("plugin_id", help="Catalog plugin id.")
     plugin_verify.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_verify.add_argument(
+        "--key", dest="plugin_key", metavar="FILE", help="Publisher verification key file; never stored by GCC."
+    )
+    plugin_verify.add_argument(
+        "--package", dest="plugin_package", metavar="FILE", help="Local package file checked against the declared SHA-256."
+    )
+    plugin_verify.add_argument("--keys-file", dest="plugin_keys_file", metavar="FILE", help="Publisher fingerprint file.")
     plugin_install = plugin_commands.add_parser(
         "install",
         parents=[_common_parser()],
@@ -159,6 +168,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Write the reviewed manifest. Without this flag nothing changes.",
     )
     plugin_install.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_trust = plugin_commands.add_parser(
+        "trust",
+        parents=[_common_parser()],
+        help="Manage non-secret publisher key fingerprints (dry-run by default).",
+    )
+    plugin_trust.add_argument("--list", action="store_true", dest="plugin_trust_list", help="List pinned publisher fingerprints.")
+    plugin_trust.add_argument("--publisher", dest="plugin_trust_publisher", default="", metavar="NAME", help="Publisher to pin or unpin.")
+    plugin_trust.add_argument(
+        "--key", dest="plugin_trust_key", metavar="FILE", help="Verification key file; only its SHA-256 fingerprint is stored."
+    )
+    plugin_trust.add_argument("--remove", action="store_true", dest="plugin_trust_remove", help="Unpin the named publisher.")
+    plugin_trust.add_argument(
+        "--apply", action="store_true", help="Write the reviewed fingerprint change. Without this flag nothing changes."
+    )
+    plugin_trust.add_argument("--keys-file", dest="plugin_keys_file", metavar="FILE", help="Publisher fingerprint file.")
+    plugin_trust.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
 
     editor = commands.add_parser("editor", help="Generate local editor tasks (dry-run by default).")
     editor_commands = editor.add_subparsers(dest="editor_command", required=True)
@@ -256,6 +281,13 @@ def report_namespace(command: str, **overrides: object) -> argparse.Namespace:
         "plugin_id": "",
         "plugin_target": "",
         "plugin_catalog": None,
+        "plugin_key": None,
+        "plugin_package": None,
+        "plugin_keys_file": None,
+        "plugin_trust_list": False,
+        "plugin_trust_publisher": "",
+        "plugin_trust_key": None,
+        "plugin_trust_remove": False,
         "allowed_only": False,
         "editor_command": "vscode",
         "editor_target": "",
@@ -587,18 +619,92 @@ def _prompts_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     return payload, lines, 0
 
 
-def _plugin_catalog(args: argparse.Namespace, prefs: dict) -> tuple[PluginCatalogService, str]:
+def _keys_path(args: argparse.Namespace) -> str:
+    default = Path(args.preferences or Path.home() / ".gccc-preferences.json").expanduser().parent / ".gccc-plugin-keys.json"
+    return str(Path(getattr(args, "plugin_keys_file", None) or default).expanduser())
+
+
+def _plugin_catalog(args: argparse.Namespace, prefs: dict) -> tuple[PluginCatalogService, str, str]:
     default = Path(args.preferences or Path.home() / ".gccc-preferences.json").expanduser().parent / ".gccc-plugin-catalog.json"
     catalog = args.plugin_catalog or str(default)
-    return PluginCatalogService(catalog_path=catalog, roots=_roots(args, prefs)), catalog
+    keys = _keys_path(args)
+    service = PluginCatalogService(
+        catalog_path=catalog,
+        roots=_roots(args, prefs),
+        keyring_path=keys,
+        verification_key=getattr(args, "plugin_key", None),
+        package=getattr(args, "plugin_package", None),
+    )
+    return service, catalog, keys
 
 
 def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
-    service, catalog = _plugin_catalog(args, prefs)
+    service, catalog, keys = _plugin_catalog(args, prefs)
+
+    if args.plugin_command == "trust":
+        keyring = PluginKeyRing(keys)
+        pinned = keyring.load()
+        publisher = args.plugin_trust_publisher.strip()
+        if args.plugin_trust_list:
+            rows = [{"publisher": name, "fingerprint": digest} for name, digest in pinned.items()]
+            payload = {"mode": "list", "keys_file": keys, "publishers": rows}
+            lines = [f"{len(rows)} publisher fingerprint(s) pinned at {keys}"]
+            lines.extend(f"  {row['publisher']}: {row['fingerprint']}" for row in rows)
+            if not rows:
+                lines.append("  No publisher keys are pinned. Signatures are not trusted by default.")
+            return payload, lines, 0
+        if not publisher:
+            raise ValueError("Use --list or provide --publisher NAME")
+
+        if args.plugin_trust_remove:
+            updated = dict(pinned)
+            existed = publisher in updated
+            updated.pop(publisher, None)
+            fingerprint = ""
+            action = "remove" if existed else "unchanged"
+            reason = f"Unpin '{publisher}'" if existed else f"'{publisher}' is not pinned"
+        else:
+            if not args.plugin_trust_key:
+                raise ValueError("--key FILE is required unless --remove is used")
+            try:
+                key = Path(args.plugin_trust_key).expanduser().read_bytes()
+            except HANDLED_EXCEPTIONS as exc:
+                raise ValueError(f"Could not read verification key: {exc}") from exc
+            fingerprint = PluginKeyRing.fingerprint(key)
+            updated = dict(pinned)
+            updated[publisher] = fingerprint
+            action = "replace" if publisher in pinned else "pin"
+            reason = f"Pin '{publisher}' by SHA-256 fingerprint; key material is never stored"
+
+        if not args.apply:
+            payload = {
+                "mode": "dry-run",
+                "action": action,
+                "publisher": publisher,
+                "fingerprint": fingerprint,
+                "keys_file": keys,
+            }
+            lines = [f"{action} {publisher} -> {keys}", reason]
+            lines.append("Nothing was changed. Rerun with --apply to save the reviewed fingerprint.")
+            return payload, lines, 0
+
+        saved = keyring.save(updated)
+        payload = {
+            "mode": "apply",
+            "action": action,
+            "publisher": publisher,
+            "fingerprint": fingerprint,
+            "keys_file": keys,
+            "publishers": sorted(saved),
+        }
+        lines = [f"{action} {publisher}: saved fingerprint to {keys}", reason]
+        return payload, lines, 0
+
     if args.plugin_command == "list":
+        pinned = PluginKeyRing(keys).load()
         report = service.list_entries(query=args.plugin_query, allowed_only=args.allowed_only)
-        payload = {"catalog": catalog, **json.loads(report.to_json())}
+        payload = {"catalog": catalog, "publisher_keys": sorted(pinned), **json.loads(report.to_json())}
         lines = [report.summary, f"Catalog file: {catalog}"]
         lines.append(f"{'ID':<30} {'NAME':<24} {'STATE':<9} SOURCE")
         for entry in report.entries:
@@ -608,6 +714,7 @@ def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
             )
         if not report.entries:
             lines.append("  No plugin manifests matched this search.")
+        lines.append(f"Publisher fingerprints pinned: {len(pinned)} (key material is never stored)")
         return payload, lines, 0
 
     entry = service.get(args.plugin_id)
@@ -627,9 +734,13 @@ def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
         ]
         lines.extend(f"ERROR: {_clip(item, 160)}" for item in entry.errors)
         lines.extend(f"WARNING: {_clip(item, 160)}" for item in entry.warnings)
+        verification = entry.verification
+        if verification is not None:
+            lines.insert(1, f"Verification: {verification.state} - {verification.summary}")
         if not entry.errors and not entry.warnings:
             lines.append("No assessment issues found.")
-        return payload, lines, 0
+        code = 0 if entry.allowed and (verification is None or verification.state != "invalid") else 1
+        return payload, lines, code
 
     plan = service.install_plan(entry, args.plugin_target)
     if not args.apply:

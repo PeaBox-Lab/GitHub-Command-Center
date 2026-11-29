@@ -31,6 +31,21 @@ gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
 
 `install` is dry-run by default. With `--apply` it copies only the reviewed manifest JSON into the target repository's `.git/gccc-plugins` folder, where the existing Plugin Manager can enable or run it. Blocked manifests are refused even with `--apply`.
 
+## Offline publisher verification
+
+`PluginVerificationService` extends assessment with optional local cryptographic checks. There is no remote marketplace client: the user supplies the key and package file paths, and GCC reads them only for that verification call.
+
+```bash
+gccc plugins trust --publisher "Example Labs" --key C:/keys/publisher.key --keys-file C:/gccc/keys.json
+gccc plugins trust --publisher "Example Labs" --key C:/keys/publisher.key --keys-file C:/gccc/keys.json --apply
+gccc plugins verify com.example.signed --key C:/keys/publisher.key --package C:/packages/plugin.zip --json
+gccc plugins trust --list --keys-file C:/gccc/keys.json
+```
+
+`PluginKeyRing` stores only `{"keys": {"publisher": "<64-hex SHA-256 fingerprint>"}}`. Key bytes never touch disk under GCC control. The fingerprint is compared with `hmac.compare_digest` before `PluginSecurityService.verify_hmac` checks the manifest signature over its canonical JSON payload. A local `--package FILE` is checked with `PluginSecurityService.verify_file` against the manifest's declared `sha256`. Results are `verified`, `unverified` or `invalid`; `invalid` results are added to the entry's errors so installation is blocked regardless of `--apply`. If the trust store sets `require_signature`, any entry that does not verify in the same invocation is blocked.
+
+This is deliberately symmetric-key verification with a non-secret fingerprint identifier, because GCC remains stdlib-only. Publishers should treat the supplied key as a signing secret and rotate it explicitly by pinning a new fingerprint. Nothing is downloaded, executed, signed or implicitly trusted.
+
 ## Editor task adapters
 
 `gccc editor vscode|cursor --target REPO` generates VS Code-compatible tasks in `<repo>/.vscode/tasks.json`. The task set is defined in `EditorAdapterService.GCC_TASKS` and maps one-to-one to shared CLI reports. Every task uses `type: "process"` with an argv list (`gccc`, subcommand, arguments); no shell string is evaluated and no `--apply` flag is generated. The only remote-shaped task is `sync fetch`, which stays a dry run.

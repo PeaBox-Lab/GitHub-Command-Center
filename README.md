@@ -219,6 +219,9 @@ gccc agents sessions                # recent local agent session files
 gccc prompts list --task "ship CLI" # render prompts and argv previews only
 gccc plugins list                   # browse the offline plugin catalog
 gccc plugins verify com.githubcc.git-status
+gccc plugins trust --publisher "Example Labs" --key C:/keys/publisher.key  # dry run
+gccc plugins trust --publisher "Example Labs" --key C:/keys/publisher.key --apply
+gccc plugins verify com.githubcc.git-status --key C:/keys/publisher.key --package C:/packages/plugin.zip
 gccc plugins install com.githubcc.git-status --target C:/src/demo
 gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
 gccc editor vscode --target C:/src/demo         # plan local editor tasks
@@ -227,7 +230,7 @@ gccc editor cursor --target C:/src/demo         # Cursor reads the same tasks fi
 gccc audit                          # review the local MCP tool-call log
 ```
 
-Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task`, `plugins install` and `editor` are dry-run until `--apply`. No CLI command launches an agent, opens a forge or sends telemetry.
+Add `--json` to any command for machine-readable output, and repeat `--root FOLDER` to override the roots stored in preferences. All commands work without an account or forge CLI. `sync --apply` is the only path that can contact a Git remote; it still skips dirty, divergent and unavailable worktrees. `task`, `plugins install`, `editor` and `plugins trust` are dry-run until `--apply`. No CLI command launches an agent, opens a forge, downloads a plugin or sends telemetry.
 
 ### Terminal dashboard
 
@@ -258,6 +261,12 @@ Numbers `1`-`9` are shortcuts for most panels; `plugins` and `editor` are typed 
 - project manifests already stored under `<repo>/.git/gccc-plugins/*.json` in configured workspace roots.
 
 Every entry is assessed with the same allowlist, permission and trust rules as the desktop Plugin Manager. Trusted publishers and signature policy come only from `~/.gccc-plugin-trust.json`; nothing is trusted automatically. `plugins list --query TEXT`, `--allowed-only`, `plugins verify ID` and `plugins install ID --target REPO` are read-only or dry-run by default. `plugins install ... --apply` copies the reviewed JSON into the target repository's `.git/gccc-plugins` folder; it never executes the plugin command.
+
+#### Offline publisher verification
+
+`gccc plugins trust --publisher NAME --key FILE` pins a publisher by the **SHA-256 fingerprint** of a verification key you already own. GCC writes only that fingerprint to `~/.gccc-plugin-keys.json` (or `--keys-file FILE`); the key bytes are read for the single operation and never stored. `plugins trust --list`, `--publisher NAME --remove` and `--apply` follow the same dry-run-then-confirm rule as other mutations.
+
+`gccc plugins verify ID --key FILE [--package FILE]` checks the manifest's HMAC signature against the pinned publisher fingerprint and, when supplied, checks a local package file against the manifest's declared SHA-256. Results are `verified`, `unverified` or `invalid`; an `invalid` verification blocks installation even if `--apply` is used. No key, package or catalog is downloaded from anywhere. When the trust policy requires signatures, an entry is blocked unless it verifies successfully in the same local invocation.
 
 ### Editor task adapters
 

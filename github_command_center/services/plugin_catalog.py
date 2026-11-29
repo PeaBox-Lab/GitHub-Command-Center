@@ -16,6 +16,7 @@ from typing import Iterable, Iterator, Sequence
 from ..core.error_boundary import HANDLED_EXCEPTIONS
 from .plugin_security import PluginManifest, PluginSecurityService
 from .plugin_trust import PluginTrustStore
+from .plugin_verification import PluginKeyRing, PluginVerification, PluginVerificationService
 
 BUNDLED_PLUGINS: tuple[dict, ...] = (
     {
@@ -68,6 +69,7 @@ class CatalogEntry:
     trusted: bool = False
     sha256: str = ""
     signature: str = ""
+    verification: PluginVerification | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -127,11 +129,23 @@ class PluginCatalogService:
         trust_path: str | Path | None = None,
         roots: Sequence[str | Path] = (),
         security: PluginSecurityService | None = None,
+        keyring_path: str | Path | None = None,
+        verification_key: str | Path | None = None,
+        package: str | Path | None = None,
     ) -> None:
         self.catalog_path = Path(catalog_path or Path.home() / ".gccc-plugin-catalog.json").expanduser()
         self.trust = PluginTrustStore(trust_path)
         self.roots = [Path(root).expanduser() for root in roots]
         self.security = security or PluginSecurityService()
+        self.verification = PluginVerificationService(PluginKeyRing(keyring_path))
+        self.verification_requested = bool(verification_key or package)
+        self.verification_key = b""
+        if verification_key:
+            try:
+                self.verification_key = Path(verification_key).expanduser().read_bytes()
+            except HANDLED_EXCEPTIONS as exc:
+                raise ValueError(f"Could not read verification key: {exc}") from exc
+        self.package = Path(package).expanduser() if package else None
 
     @staticmethod
     def _values(raw: object) -> tuple[dict, list[str]]:
@@ -184,6 +198,7 @@ class PluginCatalogService:
     ) -> CatalogEntry:
         values, value_errors = self._values(raw)
         errors = [*value_errors, *extra_errors]
+        warnings: list[str] = []
         try:
             manifest = PluginManifest.from_dict(values)
         except HANDLED_EXCEPTIONS as exc:
@@ -198,6 +213,19 @@ class PluginCatalogService:
             trusted_publishers=policy.get("publishers", ()),
             require_signature=bool(policy.get("require_signature", False)),
         )
+        verification = None
+        if self.verification_requested:
+            verification = self.verification.verify(
+                manifest,
+                key=self.verification_key or None,
+                package=self.package,
+            )
+            errors.extend(verification.errors)
+            warnings.extend(verification.warnings)
+        if policy.get("require_signature") and (verification is None or verification.state != "verified"):
+            errors.append(
+                "Signature verification is required by policy; pin the publisher key and verify with --key."
+            )
         trusted = bool(manifest.publisher and manifest.publisher in set(policy.get("publishers", ())))
         return CatalogEntry(
             plugin_id=manifest.plugin_id,
@@ -211,10 +239,11 @@ class PluginCatalogService:
             path=path,
             allowed=assessment.allowed and not errors,
             errors=tuple([*assessment.errors, *errors]),
-            warnings=tuple(assessment.warnings),
+            warnings=tuple([*assessment.warnings, *warnings]),
             trusted=trusted,
             sha256=manifest.sha256,
             signature=manifest.signature,
+            verification=verification,
         )
 
     def list_entries(self, *, query: str = "", permission: str = "", allowed_only: bool = False) -> CatalogReport:
