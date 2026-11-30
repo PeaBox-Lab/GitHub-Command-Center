@@ -41,7 +41,12 @@ from ..services.provider_connections_service import ProviderConnectionsService
 from ..services.task_workspace_service import TaskWorkspaceService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
 from ..services.workspace_health_service import WorkspaceHealthService
-from ..services.workspace_profile_service import WorkspaceProfile, WorkspaceProfileService
+from ..services.workspace_profile_service import (
+    WorkspaceProfile,
+    WorkspaceProfileService,
+    normalize_repository_path,
+    resolved_repository_path,
+)
 from ..providers import ProviderRegistry
 from . import command_registry as registry
 from .command_palette import CommandPalette
@@ -88,7 +93,7 @@ class CommandCenterApp(tk.Tk):
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
         )
-        self.profiles = WorkspaceProfileService()
+        self.profiles = WorkspaceProfileService(self._preferences.path.parent)
         self.profile_health = WorkspaceHealthService()
         self.providers = ProviderRegistry(lambda args: self.external(*args))
         self.connections = ProviderConnectionsService(
@@ -349,11 +354,16 @@ class CommandCenterApp(tk.Tk):
     # ------------------------------------------------------------- profiles
     def _render_profile_menu(self) -> None:
         """Rebuild the quick workspace menu from the local profile file."""
+        try:
+            if not self.winfo_exists() or not self._profile_menu.winfo_exists():
+                return
+        except tk.TclError:
+            return
         profiles = list(self.profiles.load())
         menu = self._profile_menu
         menu.delete(0, "end")
         menu.add_command(label="Save current workspace…", command=self.save_current_profile)
-        menu.add_command(label="Manage workspaces…", command=lambda: self.launch("workspaces"))
+        menu.add_command(label="Manage workspaces…", command=self.open_profile_manager)
         if profiles:
             menu.add_separator()
             for profile in profiles:
@@ -370,8 +380,32 @@ class CommandCenterApp(tk.Tk):
     def _profile_for_current_repo(self) -> WorkspaceProfile | None:
         if not self.repo:
             return None
-        current = str(Path(self.repo))
-        return next((item for item in self.profiles.load() if str(Path(item.repository)) == current), None)
+        current = normalize_repository_path(self.repo)
+        return next(
+            (
+                item
+                for item in self.profiles.load()
+                if normalize_repository_path(item.repository) == current
+            ),
+            None,
+        )
+
+    def open_profile_manager(self):
+        """Open the manager and refresh the quick menu when it closes."""
+        window = self.launch("workspaces")
+        if window is None:
+            return None
+        window.bind(
+            "<Destroy>",
+            lambda event: self._profile_manager_closed(event, window),
+            add="+",
+        )
+        return window
+
+    def _profile_manager_closed(self, event, window) -> None:
+        if event.widget is not window:
+            return
+        self._render_profile_menu()
 
     def save_current_profile(self) -> None:
         """Save the selected repository and branch as a local named context."""
@@ -386,7 +420,11 @@ class CommandCenterApp(tk.Tk):
         except HANDLED_EXCEPTIONS:
             branch = ""
         note = simpledialog.askstring("Workspace profile", "Optional note:", parent=self) or ""
-        self.profiles.upsert(WorkspaceProfile(name.strip(), str(Path(self.repo)), branch, note.strip()))
+        self.profiles.upsert(
+            WorkspaceProfile(
+                name.strip(), resolved_repository_path(self.repo), branch, note.strip()
+            )
+        )
         self._render_profile_menu()
         self.set_status(f"Saved workspace profile: {name.strip()}")
 
@@ -1043,7 +1081,7 @@ class CommandCenterApp(tk.Tk):
         if view:
             view[1].refresh()
 
-    def launch(self, spec: registry.CommandSpec | str) -> None:
+    def launch(self, spec: registry.CommandSpec | str) -> tk.Misc | None:
         command = registry.get(spec) if isinstance(spec, str) else spec
         if command is None:
             return
@@ -1061,14 +1099,15 @@ class CommandCenterApp(tk.Tk):
         # remember_command returns the recents list, not the full settings
         # dict. Keep self.prefs a dict or later view renders will crash.
         self.prefs = {**self.prefs, "recents": self._preferences.remember_command(command.id)}
+        window = None
         try:
             if command.module.startswith("github_command_center.features.domains"):
                 importlib.import_module("github_command_center.local_git_gui")
             factory = command.resolve()
             if command.id == "update":
-                factory(self, self.repo, __version__)
+                window = factory(self, self.repo, __version__)
             else:
-                factory(self, self.repo)
+                window = factory(self, self.repo)
             self.set_status(f"Opened {command.label}")
         except (*HANDLED_EXCEPTIONS, tk.TclError) as exc:
             messagebox.showerror(
@@ -1076,6 +1115,7 @@ class CommandCenterApp(tk.Tk):
                 f"{command.label} could not be opened.\n\n{exc}",
                 parent=self,
             )
+        return window
 
     # --------------------------------------------------------------- settings
     def cycle_theme(self) -> str:

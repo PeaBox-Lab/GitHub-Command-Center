@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 
 import pytest
@@ -36,8 +37,8 @@ def _temp_app(tmp_path, monkeypatch):
             super().__init__(tmp_path / "prefs.json")
 
     class TempProfiles(WorkspaceProfileService):
-        def __init__(self):
-            super().__init__(tmp_path / "profiles")
+        def __init__(self, config_dir=None):
+            super().__init__(config_dir or tmp_path / "profiles")
 
     monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
     monkeypatch.setattr(shell, "WorkspaceProfileService", TempProfiles)
@@ -46,6 +47,14 @@ def _temp_app(tmp_path, monkeypatch):
     except tk.TclError as exc:  # no display on CI
         pytest.skip(f"Tk is not available: {exc}")
     return tk, app
+
+
+def _menu_labels(app):
+    return [
+        app._profile_menu.entrycget(i, "label")
+        for i in range(app._profile_menu.index("end") + 1)
+        if app._profile_menu.type(i) == "command"
+    ]
 
 
 def test_profile_menu_lists_saved_workspaces(tmp_path, monkeypatch):
@@ -107,5 +116,40 @@ def test_missing_branch_profile_opens_repo_without_switching(tmp_path, monkeypat
         assert app.repo == str(repo)
         assert calls == []
         assert "branch not switched" in app._status.get()
+    finally:
+        app.destroy()
+
+
+def test_active_profile_matches_equivalent_path(tmp_path, monkeypatch):
+    _tk, app = _temp_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        repo = _make_repo(tmp_path)
+        profile = WorkspaceProfile("Demo", str(repo), "feature", "")
+        app.profiles.upsert(profile)
+        app.repo = f"{repo}{os.sep}."
+        app._render_profile_menu()
+        assert app._profile_for_current_repo() == profile
+        assert "Demo" in app._profile_label.get()
+    finally:
+        app.destroy()
+
+
+def test_manager_close_refreshes_quick_menu(tmp_path, monkeypatch):
+    tk, app = _temp_app(tmp_path, monkeypatch)
+    dummy = tk.Toplevel(app)
+    dummy.withdraw()
+    try:
+        monkeypatch.setattr(app, "launch", lambda _spec: dummy)
+        app.profiles.upsert(WorkspaceProfile("Before", "/before"))
+        app._render_profile_menu()
+        assert "From manager" not in _menu_labels(app)
+
+        assert app.open_profile_manager() is dummy
+        app.profiles.upsert(WorkspaceProfile("From manager", "/repo"))
+        dummy.destroy()
+        app.update()
+
+        assert any("From manager" in label for label in _menu_labels(app))
     finally:
         app.destroy()

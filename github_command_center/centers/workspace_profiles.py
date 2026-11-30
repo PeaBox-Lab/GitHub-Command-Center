@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -160,7 +161,39 @@ class WorkspaceProfileCenter(tk.Toplevel):
         if not source:
             return
         try:
-            self.service.import_from(source)
+            raw = json.loads(Path(source).read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError) as exc:
+            messagebox.showerror("Workspace Profiles", str(exc), parent=self)
+            return
+        if not isinstance(raw, list):
+            messagebox.showerror(
+                "Workspace Profiles", "Profile file must contain a JSON list.", parent=self
+            )
+            return
+        count = sum(
+            1
+            for item in raw
+            if isinstance(item, dict)
+            and str(item.get("name") or "").strip()
+            and str(item.get("repository") or "").strip()
+        )
+        decision = messagebox.askyesnocancel(
+            "Workspace Profiles",
+            f"Import {count} profile(s) from this file?\n\n"
+            "Yes — replace all saved profiles.\n"
+            "No — merge with existing profiles (safe default).\n"
+            "Cancel — do not import.",
+            parent=self,
+        )
+        if decision is None:
+            return
+        try:
+            self.service.import_from(source, replace=bool(decision))
             self.refresh()
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+            messagebox.showinfo(
+                "Workspace Profiles",
+                f"Imported {count} profile(s) ({'replaced' if decision else 'merged'}).",
+                parent=self,
+            )
+        except (OSError, ValueError, TypeError) as exc:
             messagebox.showerror("Workspace Profiles", str(exc), parent=self)

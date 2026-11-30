@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.86.0
+- Made workspace profile import non-destructive by default: it merges by name, keeps unrelated local profiles, and only replaces everything after explicit confirmation.
+- Refreshed the shell's **★ Profiles** menu as soon as the full manager closes, so saved changes are visible immediately.
+- Normalized repository paths for active-profile matching and stored absolute paths for new profiles.
+- Co-located shell profiles with the local preferences directory and retained all cumulative features and safety gates.
+
 ## v3.85.0
 - Added a **★ Profiles** quick switcher to the unified shell: save, open and manage named repository + branch contexts without a new navigation view.
 - Made profile opening check repository and branch health first; missing branches ask before opening without a switch.
