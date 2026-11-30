@@ -13,6 +13,7 @@ class ForgeView(BaseView):
         super().__init__(*args, **kwargs)
         self._alert_report = None
         self._alert_error = ""
+        self._review_widgets: dict[str, list] = {"pull_requests": [], "issues": []}
 
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
@@ -23,6 +24,7 @@ class ForgeView(BaseView):
     def refresh(self):
         for child in self.root.winfo_children():
             child.destroy()
+        self._review_widgets = {"pull_requests": [], "issues": []}
         self._render()
 
     def _render(self):
@@ -191,22 +193,25 @@ class ForgeView(BaseView):
         ).pack(side="right")
 
         if "pull_requests" in provider.info.capabilities:
-            controls = tk.Frame(box, bg=self.colors["card"])
-            controls.pack(fill="x", padx=14, pady=(4, 0))
-            widget = tree(
+            self._render_review_queue(
                 box,
-                ("number", "title", "state", "author"),
-                {"number": "#", "title": "Title", "state": "State", "author": "Author"},
-                {"number": 70, "title": 470, "state": 100, "author": 160},
+                provider,
+                kind="pull_requests",
+                title="Pull requests",
+                load_label="Load pull requests",
+                method="pull_requests",
+                empty_message="Click Load pull requests to fetch open pull requests",
             )
-            load_button = action_button(
-                controls,
-                "Load pull requests",
-                lambda: self._load_pull_requests(provider, widget, load_button),
+        if "issues" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="issues",
+                title="Issues",
+                load_label="Load issues",
+                method="issues",
+                empty_message="Click Load issues to fetch open issues",
             )
-            load_button.pack(side="right")
-            widget.insert("", "end", values=("", "Click Load to fetch open pull requests", "", ""))
-            widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         bar = tk.Frame(box, bg=self.colors["card"])
         bar.pack(fill="x", padx=14, pady=(0, 14))
         for label, capability, command_id in (
@@ -220,46 +225,131 @@ class ForgeView(BaseView):
     def _configure(self, provider_id: str) -> None:
         self.app.open_forge_connections(provider_id)
 
-    def _load_pull_requests(self, provider, widget, button) -> None:
+    def _render_review_queue(
+        self,
+        box,
+        provider,
+        *,
+        kind: str,
+        title: str,
+        load_label: str,
+        method: str,
+        empty_message: str,
+    ) -> None:
+        """Render one user-initiated, background-loaded review queue."""
+        tk.Label(
+            box,
+            text=title,
+            bg=self.colors["card"],
+            fg=self.colors["text"],
+            font=("Segoe UI Semibold", 10),
+        ).pack(anchor="w", padx=14, pady=(4, 0))
+        controls = tk.Frame(box, bg=self.colors["card"])
+        controls.pack(fill="x", padx=14, pady=(4, 0))
+        widget = tree(
+            box,
+            ("number", "title", "state", "author"),
+            {"number": "#", "title": "Title", "state": "State", "author": "Author"},
+            {"number": 70, "title": 470, "state": 100, "author": 160},
+        )
+        widget._gccc_urls: dict[str, str] = {}
+        load_button = action_button(
+            controls,
+            load_label,
+            lambda: self._load_review_rows(
+                provider, method, widget, load_button, load_label, empty_message
+            ),
+        )
+        load_button.pack(side="right")
+        open_button = action_button(
+            controls, "Open selected", lambda: self._open_selected_url(widget)
+        )
+        open_button.pack(side="right", padx=6)
+        widget._gccc_load_button = load_button
+        widget._gccc_open_button = open_button
+        widget.insert("", "end", values=("", empty_message, "", ""))
+        widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+        self._review_widgets.setdefault(kind, []).append(widget)
+
+    def _load_review_rows(
+        self,
+        provider,
+        method: str,
+        widget,
+        button,
+        load_label: str,
+        empty_message: str,
+    ) -> None:
         """Fetch in the background so navigation never blocks on the network."""
         if not widget.winfo_exists():
             return
         button.config(state="disabled", text="Loading…")
-        self.app.set_status(f"Loading pull requests from {provider.info.name}…")
+        topic = load_label.removeprefix("Load ").lower()
+        self.app.set_status(f"Loading {topic} from {provider.info.name}…")
         self.app.run_provider_call(
             provider,
-            "pull_requests",
-            lambda rows, error=None: self._fill_pull_requests(widget, button, rows, error),
+            method,
+            lambda rows, error=None: self._fill_review_rows(
+                widget, button, load_label, empty_message, rows, error
+            ),
             25,
         )
 
-    def _fill_pull_requests(self, widget, button, rows, error: str | None = None) -> None:
+    def _fill_review_rows(
+        self,
+        widget,
+        button,
+        load_label: str,
+        empty_message: str,
+        rows,
+        error: str | None = None,
+    ) -> None:
         if not widget.winfo_exists():
             return
         for item in widget.get_children():
             widget.delete(item)
+        urls = getattr(widget, "_gccc_urls", {})
+        urls.clear()
+        topic = load_label.removeprefix("Load ").lower()
         if error:
-            widget.insert("", "end", values=("", f"Could not load pull requests: {error}", "", ""))
+            widget.insert("", "end", values=("", f"Could not load {topic}: {error}", "", ""))
             if button.winfo_exists():
                 button.config(state="normal", text="Retry")
             return
-        for pr in rows:
-            author = pr.get("author") or {}
-            widget.insert(
+        for row in rows:
+            author = row.get("author") or {}
+            item = widget.insert(
                 "",
                 "end",
                 values=(
-                    pr.get("number", ""),
-                    pr.get("title", ""),
-                    pr.get("state", ""),
+                    row.get("number", ""),
+                    row.get("title", ""),
+                    row.get("state", ""),
                     author.get("login", "") if isinstance(author, dict) else str(author),
                 ),
             )
+            urls[item] = str(row.get("url") or "")
         if not rows:
-            widget.insert("", "end", values=("", "No open pull requests found", "", ""))
+            widget.insert("", "end", values=("", empty_message, "", ""))
         if button.winfo_exists():
-            button.config(state="normal", text="Load pull requests")
-        self.app.set_status(f"Loaded {len(rows)} pull requests")
+            button.config(state="normal", text=load_label)
+        self.app.set_status(f"Loaded {len(rows)} {topic}")
+
+    def _open_selected_url(self, widget) -> None:
+        """Open a user-selected review row in the browser, never during render."""
+        if not widget.winfo_exists():
+            return
+        selection = widget.selection()
+        if not selection:
+            self.app.set_status("Select a pull request or issue first")
+            return
+        url = getattr(widget, "_gccc_urls", {}).get(selection[0], "")
+        if not url.startswith(("https://", "http://")):
+            self.app.set_status("Selected item has no safe web link")
+            return
+        webbrowser.open(url)
+        self.app.set_status(f"Opened selected item in browser: {url}")
 
     def _show_errors(self) -> None:
         from tkinter import messagebox

@@ -53,9 +53,30 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(calls[0][:3], ("gh", "pr", "list"))
         self.assertIn("5", calls[0])
 
+    def test_issues_are_normalized(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"number": 9, "title": "Bug", "state": "OPEN", "author": {"login": "dev"},
+                 "url": "https://github.com/acme/app/issues/9"},
+                "not-a-dict",
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.issues(6)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["number"], 9)
+        self.assertEqual(rows[0]["state"], "open")
+        self.assertEqual(rows[0]["author"], {"login": "dev"})
+        self.assertEqual(calls[0][:3], ("gh", "issue", "list"))
+        self.assertIn("6", calls[0])
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
+        self.assertEqual(provider.issues(), [])
         self.assertEqual(provider.workflows(), [])
 
 

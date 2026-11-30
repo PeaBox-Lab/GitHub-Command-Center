@@ -14,7 +14,7 @@ class FakeProvider:
         id = "fake"
         name = "Fake Forge"
         kind = "forge"
-        capabilities = ("pull_requests",)
+        capabilities = ("pull_requests", "issues")
         homepage = "https://example.invalid"
         description = "Test provider"
 
@@ -22,6 +22,7 @@ class FakeProvider:
 
     def __init__(self):
         self.calls = 0
+        self.issue_calls = 0
 
     def available(self):
         return True
@@ -34,6 +35,19 @@ class FakeProvider:
                 "title": "Async pull request",
                 "state": "open",
                 "author": {"login": "tester"},
+                "url": "https://example.invalid/pull/7",
+            }
+        ]
+
+    def issues(self, limit=25):
+        self.issue_calls += 1
+        return [
+            {
+                "number": 9,
+                "title": "Async issue",
+                "state": "open",
+                "author": {"login": "tester"},
+                "url": "https://example.invalid/issues/9",
             }
         ]
 
@@ -125,6 +139,62 @@ def test_forge_view_loads_pull_requests_without_blocking(tmp_path, monkeypatch):
             time.sleep(0.02)
         assert provider.calls == 1
         assert any("Async pull request" in str(row) for row in values)
+    finally:
+        app.destroy()
+
+
+def test_forge_view_loads_issues_and_opens_selected_link(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    opened: list[str] = []
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(
+        "github_command_center.ui.views.forge.webbrowser.open", opened.append
+    )
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.issue_calls == 0, "Rendering the Forge view called the issue API"
+
+        buttons = []
+        stack = [app._views["forge"][0]]
+        while stack:
+            widget = stack.pop()
+            stack.extend(widget.winfo_children())
+            if isinstance(widget, ttk.Button) and str(widget.cget("text")) == "Load issues":
+                buttons.append(widget)
+        assert buttons, "Load issues button not found"
+        buttons[0].invoke()
+
+        view = app._views["forge"][1]
+        widget = view._review_widgets["issues"][0]
+        values: list[tuple] = []
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("Async issue" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.issue_calls == 1
+        assert any("Async issue" in str(row) for row in values)
+
+        widget.selection_set(widget.get_children()[0])
+        widget._gccc_open_button.invoke()
+        assert opened == ["https://example.invalid/issues/9"]
     finally:
         app.destroy()
 

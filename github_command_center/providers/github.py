@@ -18,9 +18,9 @@ class GitHubForgeProvider(ForgeProvider):
         id="github",
         name="GitHub",
         kind="forge",
-        capabilities=("pull_requests", "actions", "security", "releases"),
+        capabilities=("pull_requests", "actions", "security", "releases", "issues"),
         homepage="https://github.com",
-        description="Pull requests, Actions and alerts through the GitHub CLI.",
+        description="Pull requests, issues, Actions and alerts through the GitHub CLI.",
     )
 
     def __init__(self, runner: Runner):
@@ -39,6 +39,14 @@ class GitHubForgeProvider(ForgeProvider):
     def pull_requests(self, limit: int = 25) -> list[dict]:
         rows = self._rows(
             "pr", "list",
+            "--json", "number,title,state,author,url",
+            "--limit", str(limit),
+        )
+        return [normalize_review_item(row) for row in rows]
+
+    def issues(self, limit: int = 25) -> list[dict]:
+        rows = self._rows(
+            "issue", "list",
             "--json", "number,title,state,author,url",
             "--limit", str(limit),
         )

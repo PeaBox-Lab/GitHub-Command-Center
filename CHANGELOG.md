@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.91.0
+- Added an on-demand Issues queue to the Forge view for providers that report the `issues` capability; GitHub now uses `gh issue list` through the existing provider contract.
+- Pull requests and issues now share one background loader and normalized row shape, with **Open selected** / double-click to open the chosen item in the browser.
+- No forge call happens while the view renders; tokens remain in the owning CLI's credential store.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.90.0
 - Added one shared open plan for saved workspaces, used by both the **★ Profiles** quick menu and the full manager.
 - Blocked missing or non-Git profile destinations in the manager with the same checks already used by the shell.
