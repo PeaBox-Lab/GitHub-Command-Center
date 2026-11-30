@@ -1,0 +1,111 @@
+"""The unified shell must expose workspace profiles without a new nav view."""
+
+from __future__ import annotations
+
+import subprocess
+
+import pytest
+
+from github_command_center.services.workspace_profile_service import WorkspaceProfile
+
+
+def _make_repo(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for args in (
+        ["git", "init", "-q", "-b", "main"],
+        ["git", "config", "user.name", "Test"],
+        ["git", "config", "user.email", "test@example.com"],
+    ):
+        subprocess.run(args, cwd=repo, check=True, capture_output=True)
+    (repo / "README.md").write_text("hello\n", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "initial"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "branch", "feature"], cwd=repo, check=True, capture_output=True)
+    return repo
+
+
+def _temp_app(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.services.workspace_profile_service import WorkspaceProfileService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    class TempProfiles(WorkspaceProfileService):
+        def __init__(self):
+            super().__init__(tmp_path / "profiles")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(shell, "WorkspaceProfileService", TempProfiles)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:  # no display on CI
+        pytest.skip(f"Tk is not available: {exc}")
+    return tk, app
+
+
+def test_profile_menu_lists_saved_workspaces(tmp_path, monkeypatch):
+    _tk, app = _temp_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        profile = WorkspaceProfile("Demo", str(_make_repo(tmp_path)), "feature", "local context")
+        app.profiles.upsert(profile)
+        app._render_profile_menu()
+        labels = [
+            app._profile_menu.entrycget(i, "label")
+            for i in range(app._profile_menu.index("end") + 1)
+            if app._profile_menu.type(i) == "command"
+        ]
+        assert any("Demo" in label for label in labels)
+        assert any("Save current workspace" in label for label in labels)
+    finally:
+        app.destroy()
+
+
+def test_opening_profile_switches_repo_and_branch(tmp_path, monkeypatch):
+    _tk, app = _temp_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        repo = _make_repo(tmp_path)
+        profile = WorkspaceProfile("Demo", str(repo), "feature", "")
+        app.profiles.upsert(profile)
+        calls = []
+        monkeypatch.setattr(app, "run_git", lambda *args: calls.append(args))
+        monkeypatch.setattr(app, "discover", lambda *args, **kwargs: None)
+
+        app.open_profile(profile)
+
+        assert app.repo == str(repo)
+        assert app._current_view == "home"
+        assert calls == [("switch", "feature")]
+        assert "Demo" in app._profile_label.get()
+    finally:
+        app.destroy()
+
+
+def test_missing_branch_profile_opens_repo_without_switching(tmp_path, monkeypatch):
+    _tk, app = _temp_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        repo = _make_repo(tmp_path)
+        profile = WorkspaceProfile("Broken branch", str(repo), "does-not-exist", "")
+        app.profiles.upsert(profile)
+        calls = []
+        monkeypatch.setattr(app, "run_git", lambda *args: calls.append(args))
+        monkeypatch.setattr(app, "discover", lambda *args, **kwargs: None)
+        monkeypatch.setattr(
+            "github_command_center.ui.shell.messagebox.askyesno",
+            lambda *args, **kwargs: True,
+        )
+
+        app.open_profile(profile)
+
+        assert app.repo == str(repo)
+        assert calls == []
+        assert "branch not switched" in app._status.get()
+    finally:
+        app.destroy()

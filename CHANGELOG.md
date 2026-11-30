@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.85.0
+- Added a **★ Profiles** quick switcher to the unified shell: save, open and manage named repository + branch contexts without a new navigation view.
+- Made profile opening check repository and branch health first; missing branches ask before opening without a switch.
+- Fixed the legacy Workspace Profiles **Open** action, which referenced an unavailable window class.
+- Retained all cumulative features, safety gates, and single-source versioning.
+
 ## v3.84.0
 - Added four developer-focused color themes: Light, Dark, Midnight and High contrast.
 - Added one-click and `Ctrl+T` theme cycling with local persistence and full shell repainting.

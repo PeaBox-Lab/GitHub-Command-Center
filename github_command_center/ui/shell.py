@@ -40,6 +40,8 @@ from ..services.preferences_service import PreferencesService
 from ..services.provider_connections_service import ProviderConnectionsService
 from ..services.task_workspace_service import TaskWorkspaceService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
+from ..services.workspace_health_service import WorkspaceHealthService
+from ..services.workspace_profile_service import WorkspaceProfile, WorkspaceProfileService
 from ..providers import ProviderRegistry
 from . import command_registry as registry
 from .command_palette import CommandPalette
@@ -86,6 +88,8 @@ class CommandCenterApp(tk.Tk):
         self.fleet_recipes = FleetRecipeService(
             self._preferences.path.parent / ".gccc-fleet-recipes.json"
         )
+        self.profiles = WorkspaceProfileService()
+        self.profile_health = WorkspaceHealthService()
         self.providers = ProviderRegistry(lambda args: self.external(*args))
         self.connections = ProviderConnectionsService(
             self._preferences.path.parent / ".gccc-providers.json"
@@ -99,6 +103,7 @@ class CommandCenterApp(tk.Tk):
         self._events: queue.Queue = queue.Queue()
         self._status = tk.StringVar(value="Ready — local Git works without an account")
         self._repo_label = tk.StringVar(value=self.repo or "No repository selected")
+        self._profile_label = tk.StringVar()
         self._current_view = "home"
         self._callbacks: list[Callable[[], None]] = []
 
@@ -173,7 +178,33 @@ class CommandCenterApp(tk.Tk):
             cursor="hand2",
             anchor="w",
         )
-        self.repo_button.pack(side="left", fill="x", expand=True, padx=(16, 16))
+        self.repo_button.pack(side="left", fill="x", expand=True, padx=(16, 8))
+
+        self.profile_button = tk.Menubutton(
+            header,
+            textvariable=self._profile_label,
+            bg=palette["nav_card"],
+            fg=palette["nav_text"],
+            activebackground=palette["nav_hover"],
+            activeforeground=palette["nav_active_fg"],
+            relief="flat",
+            font=("Segoe UI", 10),
+            padx=12,
+            pady=8,
+            cursor="hand2",
+            direction="below",
+        )
+        self._profile_menu = tk.Menu(
+            self.profile_button,
+            tearoff=0,
+            bg=palette["card_bg"],
+            fg=palette["text"],
+            activebackground=palette["accent"],
+            activeforeground=palette["nav_active_fg"],
+        )
+        self.profile_button.configure(menu=self._profile_menu)
+        self.profile_button.pack(side="left", padx=(0, 8), pady=8)
+        self._render_profile_menu()
 
         ttk.Button(header, text="⌘  Commands  Ctrl+K", command=self.open_palette).pack(side="right", padx=(4, 10), pady=16)
         self.theme_text = tk.StringVar(value=self._theme_button_text())
@@ -289,13 +320,19 @@ class CommandCenterApp(tk.Tk):
         self._app_subtitle.configure(fg=palette["nav_muted"])
         self._nav_label.configure(fg=palette["nav_muted"])
         self._nav_hint.configure(fg=palette["nav_muted"])
-        for button in (self.repo_button, self.theme_button):
+        for button in (self.repo_button, self.profile_button, self.theme_button):
             button.configure(
                 bg=palette["nav_card"],
                 fg=palette["nav_text"],
                 activebackground=palette["nav_hover"],
                 activeforeground=palette["nav_active_fg"],
             )
+        self._profile_menu.configure(
+            bg=palette["card_bg"],
+            fg=palette["text"],
+            activebackground=palette["accent"],
+            activeforeground=palette["nav_active_fg"],
+        )
         for button in self._nav_buttons.values():
             button.configure(
                 bg=palette["nav_bg"],
@@ -308,6 +345,79 @@ class CommandCenterApp(tk.Tk):
         self._shortcut_label.configure(fg=palette["nav_muted"])
         self._render_favorites()
         self._set_current_view(self._current_view)
+
+    # ------------------------------------------------------------- profiles
+    def _render_profile_menu(self) -> None:
+        """Rebuild the quick workspace menu from the local profile file."""
+        profiles = list(self.profiles.load())
+        menu = self._profile_menu
+        menu.delete(0, "end")
+        menu.add_command(label="Save current workspace…", command=self.save_current_profile)
+        menu.add_command(label="Manage workspaces…", command=lambda: self.launch("workspaces"))
+        if profiles:
+            menu.add_separator()
+            for profile in profiles:
+                label = f"{profile.name}  ·  {Path(profile.repository).name}"
+                if profile.branch:
+                    label += f"  @ {profile.branch}"
+                menu.add_command(
+                    label=label,
+                    command=lambda item=profile: self.open_profile(item),
+                )
+        active = self._profile_for_current_repo()
+        self._profile_label.set(f"★ {active.name}" if active else "★ Profiles")
+
+    def _profile_for_current_repo(self) -> WorkspaceProfile | None:
+        if not self.repo:
+            return None
+        current = str(Path(self.repo))
+        return next((item for item in self.profiles.load() if str(Path(item.repository)) == current), None)
+
+    def save_current_profile(self) -> None:
+        """Save the selected repository and branch as a local named context."""
+        if not self._valid_repo():
+            messagebox.showinfo("Workspace profiles", "Choose a valid Git repository first.", parent=self)
+            return
+        name = simpledialog.askstring("Workspace profile", "Profile name:", parent=self)
+        if not name or not name.strip():
+            return
+        try:
+            branch = git(self.repo, "branch", "--show-current").strip()
+        except HANDLED_EXCEPTIONS:
+            branch = ""
+        note = simpledialog.askstring("Workspace profile", "Optional note:", parent=self) or ""
+        self.profiles.upsert(WorkspaceProfile(name.strip(), str(Path(self.repo)), branch, note.strip()))
+        self._render_profile_menu()
+        self.set_status(f"Saved workspace profile: {name.strip()}")
+
+    def open_profile(self, profile: WorkspaceProfile) -> None:
+        """Open a saved repository context without adding a navigation view."""
+        health = self.profile_health.inspect(profile)
+        if health.status in ("Missing", "Not a Git repository"):
+            messagebox.showerror(
+                "Workspace profile",
+                f"Cannot open '{profile.name}': {health.status.lower()}.",
+                parent=self,
+            )
+            return
+        switch = bool(profile.branch) and health.preferred_branch_exists
+        if profile.branch and not health.preferred_branch_exists:
+            if not messagebox.askyesno(
+                "Workspace profile",
+                f"Branch '{profile.branch}' is missing in {profile.name}. Open the repository without switching branches?",
+                parent=self,
+            ):
+                return
+            switch = False
+        self.open_repository(profile.repository, refresh_view=False)
+        self.show_view("home")
+        if switch and profile.branch:
+            self.set_status(f"Opening {profile.name} · switching to {profile.branch}…")
+            self.run_git("switch", profile.branch)
+        elif profile.branch:
+            self.set_status(f"Opened workspace profile: {profile.name} (branch not switched)")
+        else:
+            self.set_status(f"Opened workspace profile: {profile.name}")
 
     def _render_favorites(self) -> None:
         for child in self.favorites_frame.winfo_children():
@@ -820,6 +930,8 @@ class CommandCenterApp(tk.Tk):
             self._repo_label.set(f"{info.name}   ·   {info.branch or 'detached'}   ·   {info.health}")
         else:
             self._repo_label.set(str(self.repo))
+        active = self._profile_for_current_repo()
+        self._profile_label.set(f"★ {active.name}" if active else "★ Profiles")
 
     def _needs_onboarding(self) -> bool:
         completed = bool(self.prefs.get("onboarding_complete"))
@@ -985,6 +1097,7 @@ class CommandCenterApp(tk.Tk):
             "Command Center",
             "Local Git works without any account.\n\n"
             "Home    set up your workspace, portfolio and fleet plans\n"
+            "★       save and switch named repository + branch profiles\n"
             "Ctrl+K  search every tool, including Fleet operations\n"
             "F5      refresh\n"
             "Ctrl+1…7 switch views\n"
