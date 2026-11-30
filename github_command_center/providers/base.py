@@ -63,6 +63,9 @@ class ForgeProvider(Protocol):
     def pull_requests(self, limit: int = 25) -> list[dict]:
         """Return normalized pull-request rows."""
 
+    def my_work(self, limit: int = 25) -> list[dict]:
+        """Return normalized rows from the forge's personal work inbox."""
+
 
 class ToolProvider(Protocol):
     """A developer tool that contributes commands to the palette."""

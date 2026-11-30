@@ -1,4 +1,4 @@
-# GitHub Command Center v3.91.0
+# GitHub Command Center v3.92.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -15,7 +15,7 @@ GitHub Command Center helps developers and repository maintainers complete commo
 - Manage stashes and worktrees, including stash diff and conflict previews.
 - Run interactive rebase, cherry-pick queues, bisect workflows, revert queues, and merge previews.
 - Recover through reflog, dangling-object, detached-HEAD, lost-and-found, and reset recovery tools.
-- Work with GitHub pull requests, issues, Actions, releases, security workflows, and repository readiness checks.
+- Work with GitHub pull requests, issues, a personal my-work inbox, Actions, releases, security workflows, and repository readiness checks.
 - Use developer tooling for code search, patch series, quality checks, build validation, Git objects, and revision explanation.
 - Create release evidence, checksums, manifests, SBOM-ready outputs, and deterministic archives.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.91.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.91.0.sha256`.
+1. Download `github_command_center_python_v3.92.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.92.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -117,10 +117,10 @@ The unified shell has seven views:
 | History | Commit list, search and detail inspector |
 | Branches | Branch operations and links to worktrees/rebase |
 | Sync | Remote state plus safe fetch, pull and push |
-| Forge | Pull requests / merge requests, issues and CI state from installed forge CLIs |
+| Forge | Pull requests / merge requests, issues, my work and CI state from installed forge CLIs |
 | Tools | Every specialist tool, grouped by category |
 
-The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
+The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The **My work** panel loads assigned and review-requested issues and pull requests only when you press **Load my work**. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
 
 Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
@@ -128,7 +128,7 @@ Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
 The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 
-- **GitHub** - `gh pr list` / `gh issue list` / `gh run list` for pull requests, issues and Actions.
+- **GitHub** - `gh pr list` / `gh issue list` / `gh issue status` / `gh pr status` / `gh run list` for pull requests, issues, my work and Actions.
 - **GitLab** - `glab mr list` / `glab issue list` for merge requests and issues.
 - **GitHub Enterprise Server** - `gh api --hostname` for self-hosted pull requests, issues and Actions.
 - **Gitea / Forgejo / Codeberg** - `gt pr list` (with `gt --host`) or the legacy `tea pulls list`.
@@ -139,6 +139,8 @@ The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 All built-in adapters return the same normalized review rows (number, title, state, author, URL), verified by a shared conformance suite. Forge queues are shown only for capabilities the connected provider reports, and **Open selected** only uses the URL returned by that local CLI call.
 
 The Forge view's **Aggregated forge alerts** panel loads only when you press **Load alerts**. Providers with a `security` capability return dependency and code-scanning alerts; each forge is reported separately, so one CLI error or an unsupported forge cannot hide the others. GitHub reads open Dependabot and code-scanning alerts through `gh api`. No forge call happens while views render.
+
+Providers with a `my_work` capability also offer **Load my work**. GitHub combines `gh issue status --json` and `gh pr status --json` into one read-only inbox of assigned, authored and review-requested items. The flattening happens in the adapter, no token is read by GCC, and a failed or unauthenticated CLI shows an error with **Retry** rather than an empty result.
 
 Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add`, `bkt auth login` / your `bb` login command or `az login`. No sign-in or network call happens automatically.
 
@@ -443,7 +445,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.91.0** — Artifact: `github_command_center_python_v3.91.0.zip`
+Current version: **3.92.0** — Artifact: `github_command_center_python_v3.92.0.zip`
 
 ## Cumulative release lineage
 

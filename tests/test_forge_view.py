@@ -14,7 +14,7 @@ class FakeProvider:
         id = "fake"
         name = "Fake Forge"
         kind = "forge"
-        capabilities = ("pull_requests", "issues")
+        capabilities = ("pull_requests", "issues", "my_work")
         homepage = "https://example.invalid"
         description = "Test provider"
 
@@ -23,6 +23,7 @@ class FakeProvider:
     def __init__(self):
         self.calls = 0
         self.issue_calls = 0
+        self.work_calls = 0
 
     def available(self):
         return True
@@ -48,6 +49,20 @@ class FakeProvider:
                 "state": "open",
                 "author": {"login": "tester"},
                 "url": "https://example.invalid/issues/9",
+            }
+        ]
+
+    def my_work(self, limit=25):
+        self.work_calls += 1
+        return [
+            {
+                "kind": "Issue",
+                "category": "assignees",
+                "number": 12,
+                "title": "Assigned work",
+                "state": "open",
+                "author": {"login": "tester"},
+                "url": "https://example.invalid/issues/12",
             }
         ]
 
@@ -195,6 +210,62 @@ def test_forge_view_loads_issues_and_opens_selected_link(tmp_path, monkeypatch):
         widget.selection_set(widget.get_children()[0])
         widget._gccc_open_button.invoke()
         assert opened == ["https://example.invalid/issues/9"]
+    finally:
+        app.destroy()
+
+
+def test_forge_view_loads_my_work_only_on_request(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    opened: list[str] = []
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(
+        "github_command_center.ui.views.forge.webbrowser.open", opened.append
+    )
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.work_calls == 0, "Rendering the Forge view called the work API"
+
+        buttons = []
+        stack = [app._views["forge"][0]]
+        while stack:
+            widget = stack.pop()
+            stack.extend(widget.winfo_children())
+            if isinstance(widget, ttk.Button) and str(widget.cget("text")) == "Load my work":
+                buttons.append(widget)
+        assert buttons, "Load my work button not found"
+        buttons[0].invoke()
+
+        view = app._views["forge"][1]
+        widget = view._review_widgets["my_work"][0]
+        values: list[tuple] = []
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("Assigned work" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.work_calls == 1
+        assert any("Assigned work" in str(row) for row in values)
+
+        widget.selection_set(widget.get_children()[0])
+        widget._gccc_open_button.invoke()
+        assert opened == ["https://example.invalid/issues/12"]
     finally:
         app.destroy()
 

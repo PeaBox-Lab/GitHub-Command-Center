@@ -12,15 +12,21 @@ import shutil
 
 from .base import ForgeProvider, ProviderInfo, Runner, normalize_review_item
 
+_STATUS_JQ = (
+    'to_entries | map(. as $entry | '
+    '($entry.value | if type == "array" then .[] elif type == "object" then . else empty end) | '
+    '{number: .number, title: .title, state: .state, author: .author, url: .url, category: $entry.key})'
+)
+
 
 class GitHubForgeProvider(ForgeProvider):
     info = ProviderInfo(
         id="github",
         name="GitHub",
         kind="forge",
-        capabilities=("pull_requests", "actions", "security", "releases", "issues"),
+        capabilities=("pull_requests", "actions", "security", "releases", "issues", "my_work"),
         homepage="https://github.com",
-        description="Pull requests, issues, Actions and alerts through the GitHub CLI.",
+        description="Pull requests, issues, my work, Actions and alerts through the GitHub CLI.",
     )
 
     def __init__(self, runner: Runner):
@@ -51,6 +57,22 @@ class GitHubForgeProvider(ForgeProvider):
             "--limit", str(limit),
         )
         return [normalize_review_item(row) for row in rows]
+
+    def my_work(self, limit: int = 25) -> list[dict]:
+        """Flatten the issue and PR status inboxes into normalized rows."""
+        rows: list[dict] = []
+        for command, kind in (("issue", "Issue"), ("pr", "Pull request")):
+            found = self._rows(
+                command, "status",
+                "--json", "number,title,state,author,url",
+                "--jq", _STATUS_JQ,
+            )
+            for item in found:
+                row = normalize_review_item(item)
+                row["kind"] = kind
+                row["category"] = str(item.get("category") or "").replace("_", " ")
+                rows.append(row)
+        return rows[:limit]
 
     def workflows(self, limit: int = 10) -> list[dict]:
         return self._rows(

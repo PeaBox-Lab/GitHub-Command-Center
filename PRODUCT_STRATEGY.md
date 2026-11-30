@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.91.0 source
+**Applies to:** v3.92.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -18,6 +18,7 @@
 - **Phase 3 task workspaces — done.** Dry-run-first plans create one isolated branch and worktree per safe repository, skip dirty/divergent/conflicting sources with reasons, and generate a relative-path `.code-workspace` file only for successful worktrees. Work runs off the Tk thread; no forge or network call is involved.
 - **Phase 3 aggregated forge alerts — done.** The Forge view offers an on-demand Load alerts action that aggregates Dependabot and code-scanning alerts through capable providers, normalizes rows across forges and shows per-provider issues instead of hiding failures. No provider call happens during rendering.
 - **Phase 3 forge review queues — done.** The Forge view now offers on-demand pull-request and issue queues for capable providers, normalized to one row shape, with **Open selected** to visit the chosen item in the browser. Loading runs in the background, and no provider call happens while views render.
+- **Phase 3 my-work inbox — done.** GitHub's `gh issue status` and `gh pr status` JSON inboxes are flattened in the adapter into one on-demand **My work** queue for assigned, authored and review-requested items. It reuses the background loader, error/retry behavior and browser-open action without adding a navigation view or reading credentials.
 - **Phase 4 agent config detection — done.** A local-only scanner detects `AGENTS.md`, `CLAUDE.md`, `.claude/`, Copilot, Cursor, Aider, Gemini and Windsurf instructions, marks repositories agent-enabled and exposes a Home/palette "Agent readiness" center with JSON export. No Git command or network call is involved.
 - **Phase 4 agent attribution — done.** A read-only Git service parses `Co-authored-by`, `Generated-by`, `Authored-by` and `Assisted-by` trailers plus bot authors, reporting agent-authored share, agents, files touched and recent samples in a Home/palette center with JSON export.
 - **Phase 4 prompt library — done.** Local, non-secret JSON recipes support global or repo-scoped prompts, tags, `{{repo}}`/`{{branch}}`/`{{task}}`/`{{name}}` rendering, argv-only command previews, clipboard copy and merge-on-import. No agent is launched and no credential is stored.
@@ -71,7 +72,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.91.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.92.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

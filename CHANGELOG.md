@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.92.0
+- Added an on-demand **My work** queue to the Forge view for providers that report the `my_work` capability. GitHub combines `gh issue status --json` and `gh pr status --json` into one read-only inbox.
+- The queue shows type, bucket, number, title, state and author, and reuses the existing background loader, error/**Retry** behavior and **Open selected** action.
+- Review queues now share one configurable renderer, so new read-only forge surfaces do not duplicate Tk code or provider calls during rendering.
+- Retained all cumulative features, seven-view navigation, CLI-owned credentials and single-source versioning.
+
 ## v3.91.0
 - Added an on-demand Issues queue to the Forge view for providers that report the `issues` capability; GitHub now uses `gh issue list` through the existing provider contract.
 - Pull requests and issues now share one background loader and normalized row shape, with **Open selected** / double-click to open the chosen item in the browser.

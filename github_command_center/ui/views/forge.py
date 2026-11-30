@@ -13,7 +13,11 @@ class ForgeView(BaseView):
         super().__init__(*args, **kwargs)
         self._alert_report = None
         self._alert_error = ""
-        self._review_widgets: dict[str, list] = {"pull_requests": [], "issues": []}
+        self._review_widgets: dict[str, list] = {
+            "pull_requests": [],
+            "issues": [],
+            "my_work": [],
+        }
 
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
@@ -24,7 +28,7 @@ class ForgeView(BaseView):
     def refresh(self):
         for child in self.root.winfo_children():
             child.destroy()
-        self._review_widgets = {"pull_requests": [], "issues": []}
+        self._review_widgets = {"pull_requests": [], "issues": [], "my_work": []}
         self._render()
 
     def _render(self):
@@ -192,6 +196,23 @@ class ForgeView(BaseView):
             lambda url=provider.info.homepage: webbrowser.open(url),
         ).pack(side="right")
 
+        if "my_work" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="my_work",
+                title="My work",
+                load_label="Load my work",
+                method="my_work",
+                empty_message="Click Load my work to fetch assigned and review-requested items",
+                columns=("kind", "category", "number", "title", "state", "author"),
+                headings={
+                    "kind": "Type", "category": "Bucket", "number": "#",
+                    "title": "Title", "state": "State", "author": "Author",
+                },
+                widths={"kind": 110, "category": 120, "number": 60, "title": 360,
+                        "state": 90, "author": 140},
+            )
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -235,6 +256,9 @@ class ForgeView(BaseView):
         load_label: str,
         method: str,
         empty_message: str,
+        columns: tuple[str, ...] = ("number", "title", "state", "author"),
+        headings: dict[str, str] | None = None,
+        widths: dict[str, int] | None = None,
     ) -> None:
         """Render one user-initiated, background-loaded review queue."""
         tk.Label(
@@ -248,16 +272,16 @@ class ForgeView(BaseView):
         controls.pack(fill="x", padx=14, pady=(4, 0))
         widget = tree(
             box,
-            ("number", "title", "state", "author"),
-            {"number": "#", "title": "Title", "state": "State", "author": "Author"},
-            {"number": 70, "title": 470, "state": 100, "author": 160},
+            columns,
+            headings or {"number": "#", "title": "Title", "state": "State", "author": "Author"},
+            widths or {"number": 70, "title": 470, "state": 100, "author": 160},
         )
         widget._gccc_urls: dict[str, str] = {}
         load_button = action_button(
             controls,
             load_label,
             lambda: self._load_review_rows(
-                provider, method, widget, load_button, load_label, empty_message
+                provider, method, widget, load_button, load_label, empty_message, columns
             ),
         )
         load_button.pack(side="right")
@@ -280,6 +304,7 @@ class ForgeView(BaseView):
         button,
         load_label: str,
         empty_message: str,
+        columns: tuple[str, ...],
     ) -> None:
         """Fetch in the background so navigation never blocks on the network."""
         if not widget.winfo_exists():
@@ -291,7 +316,7 @@ class ForgeView(BaseView):
             provider,
             method,
             lambda rows, error=None: self._fill_review_rows(
-                widget, button, load_label, empty_message, rows, error
+                widget, button, load_label, empty_message, columns, rows, error
             ),
             25,
         )
@@ -302,6 +327,7 @@ class ForgeView(BaseView):
         button,
         load_label: str,
         empty_message: str,
+        columns: tuple[str, ...],
         rows,
         error: str | None = None,
     ) -> None:
@@ -318,16 +344,10 @@ class ForgeView(BaseView):
                 button.config(state="normal", text="Retry")
             return
         for row in rows:
-            author = row.get("author") or {}
             item = widget.insert(
                 "",
                 "end",
-                values=(
-                    row.get("number", ""),
-                    row.get("title", ""),
-                    row.get("state", ""),
-                    author.get("login", "") if isinstance(author, dict) else str(author),
-                ),
+                values=self._row_values(row, columns),
             )
             urls[item] = str(row.get("url") or "")
         if not rows:
@@ -336,13 +356,26 @@ class ForgeView(BaseView):
             button.config(state="normal", text=load_label)
         self.app.set_status(f"Loaded {len(rows)} {topic}")
 
+    @staticmethod
+    def _row_values(row: dict, columns: tuple[str, ...]) -> tuple:
+        values = []
+        for column in columns:
+            if column == "author":
+                author = row.get("author") or {}
+                values.append(
+                    author.get("login", "") if isinstance(author, dict) else str(author)
+                )
+            else:
+                values.append(row.get(column, ""))
+        return tuple(values)
+
     def _open_selected_url(self, widget) -> None:
         """Open a user-selected review row in the browser, never during render."""
         if not widget.winfo_exists():
             return
         selection = widget.selection()
         if not selection:
-            self.app.set_status("Select a pull request or issue first")
+            self.app.set_status("Select a row first")
             return
         url = getattr(widget, "_gccc_urls", {}).get(selection[0], "")
         if not url.startswith(("https://", "http://")):

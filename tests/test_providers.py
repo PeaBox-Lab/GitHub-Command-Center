@@ -73,10 +73,35 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(calls[0][:3], ("gh", "issue", "list"))
         self.assertIn("6", calls[0])
 
+    def test_my_work_flattens_status_inboxes(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"number": 3, "title": "Assigned", "state": "OPEN",
+                 "author": {"login": "dev"}, "url": "https://github.com/acme/app/issues/3",
+                 "category": "assignees"},
+                {"number": 4, "title": "Review", "state": "open",
+                 "author": {"login": "peer"}, "url": "https://github.com/acme/app/pull/4",
+                 "category": "review_requested"},
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.my_work(8)
+        self.assertEqual(len(rows), 4, "issue and PR status rows should both be included")
+        self.assertEqual([row["kind"] for row in rows], ["Issue", "Issue", "Pull request", "Pull request"])
+        self.assertEqual(rows[1]["category"], "review requested")
+        self.assertEqual(rows[2]["author"], {"login": "dev"})
+        self.assertEqual(calls[0][:3], ("gh", "issue", "status"))
+        self.assertEqual(calls[1][:3], ("gh", "pr", "status"))
+        self.assertTrue(all("--jq" in call for call in calls))
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
         self.assertEqual(provider.issues(), [])
+        self.assertEqual(provider.my_work(), [])
         self.assertEqual(provider.workflows(), [])
 
 
@@ -276,7 +301,10 @@ class ProviderRegistryTests(unittest.TestCase):
         self.registry.register_forge(FakeForge())
         self.registry.register_tool(tool)
         self.registry.register_launcher(launcher)
-        self.assertEqual(self.registry.capabilities("forge"), ("pull_requests", "actions", "security", "releases", "issues"))
+        self.assertEqual(
+            self.registry.capabilities("forge"),
+            ("pull_requests", "actions", "security", "releases", "issues", "my_work"),
+        )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))
         self.assertEqual(self.registry.capabilities("app"), ("browser",))
         self.assertIsNotNone(self.registry.forge("fake"))
