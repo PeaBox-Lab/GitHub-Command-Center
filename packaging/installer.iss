@@ -1,6 +1,6 @@
 #define MyAppName "GitHub Command Center"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.96.0"
+  #define MyAppVersion "3.97.0"
 #endif
 #define MyAppExeName "GitHubCommandCenter.exe"
 

@@ -47,6 +47,56 @@ def _require_number(value) -> int:
     return number
 
 
+def _require_tag(value) -> str:
+    tag = str(value or "").strip()
+    if (
+        not tag
+        or len(tag) > 128
+        or tag.startswith("-")
+        or any(char.isspace() for char in tag)
+    ):
+        raise ValueError("Enter a release tag without spaces (at most 128 characters)")
+    return tag
+
+
+def _normalize_release_detail(row: dict) -> list[dict]:
+    """Return one release summary row, its notes row and its asset rows."""
+    tag = str(row.get("tagName") or "")
+    if row.get("isDraft"):
+        state = "draft"
+    elif row.get("isPrerelease"):
+        state = "prerelease"
+    else:
+        state = "published"
+    summary = {
+        "kind": "Release",
+        "number": tag,
+        "title": str(row.get("name") or tag),
+        "state": state,
+        "author": str(row.get("publishedAt") or row.get("createdAt") or ""),
+        "url": str(row.get("url") or ""),
+    }
+    rows = [summary]
+    body = " ".join(str(row.get("body") or "").split())[:480]
+    if body:
+        rows.append({
+            "kind": "Notes", "number": "", "title": body,
+            "state": "", "author": "", "url": "",
+        })
+    for asset in row.get("assets") or []:
+        if not isinstance(asset, dict):
+            continue
+        rows.append({
+            "kind": "Asset",
+            "number": asset.get("id") or asset.get("size", ""),
+            "title": str(asset.get("name") or asset.get("label") or ""),
+            "state": str(asset.get("contentType") or ""),
+            "author": str(asset.get("downloadCount") or ""),
+            "url": "",
+        })
+    return rows
+
+
 def _normalize_issue_detail(row: dict) -> list[dict]:
     """Return one issue summary row followed by its comment rows."""
     labels = row.get("labels") or []
@@ -149,12 +199,12 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
-            "repository", "pr_detail", "issue_detail", "run_detail",
+            "repository", "pr_detail", "issue_detail", "run_detail", "release_detail",
         ),
         homepage="https://github.com",
         description=(
             "Repository summary, pull requests and issues with detail, my work, search, "
-            "Actions runs with detail, releases and alerts through the GitHub CLI."
+            "Actions runs with detail, releases with detail and alerts through the GitHub CLI."
         ),
     )
 
@@ -346,6 +396,17 @@ class GitHubForgeProvider(ForgeProvider):
                 "url": "",
             })
         return result[:limit]
+
+    def release_detail(self, tag: str) -> list[dict]:
+        """Return one release summary row, its notes row and its asset rows."""
+        tag = _require_tag(tag)
+        row = self._object(
+            "release", "view", tag,
+            "--json", (
+                "tagName,name,body,isDraft,isPrerelease,publishedAt,createdAt,url,assets"
+            ),
+        )
+        return _normalize_release_detail(row) if row else []
 
     def security_alerts(self, limit: int = 25) -> list[dict]:
         """Return open Dependabot and code-scanning alerts for the current repo."""

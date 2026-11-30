@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.96.0 source
+**Applies to:** v3.97.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -23,6 +23,7 @@
 - **Phase 3 daily-use read-only batch — done.** The Forge view adds **Load repository** (`gh repo view --json`), **Load actions** (`gh run list --json`), **Load releases** (`gh release list --json`) and a numeric **Pull request detail** inspector (`gh pr view --json` plus `gh pr checks --json`). All are capability-gated, user-initiated and background-loaded, with error/**Retry** and no credential reads. Releases have no browser link because the list command does not return URLs.
 - **Phase 3 issue detail — done.** A numeric **Issue detail** inspector uses `gh issue view --json` to show the issue summary with labels followed by its comments. It reuses the generalized detail widget and the same background, error/**Retry** and browser-open boundaries as PR detail; comment bodies are collapsed and capped so a single comment cannot flood the table.
 - **Phase 3 Actions run detail — done.** A numeric **Actions run detail** inspector uses `gh run view --json` to show a workflow run with its conclusion, event and branch followed by one row per job. It reuses the generalized detail widget and requests only run/job metadata, never log output.
+- **Phase 3 release detail — done.** A **Release detail** inspector takes a release tag and uses `gh release view --json` to show the release summary, its notes and its assets. Tags are validated as a single no-whitespace argv value, and asset rows deliberately carry no browser link so selecting one cannot trigger a download.
 - **Phase 4 agent config detection — done.** A local-only scanner detects `AGENTS.md`, `CLAUDE.md`, `.claude/`, Copilot, Cursor, Aider, Gemini and Windsurf instructions, marks repositories agent-enabled and exposes a Home/palette "Agent readiness" center with JSON export. No Git command or network call is involved.
 - **Phase 4 agent attribution — done.** A read-only Git service parses `Co-authored-by`, `Generated-by`, `Authored-by` and `Assisted-by` trailers plus bot authors, reporting agent-authored share, agents, files touched and recent samples in a Home/palette center with JSON export.
 - **Phase 4 prompt library — done.** Local, non-secret JSON recipes support global or repo-scoped prompts, tags, `{{repo}}`/`{{branch}}`/`{{task}}`/`{{name}}` rendering, argv-only command previews, clipboard copy and merge-on-import. No agent is launched and no credential is stored.
@@ -76,7 +77,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.96.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.97.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

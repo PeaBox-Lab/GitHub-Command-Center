@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.97.0
+- Added a capability-gated **Release detail** inspector to the Forge view. GitHub uses `gh release view --json` to return one release summary row, a notes row and one row per asset with type and download count.
+- Generalized the by-number detail widget to accept text identifiers as well as numbers, with tag validation that rejects whitespace, leading hyphens and values over 128 characters.
+- Asset rows intentionally carry no browser link so selecting one cannot start a download.
+- Extended the shared `ForgeProvider` contract and tests with `release_detail`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.96.0
 - Added a capability-gated **Actions run detail** inspector to the Forge view. GitHub uses `gh run view --json` to return one workflow-run summary row with conclusion, event and branch, followed by one row per job with its status.
 - Only run and job metadata is requested; no log output is fetched.

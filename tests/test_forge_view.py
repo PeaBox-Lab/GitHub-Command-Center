@@ -16,7 +16,8 @@ class FakeProvider:
         kind = "forge"
         capabilities = (
             "pull_requests", "issues", "my_work", "search", "repository",
-            "pr_detail", "issue_detail", "run_detail", "actions", "releases",
+            "pr_detail", "issue_detail", "run_detail", "release_detail",
+            "actions", "releases",
         )
         homepage = "https://example.invalid"
         description = "Test provider"
@@ -36,6 +37,8 @@ class FakeProvider:
         self.issue_detail_args = ()
         self.run_detail_calls = 0
         self.run_detail_args = ()
+        self.release_detail_calls = 0
+        self.release_detail_args = ()
         self.action_calls = 0
         self.release_calls = 0
 
@@ -145,6 +148,21 @@ class FakeProvider:
             {
                 "kind": "Job", "number": 1, "title": "build", "state": "success",
                 "author": "", "url": "https://example.invalid/actions/1",
+            },
+        ]
+
+    def release_detail(self, tag):
+        self.release_detail_calls += 1
+        self.release_detail_args = (tag,)
+        return [
+            {
+                "kind": "Release", "number": tag, "title": f"Release {tag}",
+                "state": "published", "author": "2026-01-03",
+                "url": f"https://example.invalid/releases/tag/{tag}",
+            },
+            {
+                "kind": "Asset", "number": 5, "title": "app.zip", "state": "zip",
+                "author": 12, "url": "",
             },
         ]
 
@@ -562,6 +580,49 @@ def test_forge_view_loads_run_detail_only_on_request(tmp_path, monkeypatch):
         assert provider.run_detail_args == (998877,)
         assert any("Run 998877" in str(row) for row in values)
         assert any("build" in str(row) for row in values)
+    finally:
+        app.destroy()
+
+
+def test_forge_view_loads_release_detail_only_on_request(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.release_detail_calls == 0
+
+        view = app._views["forge"][1]
+        widget = view._review_widgets["release_detail"][0]
+        widget._gccc_number.delete(0, "end")
+        widget._gccc_number.insert(0, "v3.96.0")
+        widget._gccc_button.invoke()
+
+        values = []
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("app.zip" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.release_detail_args == ("v3.96.0",)
+        assert any("Release v3.96.0" in str(row) for row in values)
+        assert any("app.zip" in str(row) for row in values)
     finally:
         app.destroy()
 

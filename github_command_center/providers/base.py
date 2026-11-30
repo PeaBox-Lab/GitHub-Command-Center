@@ -87,6 +87,9 @@ class ForgeProvider(Protocol):
     def run_detail(self, number: int) -> list[dict]:
         """Return a workflow-run summary row followed by its job rows."""
 
+    def release_detail(self, tag: str) -> list[dict]:
+        """Return a release summary row, its notes row and its asset rows."""
+
 
 class ToolProvider(Protocol):
     """A developer tool that contributes commands to the palette."""

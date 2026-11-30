@@ -32,6 +32,7 @@ class ForgeView(BaseView):
             "pull_request_detail": [],
             "issue_detail": [],
             "run_detail": [],
+            "release_detail": [],
             "actions": [],
             "releases": [],
         }
@@ -48,7 +49,7 @@ class ForgeView(BaseView):
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
             "repository": [], "pull_request_detail": [], "issue_detail": [],
-            "run_detail": [], "actions": [], "releases": [],
+            "run_detail": [], "release_detail": [], "actions": [], "releases": [],
         }
         self._render()
 
@@ -277,6 +278,15 @@ class ForgeView(BaseView):
                 method="run_detail",
                 placeholder="Enter a run ID, then press Load details",
             )
+        if "release_detail" in provider.info.capabilities:
+            self._render_detail(
+                box, provider,
+                kind="release_detail",
+                title="Release detail",
+                method="release_detail",
+                placeholder="Enter a release tag, then press Load details",
+                numeric=False,
+            )
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -454,8 +464,9 @@ class ForgeView(BaseView):
         title: str,
         method: str,
         placeholder: str,
+        numeric: bool = True,
     ) -> None:
-        """Render a by-number inspector that loads only on user request."""
+        """Render a by-identifier inspector that loads only on user request."""
         tk.Label(
             box,
             text=title,
@@ -465,7 +476,7 @@ class ForgeView(BaseView):
         ).pack(anchor="w", padx=14, pady=(4, 0))
         controls = tk.Frame(box, bg=self.colors["card"])
         controls.pack(fill="x", padx=14, pady=(4, 0))
-        number_entry = tk.Entry(controls, width=10)
+        number_entry = tk.Entry(controls, width=24 if not numeric else 10)
         number_entry.pack(side="left", padx=(0, 6))
 
         widget = tree(
@@ -482,7 +493,7 @@ class ForgeView(BaseView):
         button = action_button(
             controls,
             "Load details",
-            lambda: self._run_detail(provider, widget, button, method, kind, placeholder),
+            lambda: self._run_detail(provider, widget, button, method, placeholder, numeric),
         )
         button.pack(side="right")
         open_button = action_button(
@@ -494,23 +505,42 @@ class ForgeView(BaseView):
         widget.insert("", "end", values=self._message_row(_DETAIL_COLUMNS, placeholder))
         number_entry.bind(
             "<Return>",
-            lambda _event: self._run_detail(provider, widget, button, method, kind, placeholder),
+            lambda _event: self._run_detail(provider, widget, button, method, placeholder, numeric),
         )
         widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault(kind, []).append(widget)
 
-    def _run_detail(self, provider, widget, button, method: str, kind: str, placeholder: str) -> None:
+    def _run_detail(
+        self,
+        provider,
+        widget,
+        button,
+        method: str,
+        placeholder: str,
+        numeric: bool = True,
+    ) -> None:
         entry = getattr(widget, "_gccc_number", None)
         raw = entry.get().strip() if entry and entry.winfo_exists() else ""
-        try:
-            number = int(raw)
-        except (TypeError, ValueError):
-            self.app.set_status("Enter a numeric item number")
-            return
-        if number <= 0:
-            self.app.set_status("Enter a positive item number")
-            return
+        if numeric:
+            try:
+                value = int(raw)
+            except (TypeError, ValueError):
+                self.app.set_status("Enter a numeric item number")
+                return
+            if value <= 0:
+                self.app.set_status("Enter a positive item number")
+                return
+        else:
+            if (
+                not raw
+                or len(raw) > 128
+                or raw.startswith("-")
+                or any(char.isspace() for char in raw)
+            ):
+                self.app.set_status("Enter a release tag without spaces (at most 128 characters)")
+                return
+            value = raw
         self._load_review_rows(
             provider,
             method,
@@ -519,7 +549,7 @@ class ForgeView(BaseView):
             "Load details",
             placeholder,
             _DETAIL_COLUMNS,
-            lambda: (number,),
+            lambda: (value,),
         )
 
     def _render_review_queue(

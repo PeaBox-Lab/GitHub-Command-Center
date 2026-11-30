@@ -284,6 +284,43 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.run_detail("abc")
 
+    def test_release_detail_includes_notes_and_assets(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps({
+                "tagName": "v3.96.0", "name": "Release 3.96", "body": "  New\nfeatures  ",
+                "isDraft": False, "isPrerelease": True,
+                "publishedAt": "2026-01-03T00:00:00Z",
+                "url": "https://github.com/acme/app/releases/tag/v3.96.0",
+                "assets": [
+                    {"id": 5, "name": "app.zip", "contentType": "application/zip",
+                     "downloadCount": 12},
+                    "not-a-dict",
+                ],
+            })
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.release_detail("v3.96.0")
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0]["kind"], "Release")
+        self.assertEqual(rows[0]["number"], "v3.96.0")
+        self.assertEqual(rows[0]["state"], "prerelease")
+        self.assertEqual(rows[0]["author"], "2026-01-03T00:00:00Z")
+        self.assertEqual(rows[1]["kind"], "Notes")
+        self.assertEqual(rows[1]["title"], "New features")
+        self.assertEqual(rows[2]["kind"], "Asset")
+        self.assertEqual(rows[2]["title"], "app.zip")
+        self.assertEqual(rows[2]["state"], "application/zip")
+        self.assertEqual(rows[2]["author"], "12")
+        self.assertEqual(rows[2]["url"], "", "asset rows must not trigger downloads")
+        self.assertEqual(calls[0][:3], ("gh", "release", "view"))
+        self.assertEqual(calls[0][3], "v3.96.0")
+        for bad in ("", "has space", "-flag", "x" * 129):
+            with self.assertRaises(ValueError):
+                provider.release_detail(bad)
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
@@ -296,6 +333,7 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.pr_detail(1), [])
         self.assertEqual(provider.issue_detail(1), [])
         self.assertEqual(provider.run_detail(1), [])
+        self.assertEqual(provider.release_detail("v1"), [])
         self.assertEqual(provider.workflows(), [])
 
 
@@ -500,6 +538,7 @@ class ProviderRegistryTests(unittest.TestCase):
             (
                 "pull_requests", "actions", "security", "releases", "issues",
                 "my_work", "search", "repository", "pr_detail", "issue_detail", "run_detail",
+                "release_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))
