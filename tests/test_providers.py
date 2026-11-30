@@ -237,6 +237,28 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.pr_detail(0)
 
+    def test_pr_files_uses_name_only_diff_lines(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return "src/app.py\n  docs/readme.md  \n\n"
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.pr_files(12)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([row["kind"] for row in rows], ["File", "File"])
+        self.assertEqual([row["number"] for row in rows], [1, 2])
+        self.assertEqual(rows[0]["title"], "src/app.py")
+        self.assertEqual(rows[1]["title"], "docs/readme.md")
+        self.assertEqual(rows[0]["url"], "")
+        self.assertEqual(calls[0][:3], ("gh", "pr", "diff"))
+        self.assertEqual(calls[0][3], "12")
+        self.assertIn("--name-only", calls[0])
+        self.assertEqual(calls[0][-2:], ("--color", "never"))
+        with self.assertRaises(ValueError):
+            provider.pr_files("abc")
+
     def test_issue_detail_includes_summary_and_comments(self):
         calls = []
 
@@ -565,8 +587,8 @@ class ProviderRegistryTests(unittest.TestCase):
             self.registry.capabilities("forge"),
             (
                 "pull_requests", "actions", "security", "releases", "issues",
-                "my_work", "search", "repository", "repo_list", "pr_detail", "issue_detail",
-                "run_detail", "release_detail",
+                "my_work", "search", "repository", "repo_list", "pr_detail", "pr_files",
+                "issue_detail", "run_detail", "release_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

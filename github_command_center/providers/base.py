@@ -84,6 +84,9 @@ class ForgeProvider(Protocol):
     def pr_detail(self, number: int) -> list[dict]:
         """Return a PR summary row followed by its check rows."""
 
+    def pr_files(self, number: int) -> list[dict]:
+        """Return normalized file rows changed by a pull request."""
+
     def issue_detail(self, number: int) -> list[dict]:
         """Return an issue summary row followed by its comment rows."""
 

@@ -31,6 +31,7 @@ class ForgeView(BaseView):
             "repository": [],
             "repo_list": [],
             "pull_request_detail": [],
+            "pull_request_files": [],
             "issue_detail": [],
             "run_detail": [],
             "release_detail": [],
@@ -49,7 +50,8 @@ class ForgeView(BaseView):
             child.destroy()
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
-            "repository": [], "repo_list": [], "pull_request_detail": [], "issue_detail": [],
+            "repository": [], "repo_list": [], "pull_request_detail": [],
+            "pull_request_files": [], "issue_detail": [],
             "run_detail": [], "release_detail": [], "actions": [], "releases": [],
         }
         self._render()
@@ -277,6 +279,14 @@ class ForgeView(BaseView):
                 title="Pull request detail",
                 method="pr_detail",
                 placeholder="Enter a PR number, then press Load details",
+            )
+        if "pr_files" in provider.info.capabilities:
+            self._render_detail(
+                box, provider,
+                kind="pr_files",
+                title="Pull request files",
+                method="pr_files",
+                placeholder="Enter a PR number, then press Load files",
             )
         if "issue_detail" in provider.info.capabilities:
             self._render_detail(

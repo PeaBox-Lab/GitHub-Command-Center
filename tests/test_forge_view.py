@@ -24,7 +24,7 @@ class FakeProvider:
         kind = "forge"
         capabilities = (
             "pull_requests", "issues", "my_work", "search", "repository", "repo_list",
-            "pr_detail", "issue_detail", "run_detail", "release_detail",
+            "pr_detail", "pr_files", "issue_detail", "run_detail", "release_detail",
             "actions", "releases",
         )
         homepage = "https://example.invalid"
@@ -42,6 +42,8 @@ class FakeProvider:
         self.repo_list_calls = 0
         self.detail_calls = 0
         self.detail_args = ()
+        self.pr_files_calls = 0
+        self.pr_files_args = ()
         self.issue_detail_calls = 0
         self.issue_detail_args = ()
         self.run_detail_calls = 0
@@ -180,6 +182,14 @@ class FakeProvider:
                 "kind": "Asset", "number": 5, "title": "app.zip", "state": "zip",
                 "author": 12, "url": "",
             },
+        ]
+
+    def pr_files(self, number):
+        self.pr_files_calls += 1
+        self.pr_files_args = (number,)
+        return [
+            {"kind": "File", "number": 1, "title": "src/app.py", "state": "", "author": "", "url": ""},
+            {"kind": "File", "number": 2, "title": "tests/test_app.py", "state": "", "author": "", "url": ""},
         ]
 
     def actions(self, limit=25):
@@ -515,6 +525,11 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         view._review_widgets["releases"][0]._gccc_load_button.invoke()
         assert provider.release_calls == 1
         assert any("Release 2" in str(row) for row in wait_for("releases", "Release 2"))
+
+        view._review_widgets["pr_files"][0]._gccc_load_button.invoke()
+        assert provider.pr_files_calls == 1
+        assert any("src/app.py" in str(row) for row in wait_for("pr_files", "src/app.py"))
+
     finally:
         app.destroy()
 

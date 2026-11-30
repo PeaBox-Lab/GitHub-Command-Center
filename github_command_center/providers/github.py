@@ -212,13 +212,14 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
-            "repository", "repo_list", "pr_detail", "issue_detail", "run_detail",
+            "repository", "repo_list", "pr_detail", "pr_files", "issue_detail", "run_detail",
             "release_detail",
         ),
         homepage="https://github.com",
         description=(
-            "Repository summary and portfolio, pull requests and issues with detail, my work, "
-            "search, Actions runs with detail, releases with detail and alerts through the GitHub CLI."
+            "Repository summary and portfolio, pull requests with detail and changed files, "
+            "issues with detail, my work, search, Actions runs with detail, releases with "
+            "detail and alerts through the GitHub CLI."
         ),
     )
 
@@ -241,6 +242,14 @@ class GitHubForgeProvider(ForgeProvider):
         except (ValueError, OSError):
             return {}
         return value if isinstance(value, dict) else {}
+
+    def _lines(self, *args: str) -> list[str]:
+        """Return non-empty lines from a read-only CLI command."""
+        try:
+            output = self._runner(("gh", *args))
+        except (ValueError, OSError):
+            return []
+        return [line.strip() for line in output.splitlines() if line.strip()]
 
     def repository(self) -> list[dict]:
         """Return one normalized summary row for the current repository."""
@@ -307,6 +316,26 @@ class GitHubForgeProvider(ForgeProvider):
                 "url": check.get("link", ""),
             })
         return rows
+
+    def pr_files(self, number: int) -> list[dict]:
+        """Return one row per file changed by a pull request, without patch text."""
+        number = _require_number(number)
+        lines = self._lines(
+            "pr", "diff", str(number),
+            "--name-only",
+            "--color", "never",
+        )[:200]
+        return [
+            {
+                "kind": "File",
+                "number": index,
+                "title": line[:300],
+                "state": "",
+                "author": "",
+                "url": "",
+            }
+            for index, line in enumerate(lines, start=1)
+        ]
 
     def issue_detail(self, number: int) -> list[dict]:
         """Return one issue summary row followed by its comment rows."""
