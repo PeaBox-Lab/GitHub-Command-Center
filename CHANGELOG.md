@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.93.0
+- Added an on-demand **Search** panel to the Forge view for providers that report the `search` capability. GitHub uses `gh search issues --json`, `gh search prs --json` and `gh search repos --json`.
+- Added a fixed scope selector for Issues, Pull requests and Repositories; the query is passed as one argv value after `--`, never through a shell.
+- Search results are normalized to the shared row shape and reuse background loading, error/**Retry** and **Open selected** / double-click behavior.
+- No query is sent while the view renders, and no credential is read or stored by GCC.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.92.0
 - Added an on-demand **My work** queue to the Forge view for providers that report the `my_work` capability. GitHub combines `gh issue status --json` and `gh pr status --json` into one read-only inbox.
 - The queue shows type, bucket, number, title, state and author, and reuses the existing background loader, error/**Retry** behavior and **Open selected** action.

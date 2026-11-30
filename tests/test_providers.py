@@ -97,11 +97,49 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(calls[1][:3], ("gh", "pr", "status"))
         self.assertTrue(all("--jq" in call for call in calls))
 
+    def test_search_normalizes_issues_and_repositories(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            if "repos" in args:
+                return json.dumps([{
+                    "fullName": "acme/cli", "name": "cli", "url": "https://github.com/acme/cli",
+                    "visibility": "PUBLIC", "language": "Python",
+                    "owner": {"login": "acme"},
+                }])
+            return json.dumps([{
+                "number": 21, "title": "Crash on startup", "state": "OPEN",
+                "author": {"login": "dev"}, "url": "https://github.com/acme/app/issues/21",
+                "repository": {"nameWithOwner": "acme/app"},
+            }])
+
+        provider = GitHubForgeProvider(runner)
+        issues = provider.search("bug label:crash", "issues", 7)
+        repos = provider.search("cli", "repos", 3)
+        self.assertEqual(issues[0]["kind"], "Issue")
+        self.assertEqual(issues[0]["repository"], "acme/app")
+        self.assertEqual(issues[0]["author"], {"login": "dev"})
+        self.assertEqual(calls[0][:3], ("gh", "search", "issues"))
+        self.assertIn("--", calls[0])
+        self.assertEqual(calls[0][-1], "bug label:crash")
+        self.assertIn("7", calls[0])
+        self.assertEqual(repos[0]["kind"], "Repository")
+        self.assertEqual(repos[0]["title"], "acme/cli")
+        self.assertEqual(repos[0]["state"], "public")
+        self.assertEqual(repos[0]["author"], {"login": "acme"})
+        self.assertEqual(calls[1][:3], ("gh", "search", "repos"))
+        with self.assertRaises(ValueError):
+            provider.search("", "issues")
+        with self.assertRaises(ValueError):
+            provider.search("cli", "unknown")
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
         self.assertEqual(provider.issues(), [])
         self.assertEqual(provider.my_work(), [])
+        self.assertEqual(provider.search("cli"), [])
         self.assertEqual(provider.workflows(), [])
 
 
@@ -303,7 +341,10 @@ class ProviderRegistryTests(unittest.TestCase):
         self.registry.register_launcher(launcher)
         self.assertEqual(
             self.registry.capabilities("forge"),
-            ("pull_requests", "actions", "security", "releases", "issues", "my_work"),
+            (
+                "pull_requests", "actions", "security", "releases", "issues",
+                "my_work", "search",
+            ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))
         self.assertEqual(self.registry.capabilities("app"), ("browser",))

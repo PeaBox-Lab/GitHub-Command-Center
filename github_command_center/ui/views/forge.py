@@ -4,8 +4,16 @@ from __future__ import annotations
 
 import tkinter as tk
 import webbrowser
+from tkinter import ttk
 
 from .base import BaseView, action_button, card, empty_state, tree
+
+_SEARCH_SCOPE_KEYS = {
+    "Issues": "issues",
+    "Pull requests": "prs",
+    "Repositories": "repos",
+}
+_SEARCH_COLUMNS = ("kind", "number", "title", "state", "repository", "author")
 
 
 class ForgeView(BaseView):
@@ -17,6 +25,7 @@ class ForgeView(BaseView):
             "pull_requests": [],
             "issues": [],
             "my_work": [],
+            "search": [],
         }
 
     def build(self):
@@ -28,7 +37,9 @@ class ForgeView(BaseView):
     def refresh(self):
         for child in self.root.winfo_children():
             child.destroy()
-        self._review_widgets = {"pull_requests": [], "issues": [], "my_work": []}
+        self._review_widgets = {
+            "pull_requests": [], "issues": [], "my_work": [], "search": []
+        }
         self._render()
 
     def _render(self):
@@ -213,6 +224,8 @@ class ForgeView(BaseView):
                 widths={"kind": 110, "category": 120, "number": 60, "title": 360,
                         "state": 90, "author": 140},
             )
+        if "search" in provider.info.capabilities:
+            self._render_search(box, provider)
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -245,6 +258,120 @@ class ForgeView(BaseView):
 
     def _configure(self, provider_id: str) -> None:
         self.app.open_forge_connections(provider_id)
+
+    def _render_search(self, box, provider) -> None:
+        """Render a query box whose results load only on an explicit search."""
+        tk.Label(
+            box,
+            text="Search",
+            bg=self.colors["card"],
+            fg=self.colors["text"],
+            font=("Segoe UI Semibold", 10),
+        ).pack(anchor="w", padx=14, pady=(4, 0))
+        controls = tk.Frame(box, bg=self.colors["card"])
+        controls.pack(fill="x", padx=14, pady=(4, 0))
+
+        query_entry = tk.Entry(controls, width=38)
+        query_entry.pack(side="left", padx=(0, 6))
+        query_entry.insert(0, "")
+        scope_var = tk.StringVar(value="Issues")
+        scope = ttk.Combobox(
+            controls,
+            textvariable=scope_var,
+            values=tuple(_SEARCH_SCOPE_KEYS),
+            state="readonly",
+            width=16,
+        )
+        scope.pack(side="left", padx=(0, 6))
+
+        widget = tree(
+            box,
+            _SEARCH_COLUMNS,
+            {
+                "kind": "Type", "number": "#", "title": "Title", "state": "State",
+                "repository": "Repository", "author": "Author",
+            },
+            {
+                "kind": 110, "number": 60, "title": 330, "state": 90,
+                "repository": 180, "author": 130,
+            },
+        )
+        widget._gccc_urls: dict[str, str] = {}
+        widget._gccc_query = query_entry
+        widget._gccc_scope = scope
+        search_button = action_button(
+            controls, "Search", lambda: self._run_search(provider, widget)
+        )
+        search_button.pack(side="right")
+        open_button = action_button(
+            controls, "Open selected", lambda: self._open_selected_url(widget)
+        )
+        open_button.pack(side="right", padx=6)
+        widget._gccc_button = search_button
+        widget._gccc_open_button = open_button
+        widget.insert(
+            "", "end",
+            values=("", "", "Enter a query and press Search to fetch results", "", "", ""),
+        )
+        query_entry.bind("<Return>", lambda _event: self._run_search(provider, widget))
+        widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+        self._review_widgets.setdefault("search", []).append(widget)
+
+    def _run_search(self, provider, widget) -> None:
+        if not widget.winfo_exists():
+            return
+        query_entry = getattr(widget, "_gccc_query", None)
+        scope_widget = getattr(widget, "_gccc_scope", None)
+        button = getattr(widget, "_gccc_button", None)
+        query = query_entry.get().strip() if query_entry and query_entry.winfo_exists() else ""
+        if not query:
+            self.app.set_status("Type a search query first")
+            return
+        scope_label = (
+            scope_widget.get()
+            if scope_widget and scope_widget.winfo_exists()
+            else "Issues"
+        )
+        scope = _SEARCH_SCOPE_KEYS.get(scope_label, "issues")
+        if button and button.winfo_exists():
+            button.config(state="disabled", text="Searching…")
+        self.app.set_status(f"Searching {scope_label.lower()} for {query}…")
+        self.app.run_provider_call(
+            provider,
+            "search",
+            lambda rows, error=None: self._fill_search_rows(widget, button, rows, error),
+            query,
+            scope,
+            25,
+        )
+
+    def _fill_search_rows(self, widget, button, rows, error: str | None = None) -> None:
+        if not widget.winfo_exists():
+            return
+        for item in widget.get_children():
+            widget.delete(item)
+        urls = getattr(widget, "_gccc_urls", {})
+        urls.clear()
+        if error:
+            widget.insert(
+                "", "end", values=("", "", f"Could not search: {error}", "", "", "")
+            )
+            if button and button.winfo_exists():
+                button.config(state="normal", text="Retry")
+            return
+        for row in rows:
+            item = widget.insert(
+                "", "end", values=self._row_values(row, _SEARCH_COLUMNS)
+            )
+            urls[item] = str(row.get("url") or "")
+        if not rows:
+            widget.insert(
+                "", "end", values=("", "", "No matches found", "", "", "")
+            )
+        if button and button.winfo_exists():
+            button.config(state="normal", text="Search")
+        self.app.set_status(f"Found {len(rows)} search result{'s' if len(rows) != 1 else ''}")
 
     def _render_review_queue(
         self,

@@ -14,7 +14,7 @@ class FakeProvider:
         id = "fake"
         name = "Fake Forge"
         kind = "forge"
-        capabilities = ("pull_requests", "issues", "my_work")
+        capabilities = ("pull_requests", "issues", "my_work", "search")
         homepage = "https://example.invalid"
         description = "Test provider"
 
@@ -24,6 +24,8 @@ class FakeProvider:
         self.calls = 0
         self.issue_calls = 0
         self.work_calls = 0
+        self.search_calls = 0
+        self.search_args = ()
 
     def available(self):
         return True
@@ -63,6 +65,21 @@ class FakeProvider:
                 "state": "open",
                 "author": {"login": "tester"},
                 "url": "https://example.invalid/issues/12",
+            }
+        ]
+
+    def search(self, query, scope="issues", limit=25):
+        self.search_calls += 1
+        self.search_args = (query, scope, limit)
+        return [
+            {
+                "kind": "Issue",
+                "number": 42,
+                "title": f"Search hit for {query}",
+                "state": "open",
+                "repository": "acme/app",
+                "author": {"login": "tester"},
+                "url": "https://example.invalid/issues/42",
             }
         ]
 
@@ -266,6 +283,57 @@ def test_forge_view_loads_my_work_only_on_request(tmp_path, monkeypatch):
         widget.selection_set(widget.get_children()[0])
         widget._gccc_open_button.invoke()
         assert opened == ["https://example.invalid/issues/12"]
+    finally:
+        app.destroy()
+
+
+def test_forge_view_searches_only_on_request_and_opens_result(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    opened: list[str] = []
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(
+        "github_command_center.ui.views.forge.webbrowser.open", opened.append
+    )
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.search_calls == 0, "Rendering the Forge view called search"
+
+        view = app._views["forge"][1]
+        widget = view._review_widgets["search"][0]
+        widget._gccc_query.delete(0, "end")
+        widget._gccc_query.insert(0, "typo")
+        widget._gccc_scope.set("Repositories")
+        widget._gccc_button.invoke()
+        values: list[tuple] = []
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("Search hit for typo" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert provider.search_calls == 1
+        assert provider.search_args == ("typo", "repos", 25)
+        assert any("Search hit for typo" in str(row) for row in values)
+
+        widget.selection_set(widget.get_children()[0])
+        widget._gccc_open_button.invoke()
+        assert opened == ["https://example.invalid/issues/42"]
     finally:
         app.destroy()
 

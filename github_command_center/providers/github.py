@@ -18,15 +18,56 @@ _STATUS_JQ = (
     '{number: .number, title: .title, state: .state, author: .author, url: .url, category: $entry.key})'
 )
 
+_SEARCH_COMMANDS = {
+    "issues": ("issues", "Issue", "number,title,state,author,url,repository"),
+    "prs": ("prs", "Pull request", "number,title,state,author,url,repository"),
+    "repos": ("repos", "Repository", "fullName,name,description,url,visibility,language,owner"),
+}
+
+
+def _search_repository(value) -> str:
+    if isinstance(value, dict):
+        return str(
+            value.get("nameWithOwner")
+            or value.get("fullName")
+            or value.get("full_name")
+            or value.get("name")
+            or ""
+        )
+    return str(value or "")
+
+
+def _normalize_search_row(row: dict, kind: str) -> dict:
+    if kind == "Repository":
+        owner = row.get("owner") or {}
+        full_name = str(row.get("fullName") or row.get("name") or "")
+        return {
+            "kind": kind,
+            "number": "",
+            "title": full_name,
+            "state": str(row.get("visibility") or row.get("language") or "").lower(),
+            "repository": full_name,
+            "author": {
+                "login": owner.get("login", "") if isinstance(owner, dict) else str(owner)
+            },
+            "url": row.get("url", ""),
+        }
+    result = normalize_review_item(row)
+    result["kind"] = kind
+    result["repository"] = _search_repository(row.get("repository"))
+    return result
+
 
 class GitHubForgeProvider(ForgeProvider):
     info = ProviderInfo(
         id="github",
         name="GitHub",
         kind="forge",
-        capabilities=("pull_requests", "actions", "security", "releases", "issues", "my_work"),
+        capabilities=(
+            "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
+        ),
         homepage="https://github.com",
-        description="Pull requests, issues, my work, Actions and alerts through the GitHub CLI.",
+        description="Pull requests, issues, my work, search, Actions and alerts through the GitHub CLI.",
     )
 
     def __init__(self, runner: Runner):
@@ -73,6 +114,23 @@ class GitHubForgeProvider(ForgeProvider):
                 row["category"] = str(item.get("category") or "").replace("_", " ")
                 rows.append(row)
         return rows[:limit]
+
+    def search(self, query: str, scope: str = "issues", limit: int = 25) -> list[dict]:
+        """Search issues, pull requests or repositories with a user-supplied query."""
+        query = str(query or "").strip()
+        if not query or len(query) > 200:
+            raise ValueError("Enter a search query of at most 200 characters")
+        spec = _SEARCH_COMMANDS.get(scope)
+        if spec is None:
+            raise ValueError(f"Unsupported search scope: {scope}")
+        command, kind, fields = spec
+        rows = self._rows(
+            "search", command,
+            "--json", fields,
+            "--limit", str(limit),
+            "--", query,
+        )
+        return [_normalize_search_row(row, kind) for row in rows][:limit]
 
     def workflows(self, limit: int = 10) -> list[dict]:
         return self._rows(

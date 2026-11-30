@@ -66,6 +66,9 @@ class ForgeProvider(Protocol):
     def my_work(self, limit: int = 25) -> list[dict]:
         """Return normalized rows from the forge's personal work inbox."""
 
+    def search(self, query: str, scope: str = "issues", limit: int = 25) -> list[dict]:
+        """Return normalized rows matching a user-supplied search query."""
+
 
 class ToolProvider(Protocol):
     """A developer tool that contributes commands to the palette."""
