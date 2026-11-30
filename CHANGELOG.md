@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.87.0
+- Added `--key`, `--package` and `--keys-file` to `gccc plugins install`, so signature-required policies can be satisfied in the same offline invocation as `verify`.
+- Made plugin install plans block when a manifest is already installed; overwriting now requires explicit `--replace` after reviewing the dry run.
+- Retained all cumulative features, dry-run gates, local-only verification and single-source versioning.
+
 ## v3.86.0
 - Made workspace profile import non-destructive by default: it merges by name, keeps unrelated local profiles, and only replaces everything after explicit confirmation.
 - Refreshed the shell's **★ Profiles** menu as soon as the full manager closes, so saved changes are visible immediately.

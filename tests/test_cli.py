@@ -380,6 +380,72 @@ def test_plugins_list_verify_and_install_are_dry_run_until_apply(tmp_path, capsy
     assert json.loads(out)["mode"] == "apply" and destination.exists()
 
 
+def test_plugin_install_exposes_verification_and_replace_flags():
+    args = cli.build_parser().parse_args(
+        [
+            "plugins", "install", "com.example.local", "--target", "/repo",
+            "--key", "publisher.key", "--package", "plugin.py",
+            "--keys-file", "keys.json", "--replace", "--apply",
+        ]
+    )
+    assert args.plugin_key == "publisher.key"
+    assert args.plugin_package == "plugin.py"
+    assert args.plugin_keys_file == "keys.json"
+    assert args.plugin_replace is True and args.apply is True
+
+
+def test_plugin_catalog_reuses_install_verification_flags(monkeypatch):
+    args = cli.build_parser().parse_args(
+        [
+            "plugins", "install", "com.example.local", "--target", "/repo",
+            "--key", "publisher.key", "--package", "plugin.py", "--keys-file", "keys.json",
+        ]
+    )
+    captured: dict = {}
+    monkeypatch.setattr(cli, "PluginCatalogService", lambda **kwargs: captured.update(kwargs))
+
+    cli._plugin_catalog(args, {})
+
+    assert captured["verification_key"] == "publisher.key"
+    assert captured["package"] == "plugin.py"
+    assert captured["keyring_path"] == "keys.json"
+
+
+def test_plugin_install_passes_explicit_replace_to_the_plan(tmp_path, capsys, monkeypatch):
+    calls: dict = {}
+    entry = SimpleNamespace(plugin_id="demo", name="Demo", to_dict=lambda: {"plugin_id": "demo"})
+    plan = SimpleNamespace(
+        allowed=True,
+        action="replace",
+        destination="installed.json",
+        reason="Reviewed local manifest",
+        errors=(),
+        to_dict=lambda: {"action": "replace"},
+    )
+    result = SimpleNamespace(
+        ok=True,
+        destination="installed.json",
+        reason="Installed reviewed local manifest",
+        to_dict=lambda: {"ok": True},
+    )
+    service = SimpleNamespace(
+        get=lambda _plugin_id: entry,
+        install_plan=lambda _entry, _target, *, replace: (
+            calls.update(replace=replace) or plan
+        ),
+        install=lambda _plan: result,
+    )
+    monkeypatch.setattr(cli, "_plugin_catalog", lambda _args, _prefs: (service, "catalog", "keys"))
+
+    code, out, _err = _run(
+        capsys,
+        ["plugins", "install", "demo", "--target", str(tmp_path), "--replace", "--apply", "--json"],
+    )
+
+    assert code == 0 and json.loads(out)["mode"] == "apply"
+    assert calls["replace"] is True
+
+
 def test_editor_plans_then_applies_reviewed_tasks_and_blocks_jsonc(tmp_path, capsys):
     repo = tmp_path / "demo"
     (repo / ".git").mkdir(parents=True)

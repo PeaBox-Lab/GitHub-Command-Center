@@ -1,4 +1,4 @@
-# GitHub Command Center v3.86.0
+# GitHub Command Center v3.87.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.86.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.86.0.sha256`.
+1. Download `github_command_center_python_v3.87.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.87.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -225,6 +225,8 @@ gccc plugins trust --publisher "Example Labs" --key C:/keys/publisher.key --appl
 gccc plugins verify com.githubcc.git-status --key C:/keys/publisher.key --package C:/packages/plugin.zip
 gccc plugins install com.githubcc.git-status --target C:/src/demo
 gccc plugins install com.githubcc.git-status --target C:/src/demo --apply
+gccc plugins install com.githubcc.git-status --target C:/src/demo --apply --replace
+gccc plugins install com.githubcc.git-status --target C:/src/demo --key C:/keys/publisher.key --package C:/packages/plugin.zip --apply
 gccc editor vscode --target C:/src/demo         # plan local editor tasks
 gccc editor vscode --target C:/src/demo --apply # write the reviewed tasks file
 gccc editor cursor --target C:/src/demo         # Cursor reads the same tasks file
@@ -263,13 +265,13 @@ Numbers `1`-`9` are shortcuts for most panels; `plugins` and `editor` are typed 
 - an optional user catalog at `~/.gccc-plugin-catalog.json` (or `--catalog FILE`), containing a `plugins` array of manifest-version-1 objects;
 - project manifests already stored under `<repo>/.git/gccc-plugins/*.json` in configured workspace roots.
 
-Every entry is assessed with the same allowlist, permission and trust rules as the desktop Plugin Manager. Trusted publishers and signature policy come only from `~/.gccc-plugin-trust.json`; nothing is trusted automatically. `plugins list --query TEXT`, `--allowed-only`, `plugins verify ID` and `plugins install ID --target REPO` are read-only or dry-run by default. `plugins install ... --apply` copies the reviewed JSON into the target repository's `.git/gccc-plugins` folder; it never executes the plugin command.
+Every entry is assessed with the same allowlist, permission and trust rules as the desktop Plugin Manager. Trusted publishers and signature policy come only from `~/.gccc-plugin-trust.json`; nothing is trusted automatically. `plugins list --query TEXT`, `--allowed-only`, `plugins verify ID` and `plugins install ID --target REPO` are read-only or dry-run by default. `plugins install ... --apply` copies the reviewed JSON into the target repository's `.git/gccc-plugins` folder; it never executes the plugin command. If a manifest is already installed, the plan is blocked until you review it and pass `--replace`.
 
 #### Offline publisher verification
 
 `gccc plugins trust --publisher NAME --key FILE` pins a publisher by the **SHA-256 fingerprint** of a verification key you already own. GCC writes only that fingerprint to `~/.gccc-plugin-keys.json` (or `--keys-file FILE`); the key bytes are read for the single operation and never stored. `plugins trust --list`, `--publisher NAME --remove` and `--apply` follow the same dry-run-then-confirm rule as other mutations.
 
-`gccc plugins verify ID --key FILE [--package FILE]` checks the manifest's HMAC signature against the pinned publisher fingerprint and, when supplied, checks a local package file against the manifest's declared SHA-256. Results are `verified`, `unverified` or `invalid`; an `invalid` verification blocks installation even if `--apply` is used. No key, package or catalog is downloaded from anywhere. When the trust policy requires signatures, an entry is blocked unless it verifies successfully in the same local invocation.
+`gccc plugins verify ID --key FILE [--package FILE]` checks the manifest's HMAC signature against the pinned publisher fingerprint and, when supplied, checks a local package file against the manifest's declared SHA-256. Results are `verified`, `unverified` or `invalid`; an `invalid` verification blocks installation even if `--apply` is used. `plugins install` accepts the same `--key`, `--package` and `--keys-file` flags, so a signature-required policy can be satisfied in the same local invocation without storing key material. No key, package or catalog is downloaded from anywhere. When the trust policy requires signatures, an entry is blocked unless it verifies successfully.
 
 ### Editor task adapters
 
@@ -441,7 +443,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.86.0** — Artifact: `github_command_center_python_v3.86.0.zip`
+Current version: **3.87.0** — Artifact: `github_command_center_python_v3.87.0.zip`
 
 ## Cumulative release lineage
 

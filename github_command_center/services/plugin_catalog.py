@@ -274,7 +274,9 @@ class PluginCatalogService:
                 return entry
         return None
 
-    def install_plan(self, entry: CatalogEntry, repository: str | Path) -> PluginInstallPlan:
+    def install_plan(
+        self, entry: CatalogEntry, repository: str | Path, *, replace: bool = False
+    ) -> PluginInstallPlan:
         repo = Path(repository).expanduser()
         destination = repo / ".git" / "gccc-plugins" / f"{entry.plugin_id}.json"
         errors = list(entry.errors)
@@ -282,7 +284,12 @@ class PluginCatalogService:
             errors.append("Target folder has no .git directory.")
         if not entry.allowed:
             errors.append("Plugin assessment blocks installation.")
-        action = "replace" if destination.exists() else "install"
+        exists = destination.exists()
+        action = "replace" if exists else "install"
+        if exists and not replace:
+            errors.append(
+                "An installed manifest already exists; review it and rerun with --replace to overwrite."
+            )
         allowed = not errors
         reason = (
             "Reviewed manifest would be copied into .git/gccc-plugins; no command is run."

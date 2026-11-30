@@ -1,15 +1,14 @@
-# GitHub Command Center 3.86.0 Release Notes
+# GitHub Command Center 3.87.0 Release Notes
 
-Workspace profile safety release.
+Plugin install safety release.
 
 ## Fixes and safeguards
-- **Import no longer deletes saved profiles.** The Import dialog now offers Yes (replace all), No (merge, the safe default), and Cancel. Merge keeps unrelated local profiles and updates entries with matching names.
-- The unified shell's **★ Profiles** menu refreshes as soon as the full Workspace Profiles manager closes, so edits made there are immediately visible.
-- Active-profile matching now normalizes repository paths, so equivalent paths with different separators, dot segments or letter case still resolve to the right profile.
-- New profiles store an absolute repository path, and the shell keeps profile storage beside the local preferences file.
+- `gccc plugins install` now accepts the same `--key`, `--package` and `--keys-file` flags as `plugins verify`. When the local trust policy requires signatures, install can now verify the publisher HMAC and local package digest in the same offline invocation; key material is still never stored by GCC.
+- Installing over an existing `.git/gccc-plugins` manifest is now blocked in the dry-run plan until you explicitly pass `--replace`. This makes overwrites a reviewed decision instead of an implicit outcome of `--apply`.
+- No plugin is downloaded, executed, signed or implicitly trusted, and no account, network call or telemetry was added.
 
 ## Compatibility
-All v3.71-v3.85 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No account, network call, telemetry or new navigation view was added.
+All v3.71-v3.86 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained.
 
 ## Historical compatibility
-Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.86.0.
+Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.87.0.

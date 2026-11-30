@@ -167,7 +167,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Write the reviewed manifest. Without this flag nothing changes.",
     )
+    plugin_install.add_argument(
+        "--replace",
+        dest="plugin_replace",
+        action="store_true",
+        help="Allow replacing an already installed manifest. Without this flag installation is blocked.",
+    )
     plugin_install.add_argument("--catalog", dest="plugin_catalog", metavar="FILE", help="Additional user catalog JSON file.")
+    plugin_install.add_argument(
+        "--key", dest="plugin_key", metavar="FILE", help="Publisher verification key file; never stored by GCC."
+    )
+    plugin_install.add_argument(
+        "--package", dest="plugin_package", metavar="FILE", help="Local package file checked against the declared SHA-256."
+    )
+    plugin_install.add_argument("--keys-file", dest="plugin_keys_file", metavar="FILE", help="Publisher fingerprint file.")
     plugin_trust = plugin_commands.add_parser(
         "trust",
         parents=[_common_parser()],
@@ -283,6 +296,7 @@ def report_namespace(command: str, **overrides: object) -> argparse.Namespace:
         "plugin_query": "",
         "plugin_id": "",
         "plugin_target": "",
+        "plugin_replace": False,
         "plugin_catalog": None,
         "plugin_key": None,
         "plugin_package": None,
@@ -745,7 +759,9 @@ def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
         code = 0 if entry.allowed and (verification is None or verification.state != "invalid") else 1
         return payload, lines, code
 
-    plan = service.install_plan(entry, args.plugin_target)
+    plan = service.install_plan(
+        entry, args.plugin_target, replace=getattr(args, "plugin_replace", False)
+    )
     if not args.apply:
         payload = {"mode": "dry-run", "catalog": catalog, **plan.to_dict()}
         lines = [f"Install {entry.name} [{entry.plugin_id}] -> {plan.destination} ({plan.action})", plan.reason]

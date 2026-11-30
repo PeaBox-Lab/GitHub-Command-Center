@@ -103,7 +103,11 @@ def test_install_plan_dry_run_then_apply_copies_only_a_manifest(tmp_path):
     installed = json.loads(Path(plan.destination).read_text(encoding="utf-8"))
     assert installed["id"] == "com.githubcc.git-status"
     assert installed["enabled"] is True
-    assert service.install_plan(entry, repo).action == "replace"
+
+    repeat = service.install_plan(entry, repo)
+    assert repeat.action == "replace" and repeat.allowed is False
+    assert any("already exists" in error for error in repeat.errors)
+    assert service.install_plan(entry, repo, replace=True).allowed is True
 
 
 def test_blocked_install_is_refused_without_writing(tmp_path):

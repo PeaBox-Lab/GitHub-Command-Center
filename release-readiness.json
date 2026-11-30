@@ -1,5 +1,5 @@
 {
-  "version": "3.86.0",
+  "version": "3.87.0",
   "checks": {
     "pyproject_dynamic_version": true,
     "setuptools_version_attr": true,
