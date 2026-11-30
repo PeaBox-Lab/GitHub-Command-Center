@@ -108,6 +108,7 @@ class CommandCenterApp(tk.Tk):
         self.configure(bg=self.theme.palette["bg"])
         self._build_shell()
         self.bind("<Control-k>", lambda _e: self.open_palette())
+        self.bind("<Control-t>", lambda _e: self.cycle_theme())
         self.bind("<F5>", lambda _e: self.refresh_active())
         for index, (view_id, *_rest) in enumerate(NAVIGATION, start=1):
             if index <= 9:
@@ -123,24 +124,48 @@ class CommandCenterApp(tk.Tk):
 
     # ---------------------------------------------------------------- shell
     def _build_shell(self) -> None:
-        header = tk.Frame(self, bg=self.theme.palette["nav_bg"], height=68)
+        palette = self.theme.palette
+        header = tk.Frame(self, bg=palette["nav_bg"], height=68)
         self._header = header
         header.pack(fill="x")
         header.pack_propagate(False)
-        tk.Label(header, text="GCC", bg="#4f46e5", fg="white", font=("Segoe UI Semibold", 15), width=4).pack(side="left", padx=(14, 10), pady=15)
-        title = tk.Frame(header, bg=self.theme.palette["nav_bg"])
+        self._logo = tk.Label(
+            header,
+            text="GCC",
+            bg=palette["header_accent"],
+            fg=palette["nav_active_fg"],
+            font=("Segoe UI Semibold", 15),
+            width=4,
+        )
+        self._logo.pack(side="left", padx=(14, 10), pady=15)
+        title = tk.Frame(header, bg=palette["nav_bg"])
+        self._title_frame = title
         title.pack(side="left", fill="x", padx=(4, 12))
-        tk.Label(title, text="Command Center", bg=self.theme.palette["nav_bg"], fg="white", font=("Segoe UI Semibold", 16)).pack(anchor="w")
-        tk.Label(title, text="Local first · every repository · every tool", bg=self.theme.palette["nav_bg"], fg="#9ca3af", font=("Segoe UI", 9)).pack(anchor="w")
+        self._app_title = tk.Label(
+            title,
+            text="Command Center",
+            bg=palette["nav_bg"],
+            fg=palette["nav_active_fg"],
+            font=("Segoe UI Semibold", 16),
+        )
+        self._app_title.pack(anchor="w")
+        self._app_subtitle = tk.Label(
+            title,
+            text="Local first · every repository · every tool",
+            bg=palette["nav_bg"],
+            fg=palette["nav_muted"],
+            font=("Segoe UI", 9),
+        )
+        self._app_subtitle.pack(anchor="w")
 
         self.repo_button = tk.Button(
             header,
             textvariable=self._repo_label,
             command=self.choose_repo,
-            bg="#1f2937",
-            fg="#e5e7eb",
-            activebackground="#374151",
-            activeforeground="white",
+            bg=palette["nav_card"],
+            fg=palette["nav_text"],
+            activebackground=palette["nav_hover"],
+            activeforeground=palette["nav_active_fg"],
             relief="flat",
             font=("Segoe UI", 10),
             padx=14,
@@ -155,18 +180,18 @@ class CommandCenterApp(tk.Tk):
         self.theme_button = tk.Button(
             header,
             textvariable=self.theme_text,
-            command=self.toggle_theme,
-            bg="#1f2937",
-            fg="#e5e7eb",
-            activebackground="#374151",
-            activeforeground="white",
+            command=self.cycle_theme,
+            bg=palette["nav_card"],
+            fg=palette["nav_text"],
+            activebackground=palette["nav_hover"],
+            activeforeground=palette["nav_active_fg"],
             relief="flat",
             font=("Segoe UI", 10),
             padx=12,
             cursor="hand2",
         )
         self.theme_button.pack(side="right", padx=4, pady=16)
-        ttk.Button(header, text="Help", command=self.show_help).pack(side="right", padx=4, pady=16)
+        ttk.Button(header, text="? Help", command=self.show_help).pack(side="right", padx=4, pady=16)
 
         body = tk.Frame(self, bg=self.theme.palette["bg"])
         self._body = body
@@ -175,10 +200,26 @@ class CommandCenterApp(tk.Tk):
         # Left rail: one obvious destination per row. The active row is
         # highlighted and the content area uses real notebook tabs, so a
         # navigation change is visible in two places at once.
-        self.nav = tk.Frame(body, bg=self.theme.palette["nav_bg"], width=228)
+        palette = self.theme.palette
+        self.nav = tk.Frame(body, bg=palette["nav_bg"], width=228)
         self.nav.pack(side="left", fill="y")
         self.nav.pack_propagate(False)
-        tk.Label(self.nav, text="NAVIGATE", bg=self.theme.palette["nav_bg"], fg="#8fa2bd", font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=18, pady=(20, 8))
+        self._nav_label = tk.Label(
+            self.nav,
+            text="NAVIGATE",
+            bg=palette["nav_bg"],
+            fg=palette["nav_muted"],
+            font=("Segoe UI Semibold", 9),
+        )
+        self._nav_label.pack(anchor="w", padx=18, pady=(20, 0))
+        self._nav_hint = tk.Label(
+            self.nav,
+            text="Hover a view for a plain-English description.",
+            bg=palette["nav_bg"],
+            fg=palette["nav_muted"],
+            font=("Segoe UI", 8),
+        )
+        self._nav_hint.pack(anchor="w", padx=18, pady=(2, 8))
         self._nav_buttons: dict[str, tk.Button] = {}
         for view_id, label, icon, hint in NAVIGATION:
             button = tk.Button(
@@ -188,23 +229,23 @@ class CommandCenterApp(tk.Tk):
                 anchor="w",
                 relief="flat",
                 bd=0,
-                bg=self.theme.palette["nav_bg"],
-                fg="#d7deea",
-                activebackground="#27344a",
-                activeforeground="white",
+                bg=palette["nav_bg"],
+                fg=palette["nav_text"],
+                activebackground=palette["nav_hover"],
+                activeforeground=palette["nav_active_fg"],
                 font=("Segoe UI", 11),
                 padx=20,
                 pady=12,
                 cursor="hand2",
                 highlightthickness=0,
-                highlightbackground=self.theme.palette["nav_bg"],
+                highlightbackground=palette["nav_bg"],
             )
             button.bind("<Enter>", lambda _e, text=hint: self._show_hint(text))
             button.bind("<Leave>", lambda _e: self._clear_hint())
             button.pack(fill="x", padx=8, pady=2)
             self._nav_buttons[view_id] = button
 
-        self.favorites_frame = tk.Frame(self.nav, bg=self.theme.palette["nav_bg"])
+        self.favorites_frame = tk.Frame(self.nav, bg=palette["nav_bg"])
         self.favorites_frame.pack(fill="x", pady=(20, 0))
         self._render_favorites()
 
@@ -212,26 +253,67 @@ class CommandCenterApp(tk.Tk):
         self.content.pack(side="left", fill="both", expand=True)
         self.content.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
-        status = tk.Frame(self, bg=self.theme.palette["nav_bg"], height=28)
+        status = tk.Frame(self, bg=palette["nav_bg"], height=28)
         self._status_frame = status
         status.pack(fill="x")
         status.pack_propagate(False)
-        tk.Label(status, textvariable=self._status, bg=self.theme.palette["nav_bg"], fg="#cbd5e1", font=("Segoe UI", 9)).pack(side="left", padx=12, pady=5)
-        tk.Label(
+        self._status_label = tk.Label(
             status,
-            text="Ctrl+K commands   F5 refresh   Ctrl+1..7 navigate",
-            bg=self.theme.palette["nav_bg"],
-            fg="#64748b",
+            textvariable=self._status,
+            bg=palette["nav_bg"],
+            fg=palette["nav_text"],
+            font=("Segoe UI", 9),
+        )
+        self._status_label.pack(side="left", padx=12, pady=5)
+        self._shortcut_label = tk.Label(
+            status,
+            text="Ctrl+K commands   F5 refresh   Ctrl+1..7 views   Ctrl+T theme",
+            bg=palette["nav_bg"],
+            fg=palette["nav_muted"],
             font=("Segoe UI", 8),
-        ).pack(side="right", padx=12)
+        )
+        self._shortcut_label.pack(side="right", padx=12)
 
     def _theme_button_text(self) -> str:
-        return "☀ Light" if self.theme.get_mode() == "dark" else "🌙 Dark"
+        return f"◐ Theme: {self.theme.label}"
+
+    def _apply_shell_theme(self) -> None:
+        """Repaint every role-coloured shell widget after a theme change."""
+        palette = self.theme.palette
+        self.configure(bg=palette["bg"])
+        self._body.configure(bg=palette["bg"])
+        for widget in (self._header, self._status_frame, self.nav, self.favorites_frame, self._title_frame):
+            widget.configure(bg=palette["nav_bg"])
+        self._logo.configure(bg=palette["header_accent"], fg=palette["nav_active_fg"])
+        self._app_title.configure(fg=palette["nav_active_fg"])
+        self._app_subtitle.configure(fg=palette["nav_muted"])
+        self._nav_label.configure(fg=palette["nav_muted"])
+        self._nav_hint.configure(fg=palette["nav_muted"])
+        for button in (self.repo_button, self.theme_button):
+            button.configure(
+                bg=palette["nav_card"],
+                fg=palette["nav_text"],
+                activebackground=palette["nav_hover"],
+                activeforeground=palette["nav_active_fg"],
+            )
+        for button in self._nav_buttons.values():
+            button.configure(
+                bg=palette["nav_bg"],
+                fg=palette["nav_text"],
+                activebackground=palette["nav_hover"],
+                activeforeground=palette["nav_active_fg"],
+                highlightbackground=palette["nav_bg"],
+            )
+        self._status_label.configure(fg=palette["nav_text"])
+        self._shortcut_label.configure(fg=palette["nav_muted"])
+        self._render_favorites()
+        self._set_current_view(self._current_view)
 
     def _render_favorites(self) -> None:
         for child in self.favorites_frame.winfo_children():
             child.destroy()
-        tk.Label(self.favorites_frame, text="FAVORITES", bg=self.theme.palette["nav_bg"], fg="#72819a", font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(0, 6))
+        palette = self.theme.palette
+        tk.Label(self.favorites_frame, text="FAVORITES", bg=palette["nav_bg"], fg=palette["nav_muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(0, 6))
         for command_id in self.prefs.get("favorites", [])[:6]:
             spec = registry.get(command_id)
             if not spec:
@@ -243,10 +325,10 @@ class CommandCenterApp(tk.Tk):
                 anchor="w",
                 relief="flat",
                 bd=0,
-                bg=self.theme.palette["nav_bg"],
-                fg="#a5b4fc",
-                activebackground="#27344a",
-                activeforeground="white",
+                bg=palette["nav_bg"],
+                fg=palette["nav_text"],
+                activebackground=palette["nav_hover"],
+                activeforeground=palette["nav_active_fg"],
                 font=("Segoe UI", 9),
                 padx=18,
                 pady=5,
@@ -288,7 +370,7 @@ class CommandCenterApp(tk.Tk):
             active = key == view_id
             button.config(
                 bg=accent if active else self.theme.palette["nav_bg"],
-                fg="white" if active else "#d7deea",
+                fg=self.theme.palette["nav_active_fg"] if active else self.theme.palette["nav_text"],
                 font=("Segoe UI Semibold" if active else "Segoe UI", 11),
                 relief="sunken" if active else "flat",
                 highlightbackground=accent if active else self.theme.palette["nav_bg"],
@@ -884,25 +966,19 @@ class CommandCenterApp(tk.Tk):
             )
 
     # --------------------------------------------------------------- settings
-    def toggle_theme(self) -> None:
-        mode = self.theme.toggle_theme()
+    def cycle_theme(self) -> str:
+        """Cycle the built-in themes, persist the choice, and repaint the shell."""
+        mode = self.theme.cycle_theme()
         self.prefs = self._preferences.update(theme_mode=mode)
         self.theme_text.set(self._theme_button_text())
-        palette = self.theme.palette
-        self.configure(bg=palette["bg"])
-        for widget in (self._header, self._status_frame, self.nav, self.favorites_frame):
-            widget.configure(bg=palette["nav_bg"])
-        self._body.configure(bg=palette["bg"])
-        for child in self._header.winfo_children():
-            try:
-                child.configure(bg=palette["nav_bg"])
-            except tk.TclError:
-                pass
-        for child in self._status_frame.winfo_children():
-            child.configure(bg=palette["nav_bg"])
-        self._render_favorites()
-        self.show_view(self._current_view)
-        self.set_status(f"Appearance: {mode} (saved)")
+        self._apply_shell_theme()
+        self._refresh_active_view()
+        self.set_status(f"Theme: {self.theme.label} (saved)")
+        return mode
+
+    def toggle_theme(self) -> str:
+        """Backward-compatible alias for the old light/dark toggle."""
+        return self.cycle_theme()
 
     def show_help(self) -> None:
         messagebox.showinfo(
@@ -912,7 +988,9 @@ class CommandCenterApp(tk.Tk):
             "Ctrl+K  search every tool, including Fleet operations\n"
             "F5      refresh\n"
             "Ctrl+1…7 switch views\n"
-            "Ctrl+D  favorite a tool in the palette\n\n"
+            "Ctrl+D  favorite a tool in the palette\n"
+            "Ctrl+T  cycle Light, Dark, Midnight and High contrast themes\n\n"
+            "Start here: choose your repository in the top bar, then follow the Next action on Home.\n"
             "Everything you see is on your machine. Forge features use the forge CLI you configure.",
             parent=self,
         )

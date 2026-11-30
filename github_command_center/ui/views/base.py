@@ -74,7 +74,7 @@ def colors(widget) -> dict[str, str]:
     app = widget.winfo_toplevel()
     palette = getattr(app, "theme", None)
     raw = palette.palette if palette else {}
-    dark = bool(palette and palette.get_mode() == "dark")
+    dark = bool(palette and palette.is_dark())
     return {
         "page": raw.get("bg", "#eef2f7"),
         "card": raw.get("card_bg", "#ffffff"),

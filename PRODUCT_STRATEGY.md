@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.83.0 source
+**Applies to:** v3.84.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -66,7 +66,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.83.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.84.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

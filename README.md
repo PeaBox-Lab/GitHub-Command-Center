@@ -1,4 +1,4 @@
-# GitHub Command Center v3.83.0
+# GitHub Command Center v3.84.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.83.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.83.0.sha256`.
+1. Download `github_command_center_python_v3.84.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.84.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -104,6 +104,7 @@ python -m pip install -e ".[dev]"
 6. Use **Sync** to fetch, pull or push. Push asks for confirmation first, and remote URLs with embedded credentials are redacted in the UI.
 7. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
 8. Use **Fleet operations** from Home or `Ctrl+K` to plan status, fetch, pull, push, branch creation, commands or tracked-file searches across many repositories. Plans are dry-run by default.
+9. Press `Ctrl+T` or use the **Theme** button in the top bar to cycle Light, Dark, Midnight and High contrast. The choice is saved locally.
 
 ## Main navigation
 
@@ -302,11 +303,12 @@ Profiles are stored at:
 | `Ctrl+1` … `Ctrl+7` | Switch views |
 | `F5` | Refresh the current view and repository list |
 | `Ctrl+D` | Favorite the selected tool in the palette or Tools view |
+| `Ctrl+T` | Cycle Light → Dark → Midnight → High contrast theme |
 | `↑` / `↓` in repository picker | Move through discovered repositories without leaving the search box |
 | `Tab` / `Shift+Tab` | Move keyboard focus |
 | `Enter` / `Space` | Activate the focused control |
 
-Appearance (light/dark), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`, named workspace groups in `~/.gccc-workspace-groups.json`, agent prompt recipes in `~/.gccc-agent-prompts.json`, and custom agent log folders in `agent_log_roots` inside `~/.gccc-preferences.json`.
+Appearance (Light, Dark, Midnight or High contrast), the last repository, workspace roots, setup completion, favorites and recent commands are stored in `~/.gccc-preferences.json`. The portfolio snapshot is cached locally in `~/.gccc-portfolio.json`; forge columns stay empty until you ask for a refresh. Non-secret forge connection context is stored in `~/.gccc-providers.json`, named workspace groups in `~/.gccc-workspace-groups.json`, agent prompt recipes in `~/.gccc-agent-prompts.json`, and custom agent log folders in `agent_log_roots` inside `~/.gccc-preferences.json`.
 
 ## Safety and security
 
@@ -436,7 +438,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.83.0** — Artifact: `github_command_center_python_v3.83.0.zip`
+Current version: **3.84.0** — Artifact: `github_command_center_python_v3.84.0.zip`
 
 ## Cumulative release lineage
 

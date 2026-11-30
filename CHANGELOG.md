@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.84.0
+- Added four developer-focused color themes: Light, Dark, Midnight and High contrast.
+- Added one-click and `Ctrl+T` theme cycling with local persistence and full shell repainting.
+- Made the shell more self-explanatory with hover guidance, a visible shortcut bar and a clearer Help guide.
+- Retained all cumulative features, safety gates, and single-source versioning.
+
 ## v3.83.0
 - Added a local-first headless CLI (`gccc`) and portable stdlib-only terminal dashboard sharing the same report builders.
 - Added the offline plugin catalog with manifest assessment, explicit trust policy, and dry-run installation.

@@ -1,49 +1,108 @@
 from __future__ import annotations
+
 import tkinter as tk
 from dataclasses import dataclass
 from tkinter import ttk
 
-# Corporate color palette - professional light/dark themes
+# Developer-focused color themes. Every surface reads from the active palette;
+# nothing here downloads assets, reads credentials or changes Git state.
 CORPORATE_PALETTES = {
     "light": {
         "bg": "#f8f9fa",
         "nav_bg": "#212529",
-        "nav_fg": "#adb5bd",
+        "nav_card": "#1f2937",
+        "nav_hover": "#374151",
+        "nav_text": "#d7deea",
+        "nav_muted": "#9ca3af",
+        "nav_active_fg": "#ffffff",
+        "header_accent": "#4f46e5",
         "card_bg": "#ffffff",
         "card_border": "#dee2e6",
         "text": "#212529",
         "muted": "#6c757d",
         "accent": "#2b5b84",
         "accent_active": "#1f466e",
-        "success": "#27ae60",
-        "warning": "#f39c12",
-        "error": "#e74c3c",
+        "success": "#15803d",
+        "warning": "#b45309",
+        "error": "#b91c1c",
     },
     "dark": {
         "bg": "#1a1d23",
         "nav_bg": "#16191f",
-        "nav_fg": "#8a9ba8",
+        "nav_card": "#1f2937",
+        "nav_hover": "#334155",
+        "nav_text": "#d7deea",
+        "nav_muted": "#8a9ba8",
+        "nav_active_fg": "#ffffff",
+        "header_accent": "#6366f1",
         "card_bg": "#212428",
         "card_border": "#30353d",
         "text": "#e0e0e0",
-        "muted": "#667084",
+        "muted": "#94a3b8",
         "accent": "#3b82f6",
         "accent_active": "#2563eb",
         "success": "#10b981",
         "warning": "#f59e0b",
         "error": "#ef4444",
-    }
+    },
+    "midnight": {
+        "bg": "#0b1020",
+        "nav_bg": "#070b14",
+        "nav_card": "#121a2b",
+        "nav_hover": "#1d2a44",
+        "nav_text": "#dbeafe",
+        "nav_muted": "#93a4bd",
+        "nav_active_fg": "#04121a",
+        "header_accent": "#0891b2",
+        "card_bg": "#111a2c",
+        "card_border": "#26334d",
+        "text": "#e2e8f0",
+        "muted": "#93a4bd",
+        "accent": "#22d3ee",
+        "accent_active": "#06b6d4",
+        "success": "#34d399",
+        "warning": "#fbbf24",
+        "error": "#fb7185",
+    },
+    "high_contrast": {
+        "bg": "#000000",
+        "nav_bg": "#000000",
+        "nav_card": "#000000",
+        "nav_hover": "#333300",
+        "nav_text": "#ffffff",
+        "nav_muted": "#ffff00",
+        "nav_active_fg": "#000000",
+        "header_accent": "#ffff00",
+        "card_bg": "#000000",
+        "card_border": "#ffffff",
+        "text": "#ffffff",
+        "muted": "#ffff00",
+        "accent": "#00ffff",
+        "accent_active": "#ffff00",
+        "success": "#00ff88",
+        "warning": "#ffff00",
+        "error": "#ff6b6b",
+    },
 }
+
+THEME_ORDER = ("light", "dark", "midnight", "high_contrast")
+THEME_LABELS = {
+    "light": "Light",
+    "dark": "Dark",
+    "midnight": "Midnight",
+    "high_contrast": "High contrast",
+}
+DARK_THEMES = frozenset({"dark", "midnight", "high_contrast"})
 
 
 @dataclass
 class ThemePreferences:
-    mode: str = "light"  # "light" or "dark"
+    mode: str = "light"  # Any key in CORPORATE_PALETTES.
     last_used: str = "light"
 
 
 class CorporateStyleManager:
-    """Manages corporate-style theming with light/dark support."""
+    """Manage the active palette and ttk styling for all GCC surfaces."""
 
     def __init__(self, root: tk.Tk, mode: str = "light"):
         self.root = root
@@ -59,22 +118,33 @@ class CorporateStyleManager:
         except tk.TclError:
             pass
 
-    def set_mode(self, mode: str):
-        """Switch between light and dark themes."""
+    def set_mode(self, mode: str) -> str:
+        """Switch themes and return the active theme key."""
         if mode in CORPORATE_PALETTES:
             self.theme.mode = mode
             self.theme.last_used = mode
             self._palette = CORPORATE_PALETTES[mode]
             self._apply_theme()
+        return self.theme.mode
+
+    def cycle_theme(self) -> str:
+        """Advance through the built-in themes in a predictable order."""
+        index = THEME_ORDER.index(self.theme.mode) if self.theme.mode in THEME_ORDER else 0
+        return self.set_mode(THEME_ORDER[(index + 1) % len(THEME_ORDER)])
 
     def toggle_theme(self) -> str:
-        """Toggle light/dark and return the new mode."""
-        mode = "dark" if self.theme.mode == "light" else "light"
-        self.set_mode(mode)
-        return mode
+        """Backward-compatible alias for the old light/dark toggle."""
+        return self.cycle_theme()
 
     def get_mode(self) -> str:
         return self.theme.mode
+
+    @property
+    def label(self) -> str:
+        return THEME_LABELS.get(self.theme.mode, self.theme.mode.replace("_", " ").title())
+
+    def is_dark(self) -> bool:
+        return self.theme.mode in DARK_THEMES
 
     @property
     def palette(self) -> dict[str, str]:
@@ -103,27 +173,27 @@ class CorporateStyleManager:
             self.apply_to_tree(child, depth=depth - 1)
 
     def _apply_theme(self):
-        """Apply the current theme palette to all UI elements."""
+        """Apply the current theme palette to all ttk styles."""
         p = self._palette
 
-        # Root window background
         self.root.configure(bg=p["bg"])
 
-        # Update all widget styles
         style = ttk.Style()
-        style.theme_use("clam")
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
 
-        # Configure base styles with current palette
         style.configure(
             "TButton",
             font=("Segoe UI", 10),
             padding=(10, 7),
-            background=p["bg"],
+            background=p["card_bg"],
             foreground=p["text"],
         )
         style.map(
             "TButton",
-            background=[("active", p["accent_active"])],
+            background=[("active", p["nav_hover"])],
         )
 
         style.configure(
@@ -188,8 +258,10 @@ def apply_modern_style(widget) -> ttk.Style:
     apply_modern_style. It delegates to the CorporateStyleManager when available.
     """
     style = ttk.Style(widget)
-    try: style.theme_use("clam")
-    except tk.TclError: pass
+    try:
+        style.theme_use("clam")
+    except tk.TclError:
+        pass
     style.configure("TButton", font=("Segoe UI", 9), padding=(10, 7), background="#f8fafc")
     style.map("TButton", background=[("active", "#e5e7eb")])
     style.configure(
