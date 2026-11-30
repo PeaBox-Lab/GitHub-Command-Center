@@ -1,14 +1,14 @@
-# GitHub Command Center 3.87.0 Release Notes
+# GitHub Command Center 3.88.0 Release Notes
 
-Plugin install safety release.
+Theme consistency release.
 
-## Fixes and safeguards
-- `gccc plugins install` now accepts the same `--key`, `--package` and `--keys-file` flags as `plugins verify`. When the local trust policy requires signatures, install can now verify the publisher HMAC and local package digest in the same offline invocation; key material is still never stored by GCC.
-- Installing over an existing `.git/gccc-plugins` manifest is now blocked in the dry-run plan until you explicitly pass `--replace`. This makes overwrites a reviewed decision instead of an implicit outcome of `--apply`.
-- No plugin is downloaded, executed, signed or implicitly trusted, and no account, network call or telemetry was added.
+## Fixes
+- Cached shell views now repaint their container background with the active palette as soon as you switch themes.
+- Legacy specialist windows opened from the unified shell now reuse the shell's ttk theme. They no longer reset shared button, tree and notebook styles back to the hardcoded light palette.
+- Standalone legacy windows still keep their original light fallback, so existing `GCC_LEGACY_UI=1` behavior is unchanged.
 
 ## Compatibility
-All v3.71-v3.86 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained.
+All v3.71-v3.87 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No account, network call, telemetry or new navigation view was added.
 
 ## Historical compatibility
-Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.87.0.
+Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.88.0.

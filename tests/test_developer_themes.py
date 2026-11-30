@@ -86,3 +86,56 @@ def test_shell_cycles_and_persists_theme(tmp_path, monkeypatch):
         assert app.theme.get_mode() == "light"
     finally:
         app.destroy()
+
+
+def test_shell_repaints_cached_view_root_after_theme_change(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        app.show_view("home")
+        view = app._views["home"][1]
+        assert view.root.cget("bg") == CORPORATE_PALETTES["light"]["bg"]
+
+        app.cycle_theme()
+
+        assert view.root.cget("bg") == app.theme.palette["bg"]
+    finally:
+        app.destroy()
+
+
+def test_legacy_windows_follow_shell_theme(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+    from github_command_center.ui.styles import apply_modern_style
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    legacy = tk.Toplevel(app)
+    try:
+        app.withdraw()
+        app.cycle_theme()
+        style = apply_modern_style(legacy)
+        assert style.lookup("TButton", "background") == app.theme.palette["card_bg"]
+    finally:
+        legacy.destroy()
+        app.destroy()

@@ -506,7 +506,7 @@ class CommandCenterApp(tk.Tk):
         # refresh the same view twice.
         self._current_view = view_id
         self.content.select(tab)
-        view.refresh()
+        view.apply_theme()
         self._set_current_view(view_id)
 
     def _set_current_view(self, view_id: str) -> None:
@@ -921,7 +921,7 @@ class CommandCenterApp(tk.Tk):
     def _refresh_active_view(self) -> None:
         view = self._views.get(self._current_view)
         if view:
-            view[1].refresh()
+            view[1].apply_theme()
 
     # ---------------------------------------------------------- repositories
     def current_repo(self) -> RepositoryInfo | None:

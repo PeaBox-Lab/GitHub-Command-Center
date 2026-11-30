@@ -107,6 +107,16 @@ class BaseView:
     def refresh(self) -> None:
         """Re-read state. Subclasses override."""
 
+    def apply_theme(self) -> None:
+        """Repaint the view container, then rebuild its content for the active palette."""
+        root = getattr(self, "root", None)
+        if root is not None:
+            try:
+                root.configure(bg=self.colors["page"])
+            except tk.TclError:
+                pass
+        self.refresh()
+
     def safe(self, *args: str, default: str = "") -> str:
         try:
             return self.app.git(*args)

@@ -1,4 +1,4 @@
-# GitHub Command Center v3.87.0
+# GitHub Command Center v3.88.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.87.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.87.0.sha256`.
+1. Download `github_command_center_python_v3.88.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.88.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -104,7 +104,7 @@ python -m pip install -e ".[dev]"
 6. Use **Sync** to fetch, pull or push. Push asks for confirmation first, and remote URLs with embedded credentials are redacted in the UI.
 7. Use **Workspaces** from the palette or Tools view to save and reopen repository + branch contexts.
 8. Use **Fleet operations** from Home or `Ctrl+K` to plan status, fetch, pull, push, branch creation, commands or tracked-file searches across many repositories. Plans are dry-run by default.
-9. Press `Ctrl+T` or use the **Theme** button in the top bar to cycle Light, Dark, Midnight and High contrast. The choice is saved locally.
+9. Press `Ctrl+T` or use the **Theme** button in the top bar to cycle Light, Dark, Midnight and High contrast. The choice is saved locally, cached views repaint immediately, and specialist windows opened from the shell follow the active theme.
 
 ## Main navigation
 
@@ -443,7 +443,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.87.0** — Artifact: `github_command_center_python_v3.87.0.zip`
+Current version: **3.88.0** — Artifact: `github_command_center_python_v3.88.0.zip`
 
 ## Cumulative release lineage
 

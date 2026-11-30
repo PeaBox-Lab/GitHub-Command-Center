@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.88.0
+- Repainted cached view containers immediately after a theme change, so no view keeps the previous background.
+- Made specialist windows opened from the shell reuse the shell's active ttk theme instead of resetting shared styles to the hardcoded light palette.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.87.0
 - Added `--key`, `--package` and `--keys-file` to `gccc plugins install`, so signature-required policies can be satisfied in the same offline invocation as `verify`.
 - Made plugin install plans block when a manifest is already installed; overwriting now requires explicit `--replace` after reviewing the dry run.

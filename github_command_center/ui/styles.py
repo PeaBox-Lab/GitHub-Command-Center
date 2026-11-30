@@ -132,6 +132,10 @@ class CorporateStyleManager:
         index = THEME_ORDER.index(self.theme.mode) if self.theme.mode in THEME_ORDER else 0
         return self.set_mode(THEME_ORDER[(index + 1) % len(THEME_ORDER)])
 
+    def apply(self) -> None:
+        """Reapply the active palette. Safe for legacy windows to call."""
+        self._apply_theme()
+
     def toggle_theme(self) -> str:
         """Backward-compatible alias for the old light/dark toggle."""
         return self.cycle_theme()
@@ -251,12 +255,30 @@ class CorporateStyleManager:
         style.configure("TCombobox", padding=6)
 
 
+def _style_manager(widget) -> CorporateStyleManager | None:
+    """Find the nearest ancestor's active theme manager, if any."""
+    current = widget
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        manager = getattr(current, "theme", None)
+        if isinstance(manager, CorporateStyleManager):
+            return manager
+        current = getattr(current, "master", None)
+    return None
+
+
 def apply_modern_style(widget) -> ttk.Style:
     """Legacy compatibility function - applies modern corporate style to widget.
 
-    This is kept for backward compatibility with existing code that calls
-    apply_modern_style. It delegates to the CorporateStyleManager when available.
+    When opened from the unified shell, delegate to its active theme so legacy
+    centers cannot reset shared ttk styles to the hardcoded light palette.
+    Standalone legacy windows keep the original light fallback.
     """
+    manager = _style_manager(widget)
+    if manager is not None:
+        manager.apply()
+        return ttk.Style(widget)
     style = ttk.Style(widget)
     try:
         style.theme_use("clam")
