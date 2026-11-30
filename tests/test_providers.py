@@ -134,6 +134,33 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.search("cli", "unknown")
 
+    def test_repo_list_is_normalized_and_excludes_archived(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"nameWithOwner": "acme/app", "description": "Main app",
+                 "visibility": "PUBLIC", "primaryLanguage": {"name": "Python"},
+                 "url": "https://github.com/acme/app"},
+                {"name": "utils", "isPrivate": True, "url": "https://github.com/acme/utils"},
+                "not-a-dict",
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.repo_list(7)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["number"], "acme/app")
+        self.assertEqual(rows[0]["title"], "Main app")
+        self.assertEqual(rows[0]["state"], "public")
+        self.assertEqual(rows[0]["author"], "Python")
+        self.assertEqual(rows[1]["number"], "utils")
+        self.assertEqual(rows[1]["state"], "private")
+        self.assertEqual(rows[1]["author"], "")
+        self.assertEqual(calls[0][:3], ("gh", "repo", "list"))
+        self.assertIn("--no-archived", calls[0])
+        self.assertIn("7", calls[0])
+
     def test_repository_actions_and_releases_are_normalized(self):
         calls = []
 
@@ -328,6 +355,7 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.my_work(), [])
         self.assertEqual(provider.search("cli"), [])
         self.assertEqual(provider.repository(), [])
+        self.assertEqual(provider.repo_list(), [])
         self.assertEqual(provider.actions(), [])
         self.assertEqual(provider.releases(), [])
         self.assertEqual(provider.pr_detail(1), [])
@@ -537,8 +565,8 @@ class ProviderRegistryTests(unittest.TestCase):
             self.registry.capabilities("forge"),
             (
                 "pull_requests", "actions", "security", "releases", "issues",
-                "my_work", "search", "repository", "pr_detail", "issue_detail", "run_detail",
-                "release_detail",
+                "my_work", "search", "repository", "repo_list", "pr_detail", "issue_detail",
+                "run_detail", "release_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

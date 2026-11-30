@@ -9,13 +9,21 @@ from tkinter import ttk
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _isolate_workspace_discovery(monkeypatch):
+    """Keep background repository discovery from rebuilding an active Forge view."""
+    from github_command_center.ui import shell
+
+    monkeypatch.setattr(shell, "discover_repositories", lambda *_args, **_kwargs: [])
+
+
 class FakeProvider:
     class Info:
         id = "fake"
         name = "Fake Forge"
         kind = "forge"
         capabilities = (
-            "pull_requests", "issues", "my_work", "search", "repository",
+            "pull_requests", "issues", "my_work", "search", "repository", "repo_list",
             "pr_detail", "issue_detail", "run_detail", "release_detail",
             "actions", "releases",
         )
@@ -31,6 +39,7 @@ class FakeProvider:
         self.search_calls = 0
         self.search_args = ()
         self.repository_calls = 0
+        self.repo_list_calls = 0
         self.detail_calls = 0
         self.detail_args = ()
         self.issue_detail_calls = 0
@@ -103,6 +112,13 @@ class FakeProvider:
         return [{
             "number": "acme/app", "title": "Sample app", "state": "public",
             "author": "main", "url": "https://example.invalid/acme/app",
+        }]
+
+    def repo_list(self, limit=25):
+        self.repo_list_calls += 1
+        return [{
+            "number": "acme/app", "title": "Sample app", "state": "public",
+            "author": "Python", "url": "https://example.invalid/acme/app",
         }]
 
     def pr_detail(self, number):
@@ -456,6 +472,7 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         app.show_view("forge")
         app.update()
         assert provider.repository_calls == 0
+        assert provider.repo_list_calls == 0
         assert provider.detail_calls == 0
         assert provider.action_calls == 0
         assert provider.release_calls == 0
@@ -477,6 +494,10 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         repo_widget._gccc_load_button.invoke()
         assert provider.repository_calls == 1
         assert any("Sample app" in str(row) for row in wait_for("repository", "Sample app"))
+
+        view._review_widgets["repo_list"][0]._gccc_load_button.invoke()
+        assert provider.repo_list_calls == 1
+        assert any("Python" in str(row) for row in wait_for("repo_list", "Python"))
 
         detail_widget = view._review_widgets["pull_request_detail"][0]
         detail_widget._gccc_number.delete(0, "end")

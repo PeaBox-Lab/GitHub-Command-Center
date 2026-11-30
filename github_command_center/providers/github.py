@@ -160,6 +160,19 @@ def _normalize_run_detail(row: dict) -> list[dict]:
     return rows
 
 
+def _normalize_repo_list_row(row: dict) -> dict:
+    language = row.get("primaryLanguage") or {}
+    if isinstance(language, dict):
+        language = language.get("name", "")
+    return {
+        "number": str(row.get("nameWithOwner") or row.get("name") or ""),
+        "title": str(row.get("description") or row.get("nameWithOwner") or row.get("name") or ""),
+        "state": str(row.get("visibility") or ("private" if row.get("isPrivate") else "public")).lower(),
+        "author": str(language or ""),
+        "url": str(row.get("url") or ""),
+    }
+
+
 def _normalize_repository(row: dict) -> dict:
     branch = row.get("defaultBranchRef") or {}
     return {
@@ -199,12 +212,13 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
-            "repository", "pr_detail", "issue_detail", "run_detail", "release_detail",
+            "repository", "repo_list", "pr_detail", "issue_detail", "run_detail",
+            "release_detail",
         ),
         homepage="https://github.com",
         description=(
-            "Repository summary, pull requests and issues with detail, my work, search, "
-            "Actions runs with detail, releases with detail and alerts through the GitHub CLI."
+            "Repository summary and portfolio, pull requests and issues with detail, my work, "
+            "search, Actions runs with detail, releases with detail and alerts through the GitHub CLI."
         ),
     )
 
@@ -235,6 +249,19 @@ class GitHubForgeProvider(ForgeProvider):
             "--json", "nameWithOwner,description,defaultBranchRef,url,visibility,stargazerCount",
         )
         return [_normalize_repository(row)] if row else []
+
+    def repo_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized rows for the signed-in user's repositories."""
+        rows = self._rows(
+            "repo", "list",
+            "--json", (
+                "nameWithOwner,name,description,visibility,isPrivate,"
+                "primaryLanguage,url"
+            ),
+            "--limit", str(limit),
+            "--no-archived",
+        )
+        return [_normalize_repo_list_row(row) for row in rows][:limit]
 
     def pull_requests(self, limit: int = 25) -> list[dict]:
         rows = self._rows(

@@ -29,6 +29,7 @@ class ForgeView(BaseView):
             "my_work": [],
             "search": [],
             "repository": [],
+            "repo_list": [],
             "pull_request_detail": [],
             "issue_detail": [],
             "run_detail": [],
@@ -48,7 +49,7 @@ class ForgeView(BaseView):
             child.destroy()
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
-            "repository": [], "pull_request_detail": [], "issue_detail": [],
+            "repository": [], "repo_list": [], "pull_request_detail": [], "issue_detail": [],
             "run_detail": [], "release_detail": [], "actions": [], "releases": [],
         }
         self._render()
@@ -234,6 +235,21 @@ class ForgeView(BaseView):
                 },
                 widths={"number": 200, "title": 380, "state": 110, "author": 130},
                 arguments=lambda: (),
+            )
+        if "repo_list" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="repo_list",
+                title="My repositories",
+                load_label="Load repositories",
+                method="repo_list",
+                empty_message="Click Load repositories to list your repositories",
+                headings={
+                    "number": "Repository", "title": "Description",
+                    "state": "Visibility", "author": "Language",
+                },
+                widths={"number": 220, "title": 360, "state": 110, "author": 130},
             )
         if "my_work" in provider.info.capabilities:
             self._render_review_queue(

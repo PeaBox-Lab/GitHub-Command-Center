@@ -72,6 +72,9 @@ class ForgeProvider(Protocol):
     def repository(self) -> list[dict]:
         """Return a normalized summary row for the current repository."""
 
+    def repo_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized rows for the signed-in user's repositories."""
+
     def actions(self, limit: int = 25) -> list[dict]:
         """Return normalized workflow-run rows."""
 
