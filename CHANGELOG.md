@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.95.0
+- Added a capability-gated **Issue detail** inspector to the Forge view. GitHub uses `gh issue view --json` to return one issue summary row with labels, followed by one row per comment with author and timestamp.
+- Generalized the by-number detail widget so PR and issue inspectors share the same background loader, validation, error/**Retry** and **Open selected** behavior.
+- Comment bodies are collapsed to one line and capped at 240 characters to keep the table readable.
+- Extended the shared `ForgeProvider` contract and conformance tests with `issue_detail`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.94.0
 - Added four more capability-gated, read-only Forge panels: repository summary, Actions runs, releases and a numeric PR detail/checks inspector.
 - GitHub uses `gh repo view --json`, `gh run list --json`, `gh release list --json`, and `gh pr view --json` plus `gh pr checks --json`; every panel loads only on an explicit user request through the background provider boundary.

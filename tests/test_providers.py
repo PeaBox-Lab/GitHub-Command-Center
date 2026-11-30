@@ -210,6 +210,42 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.pr_detail(0)
 
+    def test_issue_detail_includes_summary_and_comments(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps({
+                "number": 34, "title": "Broken link", "state": "OPEN",
+                "author": {"login": "dev"}, "url": "https://github.com/acme/app/issues/34",
+                "body": "The docs link is stale", "createdAt": "2026-01-01T00:00:00Z",
+                "labels": [{"name": "bug"}, {"name": "docs"}, "ignored"],
+                "comments": [
+                    {"author": {"login": "peer"}, "body": "  Fixing\nnow  ",
+                     "createdAt": "2026-01-02T00:00:00Z",
+                     "url": "https://github.com/acme/app/issues/34#issuecomment-1"},
+                    "not-a-dict",
+                ],
+            })
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.issue_detail(34)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["kind"], "Issue")
+        self.assertIn("labels: bug, docs", rows[0]["title"])
+        self.assertEqual(rows[0]["state"], "open")
+        self.assertEqual(rows[0]["author"], {"login": "dev"})
+        self.assertEqual(rows[1]["kind"], "Comment")
+        self.assertEqual(rows[1]["title"], "Fixing now")
+        self.assertEqual(rows[1]["state"], "2026-01-02T00:00:00Z")
+        self.assertEqual(rows[1]["author"], {"login": "peer"})
+        self.assertEqual(calls[0][:3], ("gh", "issue", "view"))
+        self.assertTrue(any("comments" in item for item in calls[0]))
+        with self.assertRaises(ValueError):
+            provider.issue_detail("abc")
+        with self.assertRaises(ValueError):
+            provider.issue_detail(-1)
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
@@ -220,6 +256,7 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.actions(), [])
         self.assertEqual(provider.releases(), [])
         self.assertEqual(provider.pr_detail(1), [])
+        self.assertEqual(provider.issue_detail(1), [])
         self.assertEqual(provider.workflows(), [])
 
 
@@ -423,7 +460,7 @@ class ProviderRegistryTests(unittest.TestCase):
             self.registry.capabilities("forge"),
             (
                 "pull_requests", "actions", "security", "releases", "issues",
-                "my_work", "search", "repository", "pr_detail",
+                "my_work", "search", "repository", "pr_detail", "issue_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

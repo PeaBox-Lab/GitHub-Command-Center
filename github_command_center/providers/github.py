@@ -37,6 +37,48 @@ def _search_repository(value) -> str:
     return str(value or "")
 
 
+def _require_number(value) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Enter a numeric item number") from exc
+    if number <= 0:
+        raise ValueError("Enter a positive item number")
+    return number
+
+
+def _normalize_issue_detail(row: dict) -> list[dict]:
+    """Return one issue summary row followed by its comment rows."""
+    labels = row.get("labels") or []
+    label_names = ", ".join(
+        str(label.get("name", "")) for label in labels
+        if isinstance(label, dict) and label.get("name")
+    )
+    summary = normalize_review_item(row)
+    summary["kind"] = "Issue"
+    state = summary["state"]
+    suffix = f"state: {state}"
+    if label_names:
+        suffix += f" · labels: {label_names}"
+    summary["title"] = f"{summary['title']} · {suffix}"
+    rows = [summary]
+    for comment in row.get("comments") or []:
+        if not isinstance(comment, dict):
+            continue
+        author = comment.get("author") or {}
+        login = author.get("login", "") if isinstance(author, dict) else str(author)
+        body = " ".join(str(comment.get("body") or "").split())[:240]
+        rows.append({
+            "kind": "Comment",
+            "number": "",
+            "title": body,
+            "state": str(comment.get("createdAt") or ""),
+            "author": {"login": login},
+            "url": str(comment.get("url") or ""),
+        })
+    return rows
+
+
 def _normalize_repository(row: dict) -> dict:
     branch = row.get("defaultBranchRef") or {}
     return {
@@ -76,12 +118,12 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
-            "repository", "pr_detail",
+            "repository", "pr_detail", "issue_detail",
         ),
         homepage="https://github.com",
         description=(
-            "Repository summary, pull requests, issues, my work, search, Actions, "
-            "releases and alerts through the GitHub CLI."
+            "Repository summary, pull requests and issues with detail, my work, search, "
+            "Actions, releases and alerts through the GitHub CLI."
         ),
     )
 
@@ -123,12 +165,7 @@ class GitHubForgeProvider(ForgeProvider):
 
     def pr_detail(self, number: int) -> list[dict]:
         """Return one PR summary row followed by its check rows."""
-        try:
-            number = int(number)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("Enter a numeric pull request number") from exc
-        if number <= 0:
-            raise ValueError("Enter a positive pull request number")
+        number = _require_number(number)
         summary = self._object(
             "pr", "view", str(number),
             "--json", (
@@ -162,6 +199,17 @@ class GitHubForgeProvider(ForgeProvider):
                 "url": check.get("link", ""),
             })
         return rows
+
+    def issue_detail(self, number: int) -> list[dict]:
+        """Return one issue summary row followed by its comment rows."""
+        number = _require_number(number)
+        row = self._object(
+            "issue", "view", str(number),
+            "--json", (
+                "number,title,state,author,url,body,labels,comments,createdAt"
+            ),
+        )
+        return _normalize_issue_detail(row) if row else []
 
     def issues(self, limit: int = 25) -> list[dict]:
         rows = self._rows(

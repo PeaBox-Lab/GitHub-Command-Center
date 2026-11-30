@@ -81,6 +81,9 @@ class ForgeProvider(Protocol):
     def pr_detail(self, number: int) -> list[dict]:
         """Return a PR summary row followed by its check rows."""
 
+    def issue_detail(self, number: int) -> list[dict]:
+        """Return an issue summary row followed by its comment rows."""
+
 
 class ToolProvider(Protocol):
     """A developer tool that contributes commands to the palette."""

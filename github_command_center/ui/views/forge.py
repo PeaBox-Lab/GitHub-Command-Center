@@ -30,6 +30,7 @@ class ForgeView(BaseView):
             "search": [],
             "repository": [],
             "pull_request_detail": [],
+            "issue_detail": [],
             "actions": [],
             "releases": [],
         }
@@ -45,7 +46,8 @@ class ForgeView(BaseView):
             child.destroy()
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
-            "repository": [], "pull_request_detail": [], "actions": [], "releases": [],
+            "repository": [], "pull_request_detail": [], "issue_detail": [],
+            "actions": [], "releases": [],
         }
         self._render()
 
@@ -251,7 +253,21 @@ class ForgeView(BaseView):
         if "search" in provider.info.capabilities:
             self._render_search(box, provider)
         if "pr_detail" in provider.info.capabilities:
-            self._render_pr_detail(box, provider)
+            self._render_detail(
+                box, provider,
+                kind="pull_request_detail",
+                title="Pull request detail",
+                method="pr_detail",
+                placeholder="Enter a PR number, then press Load details",
+            )
+        if "issue_detail" in provider.info.capabilities:
+            self._render_detail(
+                box, provider,
+                kind="issue_detail",
+                title="Issue detail",
+                method="issue_detail",
+                placeholder="Enter an issue number, then press Load details",
+            )
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -420,11 +436,20 @@ class ForgeView(BaseView):
             button.config(state="normal", text="Search")
         self.app.set_status(f"Found {len(rows)} search result{'s' if len(rows) != 1 else ''}")
 
-    def _render_pr_detail(self, box, provider) -> None:
-        """Render a by-number PR inspector that loads only on user request."""
+    def _render_detail(
+        self,
+        box,
+        provider,
+        *,
+        kind: str,
+        title: str,
+        method: str,
+        placeholder: str,
+    ) -> None:
+        """Render a by-number inspector that loads only on user request."""
         tk.Label(
             box,
-            text="Pull request detail",
+            text=title,
             bg=self.colors["card"],
             fg=self.colors["text"],
             font=("Segoe UI Semibold", 10),
@@ -438,7 +463,7 @@ class ForgeView(BaseView):
             box,
             _DETAIL_COLUMNS,
             {
-                "kind": "Type", "number": "#", "title": "Title / check",
+                "kind": "Type", "number": "#", "title": "Title / detail",
                 "state": "State", "author": "Author",
             },
             {"kind": 110, "number": 70, "title": 480, "state": 110, "author": 130},
@@ -446,7 +471,9 @@ class ForgeView(BaseView):
         widget._gccc_urls: dict[str, str] = {}
         widget._gccc_number = number_entry
         button = action_button(
-            controls, "Load details", lambda: self._run_pr_detail(provider, widget, button)
+            controls,
+            "Load details",
+            lambda: self._run_detail(provider, widget, button, method, kind, placeholder),
         )
         button.pack(side="right")
         open_button = action_button(
@@ -455,35 +482,33 @@ class ForgeView(BaseView):
         open_button.pack(side="right", padx=6)
         widget._gccc_button = button
         widget._gccc_open_button = open_button
-        widget.insert(
-            "", "end",
-            values=("", "", "Enter a PR number, then press Load details", "", ""),
-        )
+        widget.insert("", "end", values=self._message_row(_DETAIL_COLUMNS, placeholder))
         number_entry.bind(
-            "<Return>", lambda _event: self._run_pr_detail(provider, widget, button)
+            "<Return>",
+            lambda _event: self._run_detail(provider, widget, button, method, kind, placeholder),
         )
         widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
-        self._review_widgets.setdefault("pull_request_detail", []).append(widget)
+        self._review_widgets.setdefault(kind, []).append(widget)
 
-    def _run_pr_detail(self, provider, widget, button) -> None:
+    def _run_detail(self, provider, widget, button, method: str, kind: str, placeholder: str) -> None:
         entry = getattr(widget, "_gccc_number", None)
         raw = entry.get().strip() if entry and entry.winfo_exists() else ""
         try:
             number = int(raw)
         except (TypeError, ValueError):
-            self.app.set_status("Enter a numeric pull request number")
+            self.app.set_status("Enter a numeric item number")
             return
         if number <= 0:
-            self.app.set_status("Enter a positive pull request number")
+            self.app.set_status("Enter a positive item number")
             return
         self._load_review_rows(
             provider,
-            "pr_detail",
+            method,
             widget,
             button,
             "Load details",
-            "Enter a PR number, then press Load details",
+            placeholder,
             _DETAIL_COLUMNS,
             lambda: (number,),
         )
