@@ -106,15 +106,16 @@ class WorkspaceProfileCenter(tk.Toplevel):
         profile = self.selected()
         if not profile:
             return
-        path = Path(profile.repository)
-        if not path.exists():
-            messagebox.showerror(
-                "Workspace Profiles",
-                f"Repository no longer exists:\n{path}",
-                parent=self,
-            )
+        plan = self.health.open_plan(profile)
+        if not plan.allowed:
+            messagebox.showerror("Workspace Profiles", plan.message, parent=self)
             return
-        if profile.branch:
+        if plan.confirmation and not messagebox.askyesno(
+            "Workspace Profiles", plan.confirmation, parent=self
+        ):
+            return
+        path = Path(profile.repository)
+        if plan.switch:
             try:
                 git(path, "switch", profile.branch)
             except HANDLED_EXCEPTIONS as exc:

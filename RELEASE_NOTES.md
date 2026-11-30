@@ -1,13 +1,15 @@
-# GitHub Command Center 3.89.0 Release Notes
+# GitHub Command Center 3.90.0 Release Notes
 
-Workspace profile storage consistency release.
+Shared workspace open-safety release.
 
 ## Fix
-- The **★ Profiles** quick menu and the full Workspace Profiles manager now share one local profile service when the manager is opened from the unified shell. Saves, imports, edits and deletes made in either surface are immediately visible in the other.
-- Standalone legacy windows still use their original default profile file. No automatic migration, copy or overwrite was added, so existing data is never moved without user action.
+- The **★ Profiles** quick menu and the full Workspace Profiles manager now use one read-only open plan from `WorkspaceHealthService`.
+- The manager no longer opens a missing folder or non-Git directory, and no longer attempts a branch switch in a non-repository.
+- When a saved branch is missing, both surfaces ask before opening the repository without switching. Declining leaves the current repository unchanged.
+- Branch switching still happens only for profiles whose branch exists locally. No remote operation, fetch, pull or push was added.
 
 ## Compatibility
-All v3.71-v3.88 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No account, network call, telemetry or new navigation view was added.
+All v3.71-v3.89 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. Profiles remain local-only, with no account, network call, telemetry or new navigation view.
 
 ## Historical compatibility
-Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.89.0.
+Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.90.0.

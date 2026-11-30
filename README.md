@@ -1,4 +1,4 @@
-# GitHub Command Center v3.89.0
+# GitHub Command Center v3.90.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.89.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.89.0.sha256`.
+1. Download `github_command_center_python_v3.90.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.90.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -290,7 +290,7 @@ The unified shell now has a **★ Profiles** menu in the top bar. Use it to save
 - Add an optional note such as `release workspace` or `customer hotfix`.
 - Use the filter box to narrow profiles.
 - Select a profile and choose **Check health**, or clear the selection to check all visible profiles.
-- Double-click a profile or choose **Open** to open the repository and switch to its preferred branch.
+- Double-click a profile or choose **Open** to open the repository and switch to its preferred branch. The quick menu and full manager use the same safety plan: missing or non-Git repositories are blocked, and a missing branch asks before opening the repository without switching.
 - Use **Export** and **Import** to back up or move profiles. Import asks **Yes** to replace everything, **No** to merge safely with existing profiles, or **Cancel** to stop. Merge keeps unrelated profiles and updates only matching names; replacing requires explicit confirmation.
 - Changes made in the full manager refresh the shell's **★ Profiles** menu as soon as the manager closes. Both surfaces now share the same local profile file when the manager is opened from the unified shell.
 
@@ -443,7 +443,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.89.0** — Artifact: `github_command_center_python_v3.89.0.zip`
+Current version: **3.90.0** — Artifact: `github_command_center_python_v3.90.0.zip`
 
 ## Cumulative release lineage
 

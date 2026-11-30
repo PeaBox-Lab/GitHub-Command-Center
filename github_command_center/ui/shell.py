@@ -430,32 +430,21 @@ class CommandCenterApp(tk.Tk):
 
     def open_profile(self, profile: WorkspaceProfile) -> None:
         """Open a saved repository context without adding a navigation view."""
-        health = self.profile_health.inspect(profile)
-        if health.status in ("Missing", "Not a Git repository"):
-            messagebox.showerror(
-                "Workspace profile",
-                f"Cannot open '{profile.name}': {health.status.lower()}.",
-                parent=self,
-            )
+        plan = self.profile_health.open_plan(profile)
+        if not plan.allowed:
+            messagebox.showerror("Workspace profile", plan.message, parent=self)
             return
-        switch = bool(profile.branch) and health.preferred_branch_exists
-        if profile.branch and not health.preferred_branch_exists:
-            if not messagebox.askyesno(
-                "Workspace profile",
-                f"Branch '{profile.branch}' is missing in {profile.name}. Open the repository without switching branches?",
-                parent=self,
-            ):
-                return
-            switch = False
+        if plan.confirmation and not messagebox.askyesno(
+            "Workspace profile", plan.confirmation, parent=self
+        ):
+            return
         self.open_repository(profile.repository, refresh_view=False)
         self.show_view("home")
-        if switch and profile.branch:
-            self.set_status(f"Opening {profile.name} · switching to {profile.branch}…")
+        if plan.switch:
+            self.set_status(plan.message)
             self.run_git("switch", profile.branch)
-        elif profile.branch:
-            self.set_status(f"Opened workspace profile: {profile.name} (branch not switched)")
         else:
-            self.set_status(f"Opened workspace profile: {profile.name}")
+            self.set_status(plan.message)
 
     def _render_favorites(self) -> None:
         for child in self.favorites_frame.winfo_children():

@@ -7,6 +7,7 @@ import subprocess
 
 import pytest
 
+from github_command_center.services.workspace_health_service import WorkspaceOpenPlan
 from github_command_center.services.workspace_profile_service import WorkspaceProfile
 
 
@@ -170,6 +171,47 @@ def test_manager_reuses_the_shell_profile_store(tmp_path, monkeypatch):
 
         assert any("Shared store" in label for label in _menu_labels(app))
         assert app.profiles.path == manager.service.path
+    finally:
+        manager.destroy()
+        app.destroy()
+
+
+def test_manager_open_uses_the_shared_safety_plan(tmp_path, monkeypatch):
+    from github_command_center.centers import workspace_profiles as profile_center
+
+    tk, app = _temp_app(tmp_path, monkeypatch)
+    manager = profile_center.WorkspaceProfileCenter(app, app.repo)
+    try:
+        app.withdraw()
+        manager.withdraw()
+        profile = WorkspaceProfile("Blocked", str(_make_repo(tmp_path)), "feature", "")
+        manager.rows = [profile]
+        manager.tree.insert(
+            "",
+            "end",
+            iid="0",
+            values=(profile.name, profile.repository, profile.branch, profile.note, "Not checked"),
+        )
+        manager.tree.selection_set("0")
+        seen: list = []
+        plan = WorkspaceOpenPlan(False, False, "blocked by shared plan")
+        monkeypatch.setattr(
+            manager.health, "open_plan", lambda item: seen.append(item) or plan
+        )
+        monkeypatch.setattr(
+            profile_center.messagebox,
+            "showerror",
+            lambda *args, **kwargs: seen.append("error"),
+        )
+
+        def forbidden(*_args, **_kwargs):
+            raise AssertionError("manager must not run git or open a window for a blocked plan")
+
+        monkeypatch.setattr(profile_center, "git", forbidden)
+        manager.open_selected()
+
+        assert seen[0] == profile
+        assert "error" in seen
     finally:
         manager.destroy()
         app.destroy()

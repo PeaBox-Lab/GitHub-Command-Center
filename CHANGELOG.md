@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.90.0
+- Added one shared open plan for saved workspaces, used by both the **★ Profiles** quick menu and the full manager.
+- Blocked missing or non-Git profile destinations in the manager with the same checks already used by the shell.
+- A saved profile with a missing branch now asks for confirmation before opening the repository without switching in both surfaces.
+- Retained all cumulative features, local-only storage, dry-run gates and single-source versioning.
+
 ## v3.89.0
 - Fixed split workspace profile storage: the full manager now reuses the unified shell's profile service, so saves, imports and deletes are visible in both places.
 - Standalone legacy windows keep the original default store; no automatic migration or data overwrite was added.
