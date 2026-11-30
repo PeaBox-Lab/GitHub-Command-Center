@@ -153,3 +153,23 @@ def test_manager_close_refreshes_quick_menu(tmp_path, monkeypatch):
         assert any("From manager" in label for label in _menu_labels(app))
     finally:
         app.destroy()
+
+
+def test_manager_reuses_the_shell_profile_store(tmp_path, monkeypatch):
+    from github_command_center.centers.workspace_profiles import WorkspaceProfileCenter
+
+    tk, app = _temp_app(tmp_path, monkeypatch)
+    manager = WorkspaceProfileCenter(app, app.repo)
+    try:
+        app.withdraw()
+        manager.withdraw()
+        assert manager.service is app.profiles
+
+        manager.service.upsert(WorkspaceProfile("Shared store", "/shared"))
+        app._render_profile_menu()
+
+        assert any("Shared store" in label for label in _menu_labels(app))
+        assert app.profiles.path == manager.service.path
+    finally:
+        manager.destroy()
+        app.destroy()

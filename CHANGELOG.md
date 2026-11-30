@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.89.0
+- Fixed split workspace profile storage: the full manager now reuses the unified shell's profile service, so saves, imports and deletes are visible in both places.
+- Standalone legacy windows keep the original default store; no automatic migration or data overwrite was added.
+- Retained all cumulative features, safety gates and single-source versioning.
+
 ## v3.88.0
 - Repainted cached view containers immediately after a theme change, so no view keeps the previous background.
 - Made specialist windows opened from the shell reuse the shell's active ttk theme instead of resetting shared styles to the hardcoded light palette.

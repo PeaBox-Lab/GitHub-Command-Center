@@ -14,10 +14,12 @@ from ..services.workspace_profile_service import WorkspaceProfile, WorkspaceProf
 
 
 class WorkspaceProfileCenter(tk.Toplevel):
-    def __init__(self, parent, repo):
+    def __init__(self, parent, repo, profiles: WorkspaceProfileService | None = None):
         super().__init__(parent)
         self.repo = repo
-        self.service = WorkspaceProfileService()
+        # Reuse the unified shell's store when opened from there. Standalone
+        # legacy windows keep the local default store.
+        self.service = profiles or getattr(parent, "profiles", None) or WorkspaceProfileService()
         self.health = WorkspaceHealthService()
         self.query = tk.StringVar()
         self.title("Workspace Profiles")
