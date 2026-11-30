@@ -79,6 +79,37 @@ def _normalize_issue_detail(row: dict) -> list[dict]:
     return rows
 
 
+def _normalize_run_detail(row: dict) -> list[dict]:
+    """Return one workflow-run summary row followed by its job rows."""
+    summary = {
+        "kind": "Actions run",
+        "number": row.get("databaseId") or row.get("number", ""),
+        "title": str(row.get("displayTitle") or row.get("name") or ""),
+        "state": str(row.get("conclusion") or row.get("status") or "").lower(),
+        "author": str(row.get("event") or ""),
+        "url": str(row.get("url") or ""),
+    }
+    workflow = str(row.get("workflowName") or "")
+    branch = str(row.get("headBranch") or "")
+    if workflow:
+        summary["title"] += f" · {workflow}"
+    if branch:
+        summary["title"] += f" · {branch}"
+    rows = [summary]
+    for job in row.get("jobs") or []:
+        if not isinstance(job, dict):
+            continue
+        rows.append({
+            "kind": "Job",
+            "number": job.get("databaseId") or job.get("number", ""),
+            "title": str(job.get("name") or job.get("displayTitle") or ""),
+            "state": str(job.get("conclusion") or job.get("status") or "").lower(),
+            "author": "",
+            "url": str(job.get("url") or ""),
+        })
+    return rows
+
+
 def _normalize_repository(row: dict) -> dict:
     branch = row.get("defaultBranchRef") or {}
     return {
@@ -118,12 +149,12 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
-            "repository", "pr_detail", "issue_detail",
+            "repository", "pr_detail", "issue_detail", "run_detail",
         ),
         homepage="https://github.com",
         description=(
             "Repository summary, pull requests and issues with detail, my work, search, "
-            "Actions, releases and alerts through the GitHub CLI."
+            "Actions runs with detail, releases and alerts through the GitHub CLI."
         ),
     )
 
@@ -276,6 +307,18 @@ class GitHubForgeProvider(ForgeProvider):
             }
             for row in rows
         ]
+
+    def run_detail(self, number: int) -> list[dict]:
+        """Return one workflow-run summary row followed by its job rows."""
+        number = _require_number(number)
+        row = self._object(
+            "run", "view", str(number),
+            "--json", (
+                "databaseId,number,displayTitle,name,status,conclusion,event,"
+                "headBranch,workflowName,url,jobs"
+            ),
+        )
+        return _normalize_run_detail(row) if row else []
 
     def releases(self, limit: int = 25) -> list[dict]:
         """Return normalized release rows; the list CLI does not return URLs."""

@@ -1,4 +1,4 @@
-# GitHub Command Center v3.95.0
+# GitHub Command Center v3.96.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -15,7 +15,7 @@ GitHub Command Center helps developers and repository maintainers complete commo
 - Manage stashes and worktrees, including stash diff and conflict previews.
 - Run interactive rebase, cherry-pick queues, bisect workflows, revert queues, and merge previews.
 - Recover through reflog, dangling-object, detached-HEAD, lost-and-found, and reset recovery tools.
-- Work with GitHub repository summaries, pull requests and issues with detail inspectors, PR checks and issue comments, a personal my-work inbox, read-only search, Actions runs, releases, security workflows, and repository readiness checks.
+- Work with GitHub repository summaries, pull requests and issues with detail inspectors, PR checks and issue comments, a personal my-work inbox, read-only search, Actions runs with run/job detail, releases, security workflows, and repository readiness checks.
 - Use developer tooling for code search, patch series, quality checks, build validation, Git objects, and revision explanation.
 - Create release evidence, checksums, manifests, SBOM-ready outputs, and deterministic archives.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.95.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.95.0.sha256`.
+1. Download `github_command_center_python_v3.96.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.96.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -117,10 +117,10 @@ The unified shell has seven views:
 | History | Commit list, search and detail inspector |
 | Branches | Branch operations and links to worktrees/rebase |
 | Sync | Remote state plus safe fetch, pull and push |
-| Forge | Repository summary, pull requests and issues with detail/checks/comments, my work, search, Actions runs, releases and CI state from installed forge CLIs |
+| Forge | Repository summary, pull requests and issues with detail/checks/comments, my work, search, Actions runs with run/job detail, releases and CI state from installed forge CLIs |
 | Tools | Every specialist tool, grouped by category |
 
-The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The **My work** panel loads assigned and review-requested issues and pull requests only when you press **Load my work**. The **Search** panel sends a query only when you press **Search** or press Enter in the query box; it can search issues, pull requests or repositories. The **Repository**, **Actions runs**, **Releases**, **Pull request detail** and **Issue detail** panels also load only when you press their button; PR detail takes a number and shows the PR summary followed by its checks, while issue detail shows the issue summary followed by its comments. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
+The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The **My work** panel loads assigned and review-requested issues and pull requests only when you press **Load my work**. The **Search** panel sends a query only when you press **Search** or press Enter in the query box; it can search issues, pull requests or repositories. The **Repository**, **Actions runs**, **Releases**, **Pull request detail**, **Issue detail** and **Actions run detail** panels also load only when you press their button; PR detail takes a number and shows the PR summary followed by its checks, issue detail shows the issue summary followed by its comments, and run detail shows a workflow run followed by its jobs. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
 
 Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
@@ -128,7 +128,7 @@ Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
 The Forge view uses a small provider contract instead of hardcoded GitHub calls:
 
-- **GitHub** - `gh repo view` / `gh pr list` / `gh pr view` / `gh pr checks` / `gh issue list` / `gh issue view` / `gh issue status` / `gh pr status` / `gh search issues|prs|repos` / `gh run list` / `gh release list` for repository summary, pull requests and issues with detail/checks/comments, my work, search, Actions and releases.
+- **GitHub** - `gh repo view` / `gh pr list` / `gh pr view` / `gh pr checks` / `gh issue list` / `gh issue view` / `gh issue status` / `gh pr status` / `gh search issues|prs|repos` / `gh run list` / `gh run view` / `gh release list` for repository summary, pull requests and issues with detail/checks/comments, my work, search, Actions runs with job detail and releases.
 - **GitLab** - `glab mr list` / `glab issue list` for merge requests and issues.
 - **GitHub Enterprise Server** - `gh api --hostname` for self-hosted pull requests, issues and Actions.
 - **Gitea / Forgejo / Codeberg** - `gt pr list` (with `gt --host`) or the legacy `tea pulls list`.
@@ -144,7 +144,7 @@ Providers with a `my_work` capability also offer **Load my work**. GitHub combin
 
 Providers with a `search` capability also offer **Search**. GitHub uses `gh search issues --json`, `gh search prs --json` and `gh search repos --json` with a user-supplied query and a fixed scope chosen from a select box. The query is passed as one argv value after `--`, never through a shell; results are normalized and **Open selected** only uses URLs returned by that local CLI call.
 
-The remaining read-only panels are capability-gated in the same way. **Load repository** uses `gh repo view --json` for the current repository's name, description, visibility and default branch. **Load actions** uses `gh run list --json` for recent workflow runs, and **Load releases** uses `gh release list --json` for published releases (the list command does not return URLs, so those rows have no browser link). **Load details** under **Pull request detail** takes a numeric PR number and combines `gh pr view --json` with `gh pr checks --json`: the first row is the PR summary and the following rows are its checks. **Load details** under **Issue detail** takes a numeric issue number and uses `gh issue view --json`: the first row is the issue summary with its labels, and the following rows are its comments with author and timestamp. Comment bodies are collapsed to one line and capped at 240 characters so a long comment cannot flood the table. Every panel loads only on an explicit user request through the same background provider boundary, shows an error with **Retry** on CLI failure, and reads no token.
+The remaining read-only panels are capability-gated in the same way. **Load repository** uses `gh repo view --json` for the current repository's name, description, visibility and default branch. **Load actions** uses `gh run list --json` for recent workflow runs, and **Load releases** uses `gh release list --json` for published releases (the list command does not return URLs, so those rows have no browser link). **Load details** under **Pull request detail** takes a numeric PR number and combines `gh pr view --json` with `gh pr checks --json`: the first row is the PR summary and the following rows are its checks. **Load details** under **Issue detail** takes a numeric issue number and uses `gh issue view --json`: the first row is the issue summary with its labels, and the following rows are its comments with author and timestamp. Comment bodies are collapsed to one line and capped at 240 characters so a long comment cannot flood the table. **Load details** under **Actions run detail** takes a run ID and uses `gh run view --json`: the first row is the workflow run with its conclusion, event and branch, followed by one row per job with its status. Only run and job metadata is requested; no log output is fetched. Every panel loads only on an explicit user request through the same background provider boundary, shows an error with **Retry** on CLI failure, and reads no token.
 
 Use **Forge -> Configure connections** (or `Ctrl+K`, "Configure forge connections") to set a self-hosted hostname or Azure project. GCC stores only non-secret host/project values in `~/.gccc-providers.json`; tokens stay in the CLI's own credential store. Sign in with `gh auth login`, `glab auth login`, `gt login` / `tea login add`, `bkt auth login` / your `bb` login command or `az login`. No sign-in or network call happens automatically.
 
@@ -449,7 +449,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.95.0** — Artifact: `github_command_center_python_v3.95.0.zip`
+Current version: **3.96.0** — Artifact: `github_command_center_python_v3.96.0.zip`
 
 ## Cumulative release lineage
 

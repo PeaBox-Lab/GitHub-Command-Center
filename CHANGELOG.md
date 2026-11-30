@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.96.0
+- Added a capability-gated **Actions run detail** inspector to the Forge view. GitHub uses `gh run view --json` to return one workflow-run summary row with conclusion, event and branch, followed by one row per job with its status.
+- Only run and job metadata is requested; no log output is fetched.
+- Reuses the shared by-number detail widget, background loader, validation, error/**Retry** and **Open selected** behavior.
+- Extended the shared `ForgeProvider` contract and tests with `run_detail`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.95.0
 - Added a capability-gated **Issue detail** inspector to the Forge view. GitHub uses `gh issue view --json` to return one issue summary row with labels, followed by one row per comment with author and timestamp.
 - Generalized the by-number detail widget so PR and issue inspectors share the same background loader, validation, error/**Retry** and **Open selected** behavior.

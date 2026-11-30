@@ -31,6 +31,7 @@ class ForgeView(BaseView):
             "repository": [],
             "pull_request_detail": [],
             "issue_detail": [],
+            "run_detail": [],
             "actions": [],
             "releases": [],
         }
@@ -47,7 +48,7 @@ class ForgeView(BaseView):
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
             "repository": [], "pull_request_detail": [], "issue_detail": [],
-            "actions": [], "releases": [],
+            "run_detail": [], "actions": [], "releases": [],
         }
         self._render()
 
@@ -267,6 +268,14 @@ class ForgeView(BaseView):
                 title="Issue detail",
                 method="issue_detail",
                 placeholder="Enter an issue number, then press Load details",
+            )
+        if "run_detail" in provider.info.capabilities:
+            self._render_detail(
+                box, provider,
+                kind="run_detail",
+                title="Actions run detail",
+                method="run_detail",
+                placeholder="Enter a run ID, then press Load details",
             )
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
