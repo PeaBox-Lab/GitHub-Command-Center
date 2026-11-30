@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.99.0
+- Added a capability-gated **Pull request files** panel to the Forge view. GitHub uses `gh pr diff --name-only` to list changed files without patch text, capped at 200 entries.
+- Reused the shared normalized detail widget and background provider boundary, so the file list loads only on an explicit **Load files** request and shows errors with **Retry**.
+- Extended the shared `ForgeProvider` contract and tests with `pr_files`; no credential is read or stored, and no provider call happens while a view renders.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.98.0
 - Added a capability-gated **My repositories** panel to the Forge view. GitHub uses `gh repo list --json` to list the signed-in user's non-archived repositories with name, description, visibility and primary language.
 - Reused the shared normalized review-row shape and background provider boundary, so the portfolio loads only on an explicit **Load repositories** request and shows errors with **Retry**.

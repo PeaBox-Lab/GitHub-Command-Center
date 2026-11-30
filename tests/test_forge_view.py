@@ -526,8 +526,11 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         assert provider.release_calls == 1
         assert any("Release 2" in str(row) for row in wait_for("releases", "Release 2"))
 
-        view._review_widgets["pr_files"][0]._gccc_load_button.invoke()
-        assert provider.pr_files_calls == 1
+        detail_widget = view._review_widgets["pr_files"][0]
+        detail_widget._gccc_number.delete(0, "end")
+        detail_widget._gccc_number.insert(0, "12")
+        detail_widget._gccc_button.invoke()
+        assert provider.pr_files_args == (12,)
         assert any("src/app.py" in str(row) for row in wait_for("pr_files", "src/app.py"))
 
     finally:
