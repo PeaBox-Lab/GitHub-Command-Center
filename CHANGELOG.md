@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.83.0
+- Added a local-first headless CLI (`gccc`) and portable stdlib-only terminal dashboard sharing the same report builders.
+- Added the offline plugin catalog with manifest assessment, explicit trust policy, and dry-run installation.
+- Added offline publisher verification: pinned non-secret key fingerprints, HMAC signature checks, and local SHA-256 package checks.
+- Added VS Code, Cursor, and JetBrains editor adapters with safe merge and dry-run-then-apply writes.
+- Retained all cumulative features, safety gates, and single-source versioning.
+
 ## v3.82.0
 - Added Workspace Profile filtering and read-only health checks.
 - Added Ready, Missing, Not a Git repository, and Branch missing statuses.
