@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.94.0
+- Added four more capability-gated, read-only Forge panels: repository summary, Actions runs, releases and a numeric PR detail/checks inspector.
+- GitHub uses `gh repo view --json`, `gh run list --json`, `gh release list --json`, and `gh pr view --json` plus `gh pr checks --json`; every panel loads only on an explicit user request through the background provider boundary.
+- PR detail shows the PR summary row followed by its check rows; releases intentionally have no browser link because `gh release list` does not return URLs.
+- All panels reuse shared normalized rows, error/**Retry** behavior and no credential reads. No query or CLI call happens while a view renders.
+- Extended the shared `ForgeProvider` contract and conformance tests to cover the new methods.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.93.0
 - Added an on-demand **Search** panel to the Forge view for providers that report the `search` capability. GitHub uses `gh search issues --json`, `gh search prs --json` and `gh search repos --json`.
 - Added a fixed scope selector for Issues, Pull requests and Repositories; the query is passed as one argv value after `--`, never through a shell.

@@ -134,12 +134,92 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.search("cli", "unknown")
 
+    def test_repository_actions_and_releases_are_normalized(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            if "repo" in args:
+                return json.dumps({
+                    "nameWithOwner": "acme/app", "description": "Sample app",
+                    "defaultBranchRef": {"name": "main"}, "url": "https://github.com/acme/app",
+                    "visibility": "PUBLIC", "stargazerCount": 12,
+                })
+            if "release" in args:
+                return json.dumps([
+                    {"tagName": "v2.0.0", "name": "Release 2", "isLatest": True},
+                    {"tagName": "v1.9.0", "name": "", "isPrerelease": True},
+                ])
+            return json.dumps([
+                {"databaseId": 99, "displayTitle": "CI", "status": "COMPLETED",
+                 "conclusion": "SUCCESS", "event": "push",
+                 "url": "https://github.com/acme/app/actions/runs/99"},
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        repo = provider.repository()
+        self.assertEqual(len(repo), 1)
+        self.assertEqual(repo[0]["number"], "acme/app")
+        self.assertEqual(repo[0]["title"], "Sample app")
+        self.assertEqual(repo[0]["state"], "public")
+        self.assertEqual(repo[0]["author"], "main")
+        self.assertEqual(calls[0][:3], ("gh", "repo", "view"))
+
+        actions = provider.actions(5)
+        self.assertEqual(actions[0]["number"], 99)
+        self.assertEqual(actions[0]["state"], "success")
+        self.assertEqual(actions[0]["author"], "push")
+        self.assertTrue(any("run" in call for call in calls))
+
+        releases = provider.releases(4)
+        self.assertEqual([row["state"] for row in releases], ["latest", "prerelease"])
+        self.assertEqual(releases[0]["number"], "v2.0.0")
+        self.assertEqual(releases[1]["title"], "v1.9.0")
+        self.assertTrue(any("release" in call for call in calls))
+
+    def test_pr_detail_includes_summary_and_checks(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            if "checks" in args:
+                return json.dumps([
+                    {"name": "build", "state": "COMPLETED", "conclusion": "SUCCESS",
+                     "link": "https://github.com/acme/app/runs/1"},
+                ])
+            return json.dumps({
+                "number": 12, "title": "Fix", "state": "OPEN",
+                "author": {"login": "dev"}, "url": "https://github.com/acme/app/pull/12",
+                "headRefName": "fix", "baseRefName": "main",
+                "mergeable": "MERGEABLE", "reviewDecision": "APPROVED",
+            })
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.pr_detail(12)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["kind"], "Pull request")
+        self.assertIn("fix", rows[0]["title"])
+        self.assertIn("main", rows[0]["title"])
+        self.assertEqual(rows[1]["kind"], "Check")
+        self.assertEqual(rows[1]["title"], "build")
+        self.assertEqual(rows[1]["state"], "success")
+        self.assertEqual(calls[0][:3], ("gh", "pr", "view"))
+        self.assertEqual(calls[1][:3], ("gh", "pr", "checks"))
+        with self.assertRaises(ValueError):
+            provider.pr_detail("abc")
+        with self.assertRaises(ValueError):
+            provider.pr_detail(0)
+
     def test_malformed_output_is_safe(self):
         provider = GitHubForgeProvider(lambda args: "not-json")
         self.assertEqual(provider.pull_requests(), [])
         self.assertEqual(provider.issues(), [])
         self.assertEqual(provider.my_work(), [])
         self.assertEqual(provider.search("cli"), [])
+        self.assertEqual(provider.repository(), [])
+        self.assertEqual(provider.actions(), [])
+        self.assertEqual(provider.releases(), [])
+        self.assertEqual(provider.pr_detail(1), [])
         self.assertEqual(provider.workflows(), [])
 
 
@@ -343,7 +423,7 @@ class ProviderRegistryTests(unittest.TestCase):
             self.registry.capabilities("forge"),
             (
                 "pull_requests", "actions", "security", "releases", "issues",
-                "my_work", "search",
+                "my_work", "search", "repository", "pr_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

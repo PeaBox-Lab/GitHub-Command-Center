@@ -69,6 +69,18 @@ class ForgeProvider(Protocol):
     def search(self, query: str, scope: str = "issues", limit: int = 25) -> list[dict]:
         """Return normalized rows matching a user-supplied search query."""
 
+    def repository(self) -> list[dict]:
+        """Return a normalized summary row for the current repository."""
+
+    def actions(self, limit: int = 25) -> list[dict]:
+        """Return normalized workflow-run rows."""
+
+    def releases(self, limit: int = 25) -> list[dict]:
+        """Return normalized release rows."""
+
+    def pr_detail(self, number: int) -> list[dict]:
+        """Return a PR summary row followed by its check rows."""
+
 
 class ToolProvider(Protocol):
     """A developer tool that contributes commands to the palette."""

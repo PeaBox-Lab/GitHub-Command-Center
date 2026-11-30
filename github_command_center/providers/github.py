@@ -37,6 +37,17 @@ def _search_repository(value) -> str:
     return str(value or "")
 
 
+def _normalize_repository(row: dict) -> dict:
+    branch = row.get("defaultBranchRef") or {}
+    return {
+        "number": row.get("nameWithOwner", ""),
+        "title": row.get("description") or row.get("nameWithOwner", ""),
+        "state": str(row.get("visibility", "")).lower(),
+        "author": branch.get("name", "") if isinstance(branch, dict) else str(branch),
+        "url": row.get("url", ""),
+    }
+
+
 def _normalize_search_row(row: dict, kind: str) -> dict:
     if kind == "Repository":
         owner = row.get("owner") or {}
@@ -65,9 +76,13 @@ class GitHubForgeProvider(ForgeProvider):
         kind="forge",
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
+            "repository", "pr_detail",
         ),
         homepage="https://github.com",
-        description="Pull requests, issues, my work, search, Actions and alerts through the GitHub CLI.",
+        description=(
+            "Repository summary, pull requests, issues, my work, search, Actions, "
+            "releases and alerts through the GitHub CLI."
+        ),
     )
 
     def __init__(self, runner: Runner):
@@ -83,6 +98,21 @@ class GitHubForgeProvider(ForgeProvider):
             return []
         return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
+    def _object(self, *args: str) -> dict:
+        try:
+            value = json.loads(self._runner(("gh", *args)))
+        except (ValueError, OSError):
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def repository(self) -> list[dict]:
+        """Return one normalized summary row for the current repository."""
+        row = self._object(
+            "repo", "view",
+            "--json", "nameWithOwner,description,defaultBranchRef,url,visibility,stargazerCount",
+        )
+        return [_normalize_repository(row)] if row else []
+
     def pull_requests(self, limit: int = 25) -> list[dict]:
         rows = self._rows(
             "pr", "list",
@@ -90,6 +120,48 @@ class GitHubForgeProvider(ForgeProvider):
             "--limit", str(limit),
         )
         return [normalize_review_item(row) for row in rows]
+
+    def pr_detail(self, number: int) -> list[dict]:
+        """Return one PR summary row followed by its check rows."""
+        try:
+            number = int(number)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Enter a numeric pull request number") from exc
+        if number <= 0:
+            raise ValueError("Enter a positive pull request number")
+        summary = self._object(
+            "pr", "view", str(number),
+            "--json", (
+                "number,title,state,author,url,headRefName,baseRefName,"
+                "mergeable,reviewDecision"
+            ),
+        )
+        if not summary:
+            return []
+        row = normalize_review_item(summary)
+        row["kind"] = "Pull request"
+        head = summary.get("headRefName", "")
+        base = summary.get("baseRefName", "")
+        mergeable = summary.get("mergeable", "")
+        review = summary.get("reviewDecision", "")
+        row["title"] = (
+            f"{row['title']} · {head} → {base} · mergeable: {mergeable} · review: {review}"
+        )
+        checks = self._rows(
+            "pr", "checks", str(number),
+            "--json", "name,state,conclusion,link",
+        )
+        rows = [row]
+        for check in checks:
+            rows.append({
+                "kind": "Check",
+                "number": "",
+                "title": check.get("name", ""),
+                "state": str(check.get("conclusion") or check.get("state") or "").lower(),
+                "author": "",
+                "url": check.get("link", ""),
+            })
+        return rows
 
     def issues(self, limit: int = 25) -> list[dict]:
         rows = self._rows(
@@ -138,6 +210,51 @@ class GitHubForgeProvider(ForgeProvider):
             "--json", "databaseId,displayTitle,status,conclusion,url",
             "--limit", str(limit),
         )
+
+    def actions(self, limit: int = 25) -> list[dict]:
+        """Return normalized workflow-run rows for the current repository."""
+        rows = self._rows(
+            "run", "list",
+            "--json", "databaseId,displayTitle,status,conclusion,event,url",
+            "--limit", str(limit),
+        )
+        return [
+            {
+                "number": row.get("databaseId", ""),
+                "title": row.get("displayTitle", ""),
+                "state": str(row.get("conclusion") or row.get("status") or "").lower(),
+                "author": row.get("event", ""),
+                "url": row.get("url", ""),
+            }
+            for row in rows
+        ]
+
+    def releases(self, limit: int = 25) -> list[dict]:
+        """Return normalized release rows; the list CLI does not return URLs."""
+        rows = self._rows(
+            "release", "list",
+            "--json", "tagName,name,isLatest,isDraft,isPrerelease,publishedAt",
+            "--limit", str(limit),
+        )
+        result = []
+        for row in rows:
+            if row.get("isLatest"):
+                state = "latest"
+            elif row.get("isDraft"):
+                state = "draft"
+            elif row.get("isPrerelease"):
+                state = "prerelease"
+            else:
+                state = "published"
+            tag = str(row.get("tagName") or "")
+            result.append({
+                "number": tag,
+                "title": str(row.get("name") or tag),
+                "state": state,
+                "author": str(row.get("publishedAt") or ""),
+                "url": "",
+            })
+        return result[:limit]
 
     def security_alerts(self, limit: int = 25) -> list[dict]:
         """Return open Dependabot and code-scanning alerts for the current repo."""

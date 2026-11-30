@@ -5,9 +5,11 @@ from __future__ import annotations
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
+from typing import Callable
 
 from .base import BaseView, action_button, card, empty_state, tree
 
+_DETAIL_COLUMNS = ("kind", "number", "title", "state", "author")
 _SEARCH_SCOPE_KEYS = {
     "Issues": "issues",
     "Pull requests": "prs",
@@ -26,6 +28,10 @@ class ForgeView(BaseView):
             "issues": [],
             "my_work": [],
             "search": [],
+            "repository": [],
+            "pull_request_detail": [],
+            "actions": [],
+            "releases": [],
         }
 
     def build(self):
@@ -38,7 +44,8 @@ class ForgeView(BaseView):
         for child in self.root.winfo_children():
             child.destroy()
         self._review_widgets = {
-            "pull_requests": [], "issues": [], "my_work": [], "search": []
+            "pull_requests": [], "issues": [], "my_work": [], "search": [],
+            "repository": [], "pull_request_detail": [], "actions": [], "releases": [],
         }
         self._render()
 
@@ -207,6 +214,23 @@ class ForgeView(BaseView):
             lambda url=provider.info.homepage: webbrowser.open(url),
         ).pack(side="right")
 
+        if "repository" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="repository",
+                title="Repository",
+                load_label="Load repository",
+                method="repository",
+                empty_message="Click Load repository to read current repository details",
+                columns=("number", "title", "state", "author"),
+                headings={
+                    "number": "Repository", "title": "Description",
+                    "state": "Visibility", "author": "Default branch",
+                },
+                widths={"number": 200, "title": 380, "state": 110, "author": 130},
+                arguments=lambda: (),
+            )
         if "my_work" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -226,6 +250,8 @@ class ForgeView(BaseView):
             )
         if "search" in provider.info.capabilities:
             self._render_search(box, provider)
+        if "pr_detail" in provider.info.capabilities:
+            self._render_pr_detail(box, provider)
         if "pull_requests" in provider.info.capabilities:
             self._render_review_queue(
                 box,
@@ -245,6 +271,27 @@ class ForgeView(BaseView):
                 load_label="Load issues",
                 method="issues",
                 empty_message="Click Load issues to fetch open issues",
+            )
+        if "actions" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="actions",
+                title="Actions runs",
+                load_label="Load actions",
+                method="actions",
+                empty_message="Click Load actions to fetch recent workflow runs",
+            )
+        if "releases" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="releases",
+                title="Releases",
+                load_label="Load releases",
+                method="releases",
+                empty_message="Click Load releases to fetch published releases",
+                open_selected=False,
             )
         bar = tk.Frame(box, bg=self.colors["card"])
         bar.pack(fill="x", padx=14, pady=(0, 14))
@@ -373,6 +420,74 @@ class ForgeView(BaseView):
             button.config(state="normal", text="Search")
         self.app.set_status(f"Found {len(rows)} search result{'s' if len(rows) != 1 else ''}")
 
+    def _render_pr_detail(self, box, provider) -> None:
+        """Render a by-number PR inspector that loads only on user request."""
+        tk.Label(
+            box,
+            text="Pull request detail",
+            bg=self.colors["card"],
+            fg=self.colors["text"],
+            font=("Segoe UI Semibold", 10),
+        ).pack(anchor="w", padx=14, pady=(4, 0))
+        controls = tk.Frame(box, bg=self.colors["card"])
+        controls.pack(fill="x", padx=14, pady=(4, 0))
+        number_entry = tk.Entry(controls, width=10)
+        number_entry.pack(side="left", padx=(0, 6))
+
+        widget = tree(
+            box,
+            _DETAIL_COLUMNS,
+            {
+                "kind": "Type", "number": "#", "title": "Title / check",
+                "state": "State", "author": "Author",
+            },
+            {"kind": 110, "number": 70, "title": 480, "state": 110, "author": 130},
+        )
+        widget._gccc_urls: dict[str, str] = {}
+        widget._gccc_number = number_entry
+        button = action_button(
+            controls, "Load details", lambda: self._run_pr_detail(provider, widget, button)
+        )
+        button.pack(side="right")
+        open_button = action_button(
+            controls, "Open selected", lambda: self._open_selected_url(widget)
+        )
+        open_button.pack(side="right", padx=6)
+        widget._gccc_button = button
+        widget._gccc_open_button = open_button
+        widget.insert(
+            "", "end",
+            values=("", "", "Enter a PR number, then press Load details", "", ""),
+        )
+        number_entry.bind(
+            "<Return>", lambda _event: self._run_pr_detail(provider, widget, button)
+        )
+        widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+        self._review_widgets.setdefault("pull_request_detail", []).append(widget)
+
+    def _run_pr_detail(self, provider, widget, button) -> None:
+        entry = getattr(widget, "_gccc_number", None)
+        raw = entry.get().strip() if entry and entry.winfo_exists() else ""
+        try:
+            number = int(raw)
+        except (TypeError, ValueError):
+            self.app.set_status("Enter a numeric pull request number")
+            return
+        if number <= 0:
+            self.app.set_status("Enter a positive pull request number")
+            return
+        self._load_review_rows(
+            provider,
+            "pr_detail",
+            widget,
+            button,
+            "Load details",
+            "Enter a PR number, then press Load details",
+            _DETAIL_COLUMNS,
+            lambda: (number,),
+        )
+
     def _render_review_queue(
         self,
         box,
@@ -386,6 +501,8 @@ class ForgeView(BaseView):
         columns: tuple[str, ...] = ("number", "title", "state", "author"),
         headings: dict[str, str] | None = None,
         widths: dict[str, int] | None = None,
+        arguments: Callable[[], tuple] | None = None,
+        open_selected: bool = True,
     ) -> None:
         """Render one user-initiated, background-loaded review queue."""
         tk.Label(
@@ -404,22 +521,26 @@ class ForgeView(BaseView):
             widths or {"number": 70, "title": 470, "state": 100, "author": 160},
         )
         widget._gccc_urls: dict[str, str] = {}
+        argument_source = arguments or (lambda: (25,))
         load_button = action_button(
             controls,
             load_label,
             lambda: self._load_review_rows(
-                provider, method, widget, load_button, load_label, empty_message, columns
+                provider, method, widget, load_button, load_label, empty_message,
+                columns, argument_source,
             ),
         )
         load_button.pack(side="right")
-        open_button = action_button(
-            controls, "Open selected", lambda: self._open_selected_url(widget)
-        )
-        open_button.pack(side="right", padx=6)
+        if open_selected:
+            open_button = action_button(
+                controls, "Open selected", lambda: self._open_selected_url(widget)
+            )
+            open_button.pack(side="right", padx=6)
+            widget._gccc_open_button = open_button
         widget._gccc_load_button = load_button
-        widget._gccc_open_button = open_button
-        widget.insert("", "end", values=("", empty_message, "", ""))
-        widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.insert("", "end", values=self._message_row(columns, empty_message))
+        if open_selected:
+            widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault(kind, []).append(widget)
 
@@ -432,6 +553,7 @@ class ForgeView(BaseView):
         load_label: str,
         empty_message: str,
         columns: tuple[str, ...],
+        arguments: Callable[[], tuple],
     ) -> None:
         """Fetch in the background so navigation never blocks on the network."""
         if not widget.winfo_exists():
@@ -445,7 +567,7 @@ class ForgeView(BaseView):
             lambda rows, error=None: self._fill_review_rows(
                 widget, button, load_label, empty_message, columns, rows, error
             ),
-            25,
+            *arguments(),
         )
 
     def _fill_review_rows(
@@ -466,7 +588,10 @@ class ForgeView(BaseView):
         urls.clear()
         topic = load_label.removeprefix("Load ").lower()
         if error:
-            widget.insert("", "end", values=("", f"Could not load {topic}: {error}", "", ""))
+            widget.insert(
+                "", "end",
+                values=self._message_row(columns, f"Could not load {topic}: {error}"),
+            )
             if button.winfo_exists():
                 button.config(state="normal", text="Retry")
             return
@@ -478,10 +603,16 @@ class ForgeView(BaseView):
             )
             urls[item] = str(row.get("url") or "")
         if not rows:
-            widget.insert("", "end", values=("", empty_message, "", ""))
+            widget.insert("", "end", values=self._message_row(columns, empty_message))
         if button.winfo_exists():
             button.config(state="normal", text=load_label)
         self.app.set_status(f"Loaded {len(rows)} {topic}")
+
+    @staticmethod
+    def _message_row(columns: tuple[str, ...], message: str) -> tuple:
+        values = [""] * len(columns)
+        values[1 if len(values) > 1 else 0] = message
+        return tuple(values)
 
     @staticmethod
     def _row_values(row: dict, columns: tuple[str, ...]) -> tuple:

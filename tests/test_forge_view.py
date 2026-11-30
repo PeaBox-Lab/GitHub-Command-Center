@@ -14,7 +14,10 @@ class FakeProvider:
         id = "fake"
         name = "Fake Forge"
         kind = "forge"
-        capabilities = ("pull_requests", "issues", "my_work", "search")
+        capabilities = (
+            "pull_requests", "issues", "my_work", "search", "repository",
+            "pr_detail", "actions", "releases",
+        )
         homepage = "https://example.invalid"
         description = "Test provider"
 
@@ -26,6 +29,11 @@ class FakeProvider:
         self.work_calls = 0
         self.search_calls = 0
         self.search_args = ()
+        self.repository_calls = 0
+        self.detail_calls = 0
+        self.detail_args = ()
+        self.action_calls = 0
+        self.release_calls = 0
 
     def available(self):
         return True
@@ -82,6 +90,42 @@ class FakeProvider:
                 "url": "https://example.invalid/issues/42",
             }
         ]
+
+    def repository(self):
+        self.repository_calls += 1
+        return [{
+            "number": "acme/app", "title": "Sample app", "state": "public",
+            "author": "main", "url": "https://example.invalid/acme/app",
+        }]
+
+    def pr_detail(self, number):
+        self.detail_calls += 1
+        self.detail_args = (number,)
+        return [
+            {
+                "kind": "Pull request", "number": number, "title": f"PR {number}",
+                "state": "open", "author": {"login": "tester"},
+                "url": f"https://example.invalid/pull/{number}",
+            },
+            {
+                "kind": "Check", "number": "", "title": "build", "state": "success",
+                "author": "", "url": "https://example.invalid/runs/1",
+            },
+        ]
+
+    def actions(self, limit=25):
+        self.action_calls += 1
+        return [{
+            "number": 99, "title": "CI", "state": "success", "author": "push",
+            "url": "https://example.invalid/actions/99",
+        }]
+
+    def releases(self, limit=25):
+        self.release_calls += 1
+        return [{
+            "number": "v2.0.0", "title": "Release 2", "state": "latest",
+            "author": "2026-01-01", "url": "",
+        }]
 
 
 class FakeRegistry:
@@ -334,6 +378,69 @@ def test_forge_view_searches_only_on_request_and_opens_result(tmp_path, monkeypa
         widget.selection_set(widget.get_children()[0])
         widget._gccc_open_button.invoke()
         assert opened == ["https://example.invalid/issues/42"]
+    finally:
+        app.destroy()
+
+
+def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        assert provider.repository_calls == 0
+        assert provider.detail_calls == 0
+        assert provider.action_calls == 0
+        assert provider.release_calls == 0
+
+        view = app._views["forge"][1]
+
+        def wait_for(kind, needle):
+            widget = view._review_widgets[kind][0]
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                app.update()
+                values = [widget.item(item, "values") for item in widget.get_children()]
+                if any(needle in str(row) for row in values):
+                    return values
+                time.sleep(0.02)
+            return values
+
+        repo_widget = view._review_widgets["repository"][0]
+        repo_widget._gccc_load_button.invoke()
+        assert provider.repository_calls == 1
+        assert any("Sample app" in str(row) for row in wait_for("repository", "Sample app"))
+
+        detail_widget = view._review_widgets["pull_request_detail"][0]
+        detail_widget._gccc_number.delete(0, "end")
+        detail_widget._gccc_number.insert(0, "12")
+        detail_widget._gccc_button.invoke()
+        assert provider.detail_args == (12,)
+        detail_values = wait_for("pull_request_detail", "build")
+        assert any("PR 12" in str(row) for row in detail_values)
+        assert any("build" in str(row) for row in detail_values)
+
+        view._review_widgets["actions"][0]._gccc_load_button.invoke()
+        assert provider.action_calls == 1
+        assert any("CI" in str(row) for row in wait_for("actions", "CI"))
+
+        view._review_widgets["releases"][0]._gccc_load_button.invoke()
+        assert provider.release_calls == 1
+        assert any("Release 2" in str(row) for row in wait_for("releases", "Release 2"))
     finally:
         app.destroy()
 
