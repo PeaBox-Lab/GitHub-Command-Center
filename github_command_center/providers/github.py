@@ -287,7 +287,7 @@ class GitHubForgeProvider(ForgeProvider):
             "pr", "view", str(number),
             "--json", (
                 "number,title,state,author,url,headRefName,baseRefName,"
-                "mergeable,reviewDecision"
+                "mergeable,reviewDecision,reviews"
             ),
         )
         if not summary:
@@ -314,6 +314,21 @@ class GitHubForgeProvider(ForgeProvider):
                 "state": str(check.get("conclusion") or check.get("state") or "").lower(),
                 "author": "",
                 "url": check.get("link", ""),
+            })
+        for review in (summary.get("reviews") or [])[:20]:
+            if not isinstance(review, dict):
+                continue
+            author = review.get("author") or {}
+            login = author.get("login", "") if isinstance(author, dict) else str(author)
+            body = " ".join(str(review.get("body") or "").split())[:240]
+            state = str(review.get("state") or "").lower()
+            rows.append({
+                "kind": "Review",
+                "number": "",
+                "title": body or state,
+                "state": state,
+                "author": {"login": login},
+                "url": "",
             })
         return rows
 

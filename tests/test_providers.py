@@ -219,17 +219,30 @@ class GitHubProviderTests(unittest.TestCase):
                 "author": {"login": "dev"}, "url": "https://github.com/acme/app/pull/12",
                 "headRefName": "fix", "baseRefName": "main",
                 "mergeable": "MERGEABLE", "reviewDecision": "APPROVED",
+                "reviews": [
+                    {"author": {"login": "peer"}, "state": "APPROVED",
+                     "body": "  Looks\ngood  "},
+                    {"author": "bot", "state": "COMMENTED"},
+                    "not-a-dict",
+                ],
             })
 
         provider = GitHubForgeProvider(runner)
         rows = provider.pr_detail(12)
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 4)
         self.assertEqual(rows[0]["kind"], "Pull request")
         self.assertIn("fix", rows[0]["title"])
         self.assertIn("main", rows[0]["title"])
         self.assertEqual(rows[1]["kind"], "Check")
         self.assertEqual(rows[1]["title"], "build")
         self.assertEqual(rows[1]["state"], "success")
+        self.assertEqual(rows[2]["kind"], "Review")
+        self.assertEqual(rows[2]["title"], "Looks good")
+        self.assertEqual(rows[2]["state"], "approved")
+        self.assertEqual(rows[2]["author"], {"login": "peer"})
+        self.assertEqual(rows[2]["url"], "")
+        self.assertEqual(rows[3]["title"], "commented")
+        self.assertEqual(rows[3]["author"], {"login": "bot"})
         self.assertEqual(calls[0][:3], ("gh", "pr", "view"))
         self.assertEqual(calls[1][:3], ("gh", "pr", "checks"))
         with self.assertRaises(ValueError):

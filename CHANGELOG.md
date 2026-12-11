@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.100.0
+- Pull request detail now appends up to 20 review rows after its checks. Each row shows the reviewer, the review state and the comment collapsed to one line and capped at 240 characters; reviews come from the same `gh pr view --json` call, so no extra CLI call is made.
+- Fixed a `JobService` lifecycle race: the worker now clears its process handle before publishing a terminal status, so a finished job can never be observed as `Failed`/`Completed` while still holding a live process. Added a repeated-run regression test.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.99.0
 - Added a capability-gated **Pull request files** panel to the Forge view. GitHub uses `gh pr diff --name-only` to list changed files without patch text, capped at 200 entries.
 - Reused the shared normalized detail widget and background provider boundary, so the file list loads only on an explicit **Load files** request and shows errors with **Retry**.
