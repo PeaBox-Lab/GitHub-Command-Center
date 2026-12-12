@@ -1,5 +1,6 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.ui.styles import FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 import tkinter as tk
 from tkinter import messagebox,ttk
 from ...services import GitService
@@ -15,7 +16,7 @@ class ChangesCenterV2(tk.Toplevel):
         ttk.Entry(bar,textvariable=self.message).pack(side="left",fill="x",expand=True,padx=6);ttk.Button(bar,text="Commit",command=self.commit,style="Accent.TButton").pack(side="left")
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=2);pane.add(right,weight=3)
         self.tree=ttk.Treeview(left,columns=("state","path"),show="headings",selectmode="extended");self.tree.heading("state",text="State");self.tree.heading("path",text="File");self.tree.column("state",width=90);self.tree.column("path",width=500);self.tree.pack(fill="both",expand=True);ensure_horizontal_scrollbar(self.tree,left);self.tree.bind("<<TreeviewSelect>>",lambda e:self.diff())
-        self.out=tk.Text(right,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(right,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def refresh(self):
         raw=self.git.execute("status","--porcelain=v1").stdout;self.rows=[];self.tree.delete(*self.tree.get_children())
         for line in raw.splitlines():

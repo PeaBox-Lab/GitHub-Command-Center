@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -16,7 +17,7 @@ class AsyncSubmoduleCenter(AsyncGitCenter):
         ttk.Entry(bar,textvariable=self.path,width=28).pack(side="left",padx=4)
         for text,cmd in (("Add",self.add),("Sync",lambda:self.run_git_async("submodule","sync","--recursive")),("Update/init",lambda:self.run_git_async("submodule","update","--init","--recursive")),("Status",self.refresh)):
             ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.status_text=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8)
+        self.status_text=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8)
         self.add_job_panel()
     def refresh(self):
         r=self.git.execute("submodule","status","--recursive",check=False);self.status_text.delete("1.0","end");self.status_text.insert("1.0",r.output)
@@ -32,7 +33,7 @@ class AsyncLFSCenter(AsyncGitCenter):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Entry(bar,textvariable=self.pattern).pack(side="left",fill="x",expand=True)
         for text,cmd in (("Track pattern",self.track),("Fetch all",lambda:self.run_git_async("lfs","fetch","--all")),("Pull",lambda:self.run_git_async("lfs","pull")),("Prune",self.prune),("Refresh",self.refresh)):
             ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.status_text=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8);self.add_job_panel()
+        self.status_text=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8);self.add_job_panel()
     def refresh(self):
         r=self.git.execute("lfs","ls-files",check=False);self.status_text.delete("1.0","end");self.status_text.insert("1.0",r.output)
     def track(self):

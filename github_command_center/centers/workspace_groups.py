@@ -7,6 +7,7 @@ definition can be committed and shared without leaking machine-specific paths.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 
 import tkinter as tk
 from pathlib import Path
@@ -82,7 +83,7 @@ class WorkspaceGroupsCenter(tk.Toplevel):
             textvariable=self.status,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=940,
             justify="left",
         ).pack(anchor="w", padx=14, pady=(0, 12))
@@ -105,7 +106,7 @@ class WorkspaceGroupsCenter(tk.Toplevel):
         c = colors(self)
         toolbar = tk.Frame(parent, bg=c["card"])
         toolbar.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(toolbar, text="Filter", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(
+        tk.Label(toolbar, text="Filter", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             side="left"
         )
         ttk.Entry(toolbar, textvariable=self.query, width=24).pack(side="left", padx=(6, 12))
@@ -156,7 +157,7 @@ class WorkspaceGroupsCenter(tk.Toplevel):
                 fg=c["muted"],
                 font=("Segoe UI Semibold" if index == 0 else "Segoe UI", 9),
             ).grid(row=index * 2, column=0, columnspan=2, sticky="w", pady=(6, 2))
-            entry = tk.Entry(fields, textvariable=variable, font=("Segoe UI", 10))
+            entry = tk.Entry(fields, textvariable=variable, font=ui_font(10))
             entry.grid(row=index * 2 + 1, column=0, columnspan=2, sticky="ew", pady=(0, 4))
 
         controls = tk.Frame(parent, bg=c["card"])

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 import tkinter as tk
 from tkinter import ttk
 from ...services import GitService
@@ -14,7 +15,7 @@ class HistoryCenterV2(tk.Toplevel):
         self.tree=ttk.Treeview(top,columns=("hash","date","author","refs","subject"),show="headings")
         for c,t,w in (("hash","Commit",100),("date","Date",120),("author","Author",180),("refs","Refs",260),("subject","Subject",520)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);ensure_horizontal_scrollbar(self.tree,top);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(bottom,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(bottom,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def refresh(self):
         args=["log",f"-{int(self.limit.get())}","--all","--date=short","--decorate=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%an%x1f%D%x1f%s"]
         if self.query.get().strip():args += ["--regexp-ignore-case","--grep",self.query.get().strip()]

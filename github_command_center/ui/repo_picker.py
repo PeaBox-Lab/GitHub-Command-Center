@@ -1,6 +1,7 @@
 """Searchable repository chooser used by the command center header."""
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -39,8 +40,8 @@ class RepoPicker(tk.Toplevel):
     def _build(self, current: str) -> None:
         top = ttk.Frame(self, padding=(12, 12, 12, 6))
         top.pack(fill="x")
-        ttk.Label(top, text="Find", font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
-        self._search = ttk.Entry(top, textvariable=self._query, font=("Segoe UI", 11))
+        ttk.Label(top, text="Find", font=ui_font(9)).pack(side="left", padx=(0, 8))
+        self._search = ttk.Entry(top, textvariable=self._query, font=ui_font(11))
         self._search.pack(side="left", fill="x", expand=True)
         self._query.trace_add("write", lambda *_: self._render())
 

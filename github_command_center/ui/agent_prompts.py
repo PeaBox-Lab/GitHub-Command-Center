@@ -5,6 +5,7 @@ suggested argv command, but never starts an agent or calls a forge.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -95,7 +96,7 @@ class AgentPromptLibraryCenter(tk.Toplevel):
             textvariable=self.status,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=320,
             justify="left",
         ).pack(fill="x", padx=14, pady=(0, 12))
@@ -107,13 +108,13 @@ class AgentPromptLibraryCenter(tk.Toplevel):
 
         fields = tk.Frame(body, bg=c["card"])
         fields.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(fields, text="Name", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).grid(
+        tk.Label(fields, text="Name", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
             row=0, column=0, sticky="w"
         )
-        tk.Entry(fields, textvariable=self.name, width=26, font=("Segoe UI", 10)).grid(
+        tk.Entry(fields, textvariable=self.name, width=26, font=ui_font(10)).grid(
             row=0, column=1, sticky="w", padx=(6, 16)
         )
-        tk.Label(fields, text="Agent", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).grid(
+        tk.Label(fields, text="Agent", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
             row=0, column=2, sticky="w"
         )
         choices = [AGENT_LABELS[key] for key in AGENT_LABELS]
@@ -121,16 +122,16 @@ class AgentPromptLibraryCenter(tk.Toplevel):
             fields, textvariable=self.agent, values=choices, state="readonly", width=16
         )
         self.agent_combo.grid(row=0, column=3, sticky="w", padx=(6, 0))
-        tk.Label(fields, text="Tags", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).grid(
+        tk.Label(fields, text="Tags", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
             row=1, column=0, sticky="w", pady=(6, 0)
         )
-        tk.Entry(fields, textvariable=self.tags, width=26, font=("Segoe UI", 10)).grid(
+        tk.Entry(fields, textvariable=self.tags, width=26, font=ui_font(10)).grid(
             row=1, column=1, sticky="w", padx=(6, 16), pady=(6, 0)
         )
-        tk.Label(fields, text="Description", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).grid(
+        tk.Label(fields, text="Description", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
             row=1, column=2, sticky="w", pady=(6, 0)
         )
-        tk.Entry(fields, textvariable=self.description, width=28, font=("Segoe UI", 10)).grid(
+        tk.Entry(fields, textvariable=self.description, width=28, font=ui_font(10)).grid(
             row=1, column=3, sticky="w", padx=(6, 0), pady=(6, 0)
         )
         tk.Checkbutton(
@@ -140,21 +141,21 @@ class AgentPromptLibraryCenter(tk.Toplevel):
             bg=c["card"],
             fg=c["muted"],
             selectcolor=c["soft"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).grid(row=2, column=1, columnspan=2, sticky="w", pady=(6, 0))
 
         tk.Label(
-            body, text="Prompt", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)
+            body, text="Prompt", bg=c["card"], fg=c["muted"], font=ui_font(9)
         ).pack(anchor="w", padx=14)
-        self.prompt_text = tk.Text(body, height=8, wrap="word", font=("Consolas", 10))
+        self.prompt_text = tk.Text(body, height=8, wrap="word", font=(FONT_MONO, 10))
         self.prompt_text.pack(fill="both", expand=True, padx=14, pady=(2, 8))
 
         context = tk.Frame(body, bg=c["card"])
         context.pack(fill="x", padx=14, pady=(0, 6))
-        tk.Label(context, text="Task", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(
+        tk.Label(context, text="Task", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             side="left"
         )
-        tk.Entry(context, textvariable=self.context_task, width=24, font=("Segoe UI", 10)).pack(
+        tk.Entry(context, textvariable=self.context_task, width=24, font=ui_font(10)).pack(
             side="left", padx=(5, 10)
         )
         action_button(context, "Save prompt", self._save, primary=True).pack(side="left", padx=(0, 4))
@@ -164,15 +165,15 @@ class AgentPromptLibraryCenter(tk.Toplevel):
 
         preview = tk.Frame(body, bg=c["card"])
         preview.pack(fill="x", padx=14, pady=(0, 12))
-        tk.Label(preview, text="Rendered", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(
+        tk.Label(preview, text="Rendered", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             anchor="w"
         )
-        self.rendered = tk.Text(preview, height=3, wrap="word", font=("Consolas", 9))
+        self.rendered = tk.Text(preview, height=3, wrap="word", font=(FONT_MONO, 9))
         self.rendered.pack(fill="x", pady=(2, 6))
-        tk.Label(preview, text="Suggested command", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(
+        tk.Label(preview, text="Suggested command", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             anchor="w"
         )
-        self.command = tk.Text(preview, height=2, wrap="word", font=("Consolas", 9))
+        self.command = tk.Text(preview, height=2, wrap="word", font=(FONT_MONO, 9))
         self.command.pack(fill="x", pady=(2, 0))
 
     # ------------------------------------------------------------ prompt state

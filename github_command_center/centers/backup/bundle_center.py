@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -29,7 +30,7 @@ class AsyncBundleCenter(tk.Toplevel):
         ttk.Button(bar, text="Create --all", command=self.create, style="Accent.TButton").pack(side="left")
         ttk.Button(bar, text="Verify", command=self.verify).pack(side="left", padx=3)
         ttk.Button(bar, text="List heads", command=self.list_heads).pack(side="left")
-        self.output = tk.Text(self, height=12, wrap="none", font=("Consolas", 9), bg="#0f172a", fg="#e2e8f0")
+        self.output = tk.Text(self, height=12, wrap="none", font=(FONT_MONO, 9), bg="#0f172a", fg="#e2e8f0")
         self.output.pack(fill="x", padx=8)
         self.panel = JobPanel(self, self.jobs)
         self.panel.pack(fill="both", expand=True, padx=8, pady=8)

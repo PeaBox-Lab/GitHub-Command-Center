@@ -25,13 +25,32 @@ FONT_MONO = (
 )
 
 
+_FONT_SCALE = 1.0
+
+
+def set_font_scale(scale) -> float:
+    """Set the global UI font scale (clamped); returns the applied value."""
+    global _FONT_SCALE
+    try:
+        value = float(scale)
+    except (TypeError, ValueError):
+        value = 1.0
+    _FONT_SCALE = max(0.85, min(1.75, value))
+    return _FONT_SCALE
+
+
+def get_font_scale() -> float:
+    return _FONT_SCALE
+
+
 def ui_font(size: int = 10, *, semibold: bool = False) -> tuple:
     """Return a Tk font tuple for the current platform."""
+    scaled = max(6, round(size * _FONT_SCALE))
     if semibold and sys.platform.startswith("win"):
-        return (_WINDOWS_UI + " Semibold", size)
+        return (_WINDOWS_UI + " Semibold", scaled)
     if semibold:
-        return (FONT_FAMILY, size, "bold")
-    return (FONT_FAMILY, size)
+        return (FONT_FAMILY, scaled, "bold")
+    return (FONT_FAMILY, scaled)
 
 # Developer-focused color themes. Every surface reads from the active palette;
 # nothing here downloads assets, reads credentials or changes Git state.

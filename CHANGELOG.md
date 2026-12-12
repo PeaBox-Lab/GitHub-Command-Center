@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.112.0
+- Revamp Iteration 5 (see `REVAMP_PLAN.md`): accessibility preferences are wired into the shell — `font_scale` (via `set_font_scale`, clamped 0.85–1.75), `large_text` and `high_contrast` apply at startup and live-apply from the Accessibility centre, whose `reduce_motion` key mismatch is fixed to `reduced_motion`.
+- Rail hints now also fire on keyboard focus; font sweep completed for UI dialogs and centres (32 files moved to `ui_font`/`FONT_MONO` tokens).
+- Added shared `tests/conftest.py` fixtures (`gcc_app`, `wait_until`) for new tests.
+- Repo hygiene: deleted shadowed duplicate centre modules (`branches.py`, `recovery.py`, `releases.py` — superseded by their packages) and untracked 172 junk files (`.pyc`, egg-info, test outputs).
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.111.0
 - Revamp Iteration 4 (see `REVAMP_PLAN.md`): Home's agent/fleet launchers moved into a collapsed "Workspace tools" section; Changes shows a clean-tree empty state and a danger-styled Discard button; History preserves the selected commit and its detail across refresh; Branches highlights the current branch and shows an explicit empty state; Sync explains when no remotes are configured; Forge rows open with Return as well as double-click.
 - Bug fix found by the new tests: `GitService.text()` returned the display sentinel "Completed successfully." for empty stdout, so a clean working tree was parsed as a fake copied file in Changes. `text()` now returns the real (possibly empty) output; `CommandResult.output` keeps the sentinel for display surfaces.

@@ -1,5 +1,6 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.ui.styles import FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 import tkinter as tk
 from tkinter import messagebox,ttk
 from ...services import GitService
@@ -15,7 +16,7 @@ class BranchDashboardV2(tk.Toplevel):
         self.tree=ttk.Treeview(wrap,columns=("branch","upstream","ahead","behind","date","subject"),show="headings")
         for c,t,w in (("branch","Branch",230),("upstream","Upstream",250),("ahead","Ahead",70),("behind","Behind",70),("date","Last commit",120),("subject","Subject",420)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);ensure_horizontal_scrollbar(self.tree,wrap)
-        self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
         raw=self.git.execute("for-each-ref","--sort=-committerdate","--format=%(refname:short)%09%(upstream:short)%09%(committerdate:short)%09%(subject)","refs/heads/").stdout
         self.rows=[];self.tree.delete(*self.tree.get_children())

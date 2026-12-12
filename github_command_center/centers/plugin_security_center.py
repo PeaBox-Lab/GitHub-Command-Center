@@ -1,10 +1,9 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.ui.styles import ui_font, FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 
-import json
 import tkinter as tk
-from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, ttk
 
 from ..services.plugin_security import PluginSecurityService
 from ..services.plugin_trust import PluginTrustStore
@@ -39,8 +38,8 @@ class PluginSecurityCenter(tk.Toplevel):
         ttk.Button(trust_bar, text="Remove trust", command=self.untrust_publisher).pack(side="left")
         ttk.Checkbutton(trust_bar, text="Require signatures", variable=self.require_signature, command=self.save_policy).pack(side="left", padx=8)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=2);pane.add(right,weight=3)
-        ttk.Label(left,text="Trusted publishers",font=("Segoe UI Semibold",10)).pack(anchor="w");self.publishers=tk.Listbox(left,font=("Consolas",9));self.publishers.pack(fill="both",expand=True)
-        self.out=tk.Text(right,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        ttk.Label(left,text="Trusted publishers",font=ui_font(10, semibold=True)).pack(anchor="w");self.publishers=tk.Listbox(left,font=(FONT_MONO, 9));self.publishers.pack(fill="both",expand=True)
+        self.out=tk.Text(right,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="Audit does not execute the plugin. Trust is explicit and local. HMAC support is for local verification/test workflows; public distribution should use certificate-backed signatures in a future release.",padding=8).pack(fill="x")
 
     def choose_manifest(self):

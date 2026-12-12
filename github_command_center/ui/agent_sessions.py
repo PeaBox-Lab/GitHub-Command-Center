@@ -5,6 +5,7 @@ never inspects processes, runs Git, launches an agent or calls a forge.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -64,7 +65,7 @@ class AgentSessionsCenter(tk.Toplevel):
             textvariable=self.summary,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="right")
 
         results = card(wrapper, "Sessions")
@@ -104,7 +105,7 @@ class AgentSessionsCenter(tk.Toplevel):
             textvariable=self.detail,
             bg=c["card"],
             fg=c["muted"],
-            font=("Consolas", 9),
+            font=(FONT_MONO, 9),
             wraplength=560,
             justify="left",
         ).pack(fill="both", expand=True, padx=14, pady=(0, 12))

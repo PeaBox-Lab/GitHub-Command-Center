@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 import datetime,tkinter as tk
 from pathlib import Path
 from tkinter import filedialog,ttk
@@ -11,7 +12,7 @@ class ReleaseEvidenceV2(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.git=GitService(repo);self.jobs=JobService();self.title("Release Evidence");self.geometry("1120x760");self._build();self.generate()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Generate summary",command=self.generate).pack(side="left");ttk.Button(bar,text="Run integrity in background",command=self.fsck,style="Accent.TButton").pack(side="left",padx=3);ttk.Button(bar,text="Export Markdown",command=self.export).pack(side="left")
-        self.text=tk.Text(self,height=22,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.text=tk.Text(self,height=22,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def safe(self,*args):return self.git.execute(*args,check=False).output
     def generate(self):
         state=self.git.repository_state();tag=self.safe("describe","--tags","--abbrev=0");docs=[]

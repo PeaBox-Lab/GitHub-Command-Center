@@ -17,6 +17,7 @@ htmlcov/
 test-output/
 test_output*.txt
 test_results.txt
+/summary2.txt
 *.log
 
 # Packaging and build output

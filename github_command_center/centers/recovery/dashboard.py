@@ -1,5 +1,6 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.ui.styles import FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 import tkinter as tk
 from datetime import datetime
 from tkinter import messagebox,simpledialog,ttk
@@ -17,7 +18,7 @@ class RecoveryDashboardV2(tk.Toplevel):
         self.tree=ttk.Treeview(wrap,columns=("index","hash","date","action","subject"),show="headings")
         for c,t,w in (("index","Reflog",90),("hash","Commit",100),("date","Date",180),("action","Action",180),("subject","Subject",520)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);ensure_horizontal_scrollbar(self.tree,wrap)
-        self.out=tk.Text(self,height=14,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=14,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
         raw=self.git.execute("reflog","show","--date=iso-strict","--format=%gd%x1f%H%x1f%cd%x1f%gs","-250",check=False).stdout;self.rows=[];self.tree.delete(*self.tree.get_children())
         for line in raw.splitlines():

@@ -6,6 +6,7 @@ inside the CLI the user already trusts.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -72,7 +73,7 @@ class ForgeConnectionDialog(tk.Toplevel):
         form.pack(fill="both", expand=True, pady=(10, 0))
         chooser = tk.Frame(form, bg=c["card"])
         chooser.pack(fill="x", padx=14, pady=(4, 10))
-        tk.Label(chooser, text="Forge", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(chooser, text="Forge", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(side="left")
         initial_label = dict(PROVIDERS)[self.initial_provider]
         self.provider_var = tk.StringVar(value=initial_label)
         combo = ttk.Combobox(
@@ -91,7 +92,7 @@ class ForgeConnectionDialog(tk.Toplevel):
             textvariable=self.help_var,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=540,
             justify="left",
         ).pack(anchor="w", padx=14, pady=(0, 10))
@@ -126,7 +127,7 @@ class ForgeConnectionDialog(tk.Toplevel):
                 text=LABELS[key],
                 bg=c["card"],
                 fg=c["text"],
-                font=("Segoe UI Semibold", 9),
+                font=ui_font(9, semibold=True),
                 width=22,
                 anchor="w",
             ).pack(side="left")
@@ -141,7 +142,7 @@ class ForgeConnectionDialog(tk.Toplevel):
                     width=38,
                 ).pack(side="left", fill="x", expand=True)
             else:
-                tk.Entry(row, textvariable=var, font=("Segoe UI", 10)).pack(
+                tk.Entry(row, textvariable=var, font=ui_font(10)).pack(
                     side="left", fill="x", expand=True
                 )
 

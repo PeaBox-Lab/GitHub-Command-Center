@@ -5,6 +5,7 @@ Tk thread. It never runs Git, calls a forge or changes a file.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -59,7 +60,7 @@ class AgentReadinessCenter(tk.Toplevel):
             textvariable=self.summary,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="right")
 
         body = card(wrapper, "Results")
@@ -94,7 +95,7 @@ class AgentReadinessCenter(tk.Toplevel):
             textvariable=self.detail,
             bg=c["card"],
             fg=c["muted"],
-            font=("Consolas", 9),
+            font=(FONT_MONO, 9),
             wraplength=880,
             justify="left",
         ).pack(fill="x", padx=14, pady=(0, 12))

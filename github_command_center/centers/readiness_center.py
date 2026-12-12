@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog,ttk
@@ -11,7 +12,7 @@ class PublicReleaseReadinessCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Export JSON",command=self.export).pack(side="left",padx=3)
         self.tree=ttk.Treeview(self,columns=("check","status","detail"),show="headings")
         for c,t,w in [("check","Check",320),("status","Status",100),("detail","Detail",570)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
-        self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.summary=tk.StringVar();ttk.Label(self,textvariable=self.summary,padding=8,font=("Segoe UI Semibold",10)).pack(fill="x")
+        self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.summary=tk.StringVar();ttk.Label(self,textvariable=self.summary,padding=8,font=ui_font(10, semibold=True)).pack(fill="x")
     def refresh(self):
         self.report=ReadinessService(self.repo).assess();self.tree.delete(*self.tree.get_children())
         for c in self.report.checks:self.tree.insert("","end",values=(c.name,c.status,c.detail))

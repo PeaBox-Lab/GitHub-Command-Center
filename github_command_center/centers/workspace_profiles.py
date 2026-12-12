@@ -1,6 +1,7 @@
 """Workspace Profile Center: save and reopen common repository contexts."""
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 
 import json
 import tkinter as tk
@@ -30,7 +31,7 @@ class WorkspaceProfileCenter(tk.Toplevel):
     def _build(self):
         top = ttk.Frame(self, padding=10)
         top.pack(fill="x")
-        ttk.Label(top, text="Saved Workspaces", font=("Segoe UI Semibold", 14)).pack(side="left")
+        ttk.Label(top, text="Saved Workspaces", font=ui_font(14, semibold=True)).pack(side="left")
         actions = (
             ("Save current", self.save_current),
             ("Open", self.open_selected),

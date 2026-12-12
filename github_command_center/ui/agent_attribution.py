@@ -5,6 +5,7 @@ read-only Git commands and never contacts a forge.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -53,10 +54,10 @@ class AgentAttributionCenter(tk.Toplevel):
         controls.pack(fill="x", pady=(10, 0))
         row = tk.Frame(controls, bg=c["card"])
         row.pack(fill="x", padx=14, pady=(0, 10))
-        tk.Label(row, text="Commits per repo", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(
+        tk.Label(row, text="Commits per repo", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             side="left"
         )
-        tk.Entry(row, textvariable=self.limit, width=8, font=("Segoe UI", 10)).pack(side="left", padx=(5, 12))
+        tk.Entry(row, textvariable=self.limit, width=8, font=ui_font(10)).pack(side="left", padx=(5, 12))
         action_button(row, "Analyze", self._analyze, primary=True).pack(side="left", padx=(0, 4))
         action_button(row, "Export JSON", self._export).pack(side="left", padx=4)
         tk.Label(
@@ -64,7 +65,7 @@ class AgentAttributionCenter(tk.Toplevel):
             textvariable=self.summary,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="right")
 
         body = card(wrapper, "Results")
@@ -101,7 +102,7 @@ class AgentAttributionCenter(tk.Toplevel):
             textvariable=self.detail,
             bg=c["card"],
             fg=c["muted"],
-            font=("Consolas", 9),
+            font=(FONT_MONO, 9),
             wraplength=900,
             justify="left",
         ).pack(fill="x", padx=14, pady=(0, 12))

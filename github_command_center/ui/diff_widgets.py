@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from tkinter import ttk
@@ -24,12 +25,12 @@ class SideBySideDiff(ttk.Frame):
     def _build(self):
         header = ttk.Frame(self)
         header.pack(fill="x")
-        ttk.Label(header, text="Original", font=("Segoe UI Semibold", 10)).pack(side="left", expand=True)
-        ttk.Label(header, text="Modified", font=("Segoe UI Semibold", 10)).pack(side="left", expand=True)
+        ttk.Label(header, text="Original", font=ui_font(10, semibold=True)).pack(side="left", expand=True)
+        ttk.Label(header, text="Modified", font=ui_font(10, semibold=True)).pack(side="left", expand=True)
         panes = ttk.Panedwindow(self, orient="horizontal")
         panes.pack(fill="both", expand=True)
-        self.left = tk.Text(panes, wrap="none", font=("Consolas", 9), bg="#ffffff", undo=False)
-        self.right = tk.Text(panes, wrap="none", font=("Consolas", 9), bg="#ffffff", undo=False)
+        self.left = tk.Text(panes, wrap="none", font=(FONT_MONO, 9), bg="#ffffff", undo=False)
+        self.right = tk.Text(panes, wrap="none", font=(FONT_MONO, 9), bg="#ffffff", undo=False)
         panes.add(self.left, weight=1); panes.add(self.right, weight=1)
         for widget in (self.left, self.right):
             widget.tag_configure("delete", background="#fee2e2")

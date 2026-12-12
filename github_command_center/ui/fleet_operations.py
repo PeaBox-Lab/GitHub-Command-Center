@@ -6,6 +6,7 @@ repository and explains every skip instead of failing the whole batch.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -96,7 +97,7 @@ class FleetOperationsCenter(tk.Toplevel):
         controls.pack(fill="x", pady=(10, 0))
         row = tk.Frame(controls, bg=c["card"])
         row.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(row, text="Action", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(row, text="Action", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(side="left")
         ttk.Combobox(
             row,
             textvariable=self.operation,
@@ -110,14 +111,14 @@ class FleetOperationsCenter(tk.Toplevel):
 
         inputs = tk.Frame(controls, bg=c["card"])
         inputs.pack(fill="x", padx=14, pady=(0, 8))
-        tk.Label(inputs, text="Branch", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
-        tk.Entry(inputs, textvariable=self.branch, width=18, font=("Segoe UI", 10)).pack(side="left", padx=(6, 14))
-        tk.Label(inputs, text="Command / pattern", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
-        tk.Entry(inputs, textvariable=self.argument, width=34, font=("Segoe UI", 10)).pack(side="left", padx=6)
+        tk.Label(inputs, text="Branch", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(side="left")
+        tk.Entry(inputs, textvariable=self.branch, width=18, font=ui_font(10)).pack(side="left", padx=(6, 14))
+        tk.Label(inputs, text="Command / pattern", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(side="left")
+        tk.Entry(inputs, textvariable=self.argument, width=34, font=ui_font(10)).pack(side="left", padx=6)
 
         recipe_row = tk.Frame(controls, bg=c["card"])
         recipe_row.pack(fill="x", padx=14, pady=(0, 10))
-        tk.Label(recipe_row, text="Recipe", bg=c["card"], fg=c["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(recipe_row, text="Recipe", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(side="left")
         self.recipe_box = ttk.Combobox(
             recipe_row,
             textvariable=self.recipe,
@@ -138,14 +139,14 @@ class FleetOperationsCenter(tk.Toplevel):
             textvariable=self.summary,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="left")
         tk.Label(
             hint,
             text="Space toggles a repository",
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="right")
 
         body = tk.Frame(wrapper, bg=c["page"])
@@ -209,7 +210,7 @@ class FleetOperationsCenter(tk.Toplevel):
             textvariable=self.detail,
             bg=c["card"],
             fg=c["muted"],
-            font=("Consolas", 9),
+            font=(FONT_MONO, 9),
             wraplength=780,
             justify="left",
         ).pack(side="left", fill="x", expand=True)

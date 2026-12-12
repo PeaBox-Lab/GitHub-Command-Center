@@ -1,6 +1,6 @@
 # GCC Revamp Plan — clean, simple, usable
 
-**Status:** Iteration 4 shipped in v3.111.0 (2026-12-13)
+**Status:** Iteration 5 shipped in v3.112.0 (2026-12-13)
 **Constraint:** every current feature stays. This plan changes structure and
 presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 
@@ -95,18 +95,24 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 - Deferred within R4: Changes composer move, Forge collapsible sections,
   History async loading (sync git remains, documented).
 
-### R5 — Tokens, accessibility, test hygiene
-- Spacing scale (4/8/12/16/24) and width-driven wraplength; mono font token;
-  sweep remaining hard-coded fonts in views/legacy centers.
-- Wire `font_scale`/`large_text`/`reduced_motion`/`high_contrast`
-  preferences into the shell (fix the key mismatch); real focus rings.
-- `tests/conftest.py` with a shared Tk app fixture and one wait helper;
-  convert the worst source-text tests to behavioral ones.
-- Delete-or-wire duplicate navigation/accessibility model modules and the
-  shadowed center files; untrack `.pyc`/egg-info/test outputs; rewrite the
-  stale `ARCHITECTURE.md` baseline.
-- Exit: accessibility settings visibly apply shell-wide; no `read_text`
-  assertions on UI behavior.
+### R5 — Tokens, accessibility, test hygiene (v3.112.0, done)
+- Font-scale token wired shell-wide: `ui_font` honors `set_font_scale`
+  (clamped 0.85-1.75); shell applies `font_scale`/`large_text`/
+  `high_contrast` at startup and live-applies changes from the
+  Accessibility centre (which now writes the correct `reduced_motion`
+  key and `font_scale`).
+- Rail hints fire on keyboard focus as well as hover.
+- Font sweep completed for `ui/` dialogs and `centers/` (32 files moved
+  to `ui_font`/`FONT_MONO`); legacy `features/domains` sweep deferred to
+  the R6 migration (documented, values unchanged in behavior).
+- `tests/conftest.py`: shared `gcc_app` fixture and `wait_until` helper
+  for new tests; existing suites migrate gradually.
+- Shadowed duplicate center modules deleted (packages supersede them);
+  172 tracked junk files untracked (`.pyc`, egg-info, test outputs);
+  `/summary2.txt` added to `.gitignore`.
+- Deferred within R5: spacing-scale/wraplength refactor, duplicate
+  navigation-model modules (still referenced by their own tests),
+  `ARCHITECTURE.md` rewrite (tracked in R6).
 
 ### R6 — Platform & release hardening (parallel track, owner-gated)
 - Docker/Linux validation job (xvfb + Tk + fonts) mirroring CI; fail if GUI

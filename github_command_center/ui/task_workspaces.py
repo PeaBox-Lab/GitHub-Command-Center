@@ -6,6 +6,7 @@ confirmation. Every skipped repository carries a visible reason.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font, FONT_MONO
 
 import tkinter as tk
 from pathlib import Path
@@ -81,9 +82,9 @@ class TaskWorkspacesCenter(tk.Toplevel):
                 text=label,
                 bg=c["card"],
                 fg=c["muted"],
-                font=("Segoe UI", 9),
+                font=ui_font(9),
             ).pack(side="left")
-            tk.Entry(body, textvariable=variable, width=width, font=("Segoe UI", 10)).pack(
+            tk.Entry(body, textvariable=variable, width=width, font=ui_font(10)).pack(
                 side="left", padx=(5, 12)
             )
         action_button(body, "Choose folder", self._choose_folder).pack(side="left", padx=3)
@@ -98,14 +99,14 @@ class TaskWorkspacesCenter(tk.Toplevel):
             textvariable=self.summary,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="left")
         tk.Label(
             hint,
             text="Space toggles a repository",
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="right")
 
         main = tk.Frame(wrapper, bg=c["page"])
@@ -169,7 +170,7 @@ class TaskWorkspacesCenter(tk.Toplevel):
             textvariable=self.detail,
             bg=c["card"],
             fg=c["muted"],
-            font=("Consolas", 9),
+            font=(FONT_MONO, 9),
             wraplength=760,
             justify="left",
         ).pack(side="left", fill="x", expand=True)

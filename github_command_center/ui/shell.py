@@ -52,7 +52,7 @@ from . import command_registry as registry
 from .command_palette import CommandPalette
 from .onboarding import ONBOARDING_VERSION, OnboardingDialog
 from .repo_picker import RepoPicker
-from .styles import CorporateStyleManager, ui_font
+from .styles import CorporateStyleManager, set_font_scale, ui_font
 from .views import VIEW_MODULES
 
 NAVIGATION = (
@@ -102,6 +102,7 @@ class CommandCenterApp(tk.Tk):
         self.connections.apply(self.providers)
         self.providers.load_entry_points()
         self.theme = CorporateStyleManager(self, self.prefs.get("theme_mode", "light"))
+        self._apply_accessibility_prefs(initial=True)
         self.repo: str = str(self.prefs.get("last_repo") or "")
         self.repositories: list[RepositoryInfo] = []
         self._views: dict[str, tuple[tk.Frame, object]] = {}
@@ -278,6 +279,8 @@ class CommandCenterApp(tk.Tk):
             )
             button.bind("<Enter>", lambda _e, text=hint: self._show_hint(text))
             button.bind("<Leave>", lambda _e: self._clear_hint())
+            button.bind("<FocusIn>", lambda _e, text=hint: self._show_hint(text))
+            button.bind("<FocusOut>", lambda _e: self._clear_hint())
             button.pack(fill="x", padx=8, pady=2)
             self._nav_buttons[view_id] = button
 
@@ -1124,6 +1127,26 @@ class CommandCenterApp(tk.Tk):
                 parent=self,
             )
         return window
+
+    def _apply_accessibility_prefs(self, *, initial: bool = False) -> None:
+        """Apply font_scale/large_text/high_contrast preferences to the shell."""
+        try:
+            prefs = self._preferences.load()
+        except HANDLED_EXCEPTIONS:
+            prefs = self.prefs
+        try:
+            scale = float(prefs.get("font_scale") or 1.0)
+        except (TypeError, ValueError):
+            scale = 1.0
+        if prefs.get("large_text"):
+            scale = max(scale, 1.25)
+        set_font_scale(scale)
+        if prefs.get("high_contrast") and self.theme.get_mode() != "high_contrast":
+            self.theme.set_mode("high_contrast")
+        if not initial:
+            self.theme_text.set(self._theme_button_text())
+            self._apply_shell_theme()
+            self._refresh_active_view()
 
     # --------------------------------------------------------------- settings
     def cycle_theme(self) -> str:

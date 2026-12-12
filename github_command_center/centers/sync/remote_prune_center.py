@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -18,7 +19,7 @@ class AsyncRemotePruneCenter(AsyncGitCenter):
         ttk.Button(bar,text="Preview",command=self.preview).pack(side="left",padx=3)
         ttk.Button(bar,text="Prune in background",command=self.prune,style="Accent.TButton").pack(side="left")
         ttk.Button(bar,text="Fetch all + prune",command=lambda:self.run_git_async("fetch","--all","--prune")).pack(side="left",padx=3)
-        self.preview_text=tk.Text(self,height=14,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.preview_text.pack(fill="x",padx=8)
+        self.preview_text=tk.Text(self,height=14,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.preview_text.pack(fill="x",padx=8)
         self.add_job_panel()
 
     def refresh(self):

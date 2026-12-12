@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -27,7 +28,7 @@ class AsyncFetchCenter(AsyncGitCenter):
         ttk.Checkbutton(bar, text="Tags", variable=self.tags).pack(side="left", padx=3)
         ttk.Button(bar, text="Dry run", command=self.preview).pack(side="left")
         ttk.Button(bar, text="Fetch in background", command=self.fetch, style="Accent.TButton").pack(side="left", padx=4)
-        self.preview_text = tk.Text(self, height=12, wrap="none", font=("Consolas", 9), bg="#0f172a", fg="#e2e8f0")
+        self.preview_text = tk.Text(self, height=12, wrap="none", font=(FONT_MONO, 9), bg="#0f172a", fg="#e2e8f0")
         self.preview_text.pack(fill="x", padx=8)
         self.add_job_panel()
 

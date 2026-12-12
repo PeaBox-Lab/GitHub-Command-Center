@@ -1,5 +1,6 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.ui.styles import FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -31,8 +32,8 @@ class VisualDiffCenter(tk.Toplevel):
         ttk.Button(top,text="Stage hunk",command=self.stage_hunk).pack(side="left")
         ttk.Button(top,text="Unstage hunk",command=self.unstage_hunk).pack(side="left",padx=4)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=1);pane.add(right,weight=5)
-        self.file_list=tk.Listbox(left,font=("Consolas",9));self.file_list.pack(fill="both",expand=True);self.file_list.bind("<<ListboxSelect>>",lambda e:self.select_file())
-        self.hunks=tk.Listbox(left,height=12,font=("Consolas",8));self.hunks.pack(fill="x",pady=(5,0));self.hunks.bind("<<ListboxSelect>>",lambda e:self.select_hunk())
+        self.file_list=tk.Listbox(left,font=(FONT_MONO, 9));self.file_list.pack(fill="both",expand=True);self.file_list.bind("<<ListboxSelect>>",lambda e:self.select_file())
+        self.hunks=tk.Listbox(left,height=12,font=(FONT_MONO, 8));self.hunks.pack(fill="x",pady=(5,0));self.hunks.bind("<<ListboxSelect>>",lambda e:self.select_hunk())
         self.diff=SideBySideDiff(right);self.diff.pack(fill="both",expand=True)
         self.status=tk.StringVar(value="Ready");ttk.Label(self,textvariable=self.status,padding=8).pack(fill="x")
 

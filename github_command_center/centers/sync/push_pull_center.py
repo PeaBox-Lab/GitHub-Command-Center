@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -28,7 +29,7 @@ class AsyncPushPullCenter(AsyncGitCenter):
         ttk.Button(bar, text="Pull in background", command=self.pull, style="Accent.TButton").pack(side="left", padx=4)
         ttk.Combobox(bar, textvariable=self.push_mode, values=["normal", "set-upstream", "force-with-lease"], state="readonly", width=17).pack(side="left")
         ttk.Button(bar, text="Push in background", command=self.push, style="Accent.TButton").pack(side="left", padx=4)
-        self.summary = tk.Text(self, height=12, wrap="word", font=("Consolas", 9), bg="#0f172a", fg="#e2e8f0")
+        self.summary = tk.Text(self, height=12, wrap="word", font=(FONT_MONO, 9), bg="#0f172a", fg="#e2e8f0")
         self.summary.pack(fill="x", padx=8)
         self.add_job_panel()
 

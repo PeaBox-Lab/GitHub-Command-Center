@@ -335,3 +335,48 @@ def test_home_workspace_tools_toggle(tmp_path, monkeypatch):
         assert not _packed(home._tools_row)
     finally:
         app.destroy()
+
+
+def test_font_scale_token_scales_sizes():
+    from github_command_center.ui.styles import get_font_scale, set_font_scale
+
+    try:
+        assert set_font_scale(1.5) == 1.5
+        assert ui_font(10)[1] == 15
+        assert set_font_scale(99) == 1.75
+        assert set_font_scale("bad") == 1.0
+        assert get_font_scale() == 1.0
+    finally:
+        set_font_scale(1.0)
+
+
+def test_accessibility_prefs_apply_to_shell(gcc_app):
+    from github_command_center.ui.styles import set_font_scale
+
+    try:
+        gcc_app._preferences.update(font_scale=1.5, high_contrast=False)
+        gcc_app._apply_accessibility_prefs()
+        assert ui_font(10)[1] == 15
+    finally:
+        set_font_scale(1.0)
+
+
+def test_nav_button_focus_shows_hint(gcc_app):
+    from github_command_center.ui.shell import NAVIGATION
+
+    hint = next(item[3] for item in NAVIGATION if item[0] == "home")
+    button = gcc_app._nav_buttons["home"]
+    # Withdrawn test windows do not deliver real FocusIn events, so verify
+    # the binding is registered and exercise its handler directly.
+    assert button.bind("<FocusIn>").strip()
+    assert button.bind("<FocusOut>").strip()
+    gcc_app._show_hint(hint)
+    assert gcc_app._status.get() == hint
+
+
+def test_shadowed_center_modules_are_gone():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for name in ("branches.py", "recovery.py", "releases.py"):
+        assert not (root / "github_command_center" / "centers" / name).exists()

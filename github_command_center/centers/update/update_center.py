@@ -1,8 +1,8 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
-import json,tkinter as tk
-from pathlib import Path
-from tkinter import filedialog,messagebox,ttk
+from github_command_center.ui.styles import FONT_MONO
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
+import tkinter as tk
+from tkinter import filedialog,ttk
 from ... import __version__
 from ...services.update_service import UpdateService
 
@@ -15,7 +15,7 @@ class UpdateCenter(tk.Toplevel):
         for row,(label,var,cmd) in enumerate((("Update metadata",self.metadata_path,self.choose_metadata),("Downloaded installer",self.installer,self.choose_installer))):
             ttk.Label(f,text=label).grid(row=row,column=0,sticky="w",pady=5);ttk.Entry(f,textvariable=var).grid(row=row,column=1,sticky="ew",padx=6);ttk.Button(f,text="Browse",command=cmd).grid(row=row,column=2)
         f.columnconfigure(1,weight=1);ttk.Button(f,text="Verify update",command=self.verify,style="Accent.TButton").grid(row=2,column=2,pady=8)
-        self.out=tk.Text(f,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=3,sticky="nsew");f.rowconfigure(3,weight=1)
+        self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=3,sticky="nsew");f.rowconfigure(3,weight=1)
         ttk.Label(f,text="This center verifies metadata, version policy and SHA-256. It never silently installs or launches the installer.",padding=(0,8)).grid(row=4,column=0,columnspan=3,sticky="w")
     def choose_metadata(self):
         p=filedialog.askopenfilename(parent=self,filetypes=[("JSON","*.json"),("All files","*")]);self.metadata_path.set(p or self.metadata_path.get())

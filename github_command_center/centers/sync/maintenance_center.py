@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -27,7 +28,7 @@ class AsyncMaintenanceCenter(AsyncGitCenter):
         ttk.Combobox(bar,textvariable=self.action,values=list(self.PRESETS),state="readonly",width=30).pack(side="left")
         ttk.Button(bar,text="Run in background",command=self.run_selected,style="Accent.TButton").pack(side="left",padx=4)
         ttk.Button(bar,text="Refresh status",command=self.refresh_status).pack(side="left")
-        self.status_text=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8)
+        self.status_text=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.status_text.pack(fill="x",padx=8)
         self.add_job_panel()
 
     def refresh_status(self):

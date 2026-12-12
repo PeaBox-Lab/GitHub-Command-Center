@@ -6,6 +6,7 @@ It never contacts a forge or asks for an account.
 """
 
 from __future__ import annotations
+from github_command_center.ui.styles import ui_font
 
 import queue
 import threading
@@ -62,7 +63,7 @@ class OnboardingDialog(tk.Toplevel):
         row = tk.Frame(chooser, bg=c["card"])
         row.pack(fill="x", padx=14, pady=(4, 14))
         self.root_var = tk.StringVar(value=self._initial_root())
-        entry = tk.Entry(row, textvariable=self.root_var, font=("Segoe UI", 10))
+        entry = tk.Entry(row, textvariable=self.root_var, font=ui_font(10))
         entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
         ttk.Button(row, text="Browse…", command=self._browse).pack(side="left")
         self.scan_button = action_button(row, "Scan", self._scan, primary=True)
@@ -98,7 +99,7 @@ class OnboardingDialog(tk.Toplevel):
             textvariable=self.status_var,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(anchor="w", padx=14, pady=(0, 10))
 
         actions = tk.Frame(wrapper, bg=c["page"])

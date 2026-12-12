@@ -1,4 +1,5 @@
 from __future__ import annotations
+from github_command_center.ui.styles import FONT_MONO
 import tkinter as tk
 from tkinter import filedialog,messagebox,ttk
 from ...services import GitService,JobService
@@ -12,7 +13,7 @@ class ReleasePublishCenterV2(tk.Toplevel):
         form=ttk.Frame(self,padding=8);form.pack(fill="x");self.tag=tk.StringVar();self.title_var=tk.StringVar();self.notes=tk.StringVar();self.draft=tk.BooleanVar(value=True);self.prerelease=tk.BooleanVar();self.asset=tk.StringVar()
         for row,(label,var) in enumerate((("Tag",self.tag),("Title",self.title_var),("Notes file",self.notes),("Asset",self.asset))):ttk.Label(form,text=label).grid(row=row,column=0,sticky="w",pady=3);ttk.Entry(form,textvariable=var).grid(row=row,column=1,sticky="ew",padx=6,pady=3)
         form.columnconfigure(1,weight=1);ttk.Button(form,text="Choose notes",command=self.choose_notes).grid(row=2,column=2);ttk.Button(form,text="Choose asset",command=self.choose_asset).grid(row=3,column=2);ttk.Checkbutton(form,text="Draft",variable=self.draft).grid(row=4,column=1,sticky="w");ttk.Checkbutton(form,text="Prerelease",variable=self.prerelease).grid(row=4,column=1,sticky="e");ttk.Button(form,text="Create local annotated tag",command=self.create_tag).grid(row=5,column=0,pady=7);ttk.Button(form,text="Push tag",command=self.push_tag).grid(row=5,column=1,sticky="w");ttk.Button(form,text="Publish GitHub Release",command=self.publish,style="Accent.TButton").grid(row=5,column=1,sticky="e")
-        self.summary=tk.Text(self,height=12,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="x",padx=8);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill="both",expand=True,padx=8,pady=8)
+        self.summary=tk.Text(self,height=12,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="x",padx=8);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill="both",expand=True,padx=8,pady=8)
     def refresh(self):
         branch=self.git.execute("branch","--show-current").stdout.strip();head=self.git.execute("rev-parse","HEAD").stdout.strip();latest=self.git.execute("describe","--tags","--abbrev=0",check=False).output;self.summary.delete("1.0","end");self.summary.insert("1.0",f"Branch: {branch or 'detached'}\nHEAD: {head}\nLatest tag: {latest}\nWorking tree: {'clean' if self.git.repository_state().clean else 'changed'}")
     def choose_notes(self):
