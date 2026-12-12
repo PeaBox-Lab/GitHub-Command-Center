@@ -96,6 +96,10 @@ def colors(widget) -> dict[str, str]:
 
 
 class BaseView:
+    # Background discovery rebuilds only views that opt in. A Forge panel with
+    # loaded rows and typed input must survive an unrelated workspace scan.
+    refreshes_on_discovery = False
+
     def __init__(self, app, parent):
         self.app = app
         self.parent = parent

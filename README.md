@@ -1,4 +1,4 @@
-# GitHub Command Center v3.100.0
+# GitHub Command Center v3.101.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -58,8 +58,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.100.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.100.0.sha256`.
+1. Download `github_command_center_python_v3.101.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.101.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -120,7 +120,7 @@ The unified shell has seven views:
 | Forge | Repository summary and portfolio, pull requests with detail/checks/files and issues with detail/checks/comments, my work, search, Actions runs with run/job detail, releases with notes/assets detail and CI state from installed forge CLIs |
 | Tools | Every specialist tool, grouped by category |
 
-The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The **My work** panel loads assigned and review-requested issues and pull requests only when you press **Load my work**. The **My repositories** panel lists the signed-in user's non-archived repositories only when you press **Load repositories**. The **Search** panel sends a query only when you press **Search** or press Enter in the query box; it can search issues, pull requests or repositories. The **Repository**, **My repositories**, **Actions runs**, **Releases**, **Pull request detail**, **Pull request files**, **Issue detail**, **Actions run detail** and **Release detail** panels also load only when you press their button; PR detail takes a number and shows the PR summary followed by its checks and reviews, PR files shows the list of changed files, issue detail shows the issue summary followed by its comments, run detail shows a workflow run followed by its jobs, and release detail takes a tag and shows release notes followed by its assets. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
+The left rail selects a destination and the content area shows matching tabs, so the current view is always obvious in both places. You can click either a rail item or a tab. Both paths refresh the selected view, but switching tabs no longer wipes text you are typing or a file selection. A background workspace scan also no longer rebuilds the Forge view, so loaded panels and typed input survive it. Specialist centers are opened from the palette or Tools view, so the navigation stays stable as features grow; repository-only tools now ask you to choose a repository instead of running Git in the app's own folder. The Forge view loads pull requests and issues on demand and shows provider errors with a **Retry** action, so switching views never waits on the network. Choose a loaded row and press **Open selected** (or double-click it) to open that item in your browser. The **My work** panel loads assigned and review-requested issues and pull requests only when you press **Load my work**. The **My repositories** panel lists the signed-in user's non-archived repositories only when you press **Load repositories**. The **Search** panel sends a query only when you press **Search** or press Enter in the query box; it can search issues, pull requests or repositories. The **Repository**, **My repositories**, **Actions runs**, **Releases**, **Pull request detail**, **Pull request files**, **Issue detail**, **Actions run detail** and **Release detail** panels also load only when you press their button; PR detail takes a number and shows the PR summary followed by its checks and reviews, PR files shows the list of changed files, issue detail shows the issue summary followed by its comments, run detail shows a workflow run followed by its jobs, and release detail takes a tag and shows release notes followed by its assets. The Home portfolio also loads PR and CI status only when you click **Load forge status**; unloaded values are shown as "not loaded", never as zero. The classic 193-command palette remains available as **All classic commands**.
 
 Set `GCC_LEGACY_UI=1` to open the previous GitHub-first shell.
 
@@ -449,7 +449,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.100.0** — Artifact: `github_command_center_python_v3.100.0.zip`
+Current version: **3.101.0** — Artifact: `github_command_center_python_v3.101.0.zip`
 
 ## Cumulative release lineage
 

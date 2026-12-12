@@ -18,6 +18,8 @@ from .base import (
 
 
 class HomeView(BaseView):
+    refreshes_on_discovery = True
+
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
         self.root.pack(fill="both", expand=True)

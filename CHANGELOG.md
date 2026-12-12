@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.101.0
+- Background workspace discovery no longer rebuilds the active view unless that view opts in. `BaseView` gains a `refreshes_on_discovery` flag (default off) and only Home enables it, so loaded Forge panels, typed queries and detail rows survive an unrelated repository scan.
+- Added a Forge view regression test that loads a panel, delivers a discovery completion event and asserts the panel and its rows still exist.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.100.0
 - Pull request detail now appends up to 20 review rows after its checks. Each row shows the reviewer, the review state and the comment collapsed to one line and capped at 240 characters; reviews come from the same `gh pr view --json` call, so no extra CLI call is made.
 - Fixed a `JobService` lifecycle race: the worker now clears its process handle before publishing a terminal status, so a finished job can never be observed as `Failed`/`Completed` while still holding a live process. Added a repeated-run regression test.

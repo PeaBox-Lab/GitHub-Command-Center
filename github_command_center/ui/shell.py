@@ -836,7 +836,9 @@ class CommandCenterApp(tk.Tk):
                 for callback in self._callbacks:
                     callback()
                 self._callbacks.clear()
-                self._refresh_active_view()
+                view = self._views.get(self._current_view)
+                if view and getattr(view[1], "refreshes_on_discovery", False):
+                    view[1].apply_theme()
             elif kind == "clone":
                 if error:
                     messagebox.showerror("Clone repository", error, parent=self)

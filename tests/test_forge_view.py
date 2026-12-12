@@ -537,6 +537,52 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         app.destroy()
 
 
+def test_discovery_completion_keeps_loaded_forge_panels(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        view = app._views["forge"][1]
+        widget = view._review_widgets["repository"][0]
+        widget._gccc_load_button.invoke()
+        values = []
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [widget.item(item, "values") for item in widget.get_children()]
+            if any("Sample app" in str(row) for row in values):
+                break
+            time.sleep(0.02)
+        assert any("Sample app" in str(row) for row in values)
+
+        app._events.put(("discover", [], "", None))
+        app._poll_events()
+        app.update()
+
+        assert widget.winfo_exists(), "A workspace scan rebuilt the loaded Forge panel"
+        assert any(
+            "Sample app" in str(widget.item(item, "values"))
+            for item in widget.get_children()
+        )
+    finally:
+        app.destroy()
+
+
 def test_forge_view_loads_issue_detail_only_on_request(tmp_path, monkeypatch):
     tk = pytest.importorskip("tkinter")
     from github_command_center.services.preferences_service import PreferencesService
