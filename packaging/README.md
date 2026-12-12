@@ -33,6 +33,11 @@ so a template can never be mistaken for a verified manifest.
 2. Build `dist/*.zip` + `.sha256`, the wheel/sdist and the Windows installer.
 3. Sign the installer (Authenticode) and notarize the macOS build.
 4. Publish to PyPI (`pipx install github-command-center` then works).
+   Project metadata (SPDX `license = "MIT"`, classifiers, project URLs) is
+   declared in `pyproject.toml` and verified from the built wheel's
+   `METADATA`. Preferred publishing path: PyPI Trusted Publishing - add a
+   pending publisher for this repository/workflow/environment `pypi`, then
+   enable a publish job in the release workflow. Never commit API tokens.
 5. Regenerate manifests with the real checksum and open the winget, Scoop
    and Homebrew tap pull requests.
 6. Attach the ZIP, checksum, installer and SBOM to the GitHub release.

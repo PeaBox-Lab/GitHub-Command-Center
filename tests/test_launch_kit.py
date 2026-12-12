@@ -75,3 +75,23 @@ def test_readme_is_a_landing_page():
     assert "pipx install github-command-center" in readme
     assert "What it does not do" in readme
     assert "generate_package_manifests.py" in readme
+
+
+def test_pyproject_declares_pypi_metadata():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'license = "MIT"' in text
+    assert "setuptools>=77" in text
+    assert 'Homepage = "https://github.com/PeaBox-Lab/GitHub-Command-Center"' in text
+    assert "Operating System :: MacOS" in text
+    assert "Programming Language :: Python :: 3.13" in text
+    assert '"git"' in text and '"mcp"' in text
+
+
+def test_console_entry_points_are_callable():
+    from github_command_center import app, cli, tui
+    from github_command_center.mcp import cli as mcp_cli
+
+    assert callable(app.main)
+    assert callable(cli.main)
+    assert callable(tui.main)
+    assert callable(mcp_cli.main)

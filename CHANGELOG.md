@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.106.0
+- Completed PyPI project metadata in `pyproject.toml`: SPDX `license = "MIT"` (build requires setuptools>=77, avoiding deprecation warnings), author, keywords, Trove classifiers (Windows/Linux/macOS, Python 3.10-3.13) and project URLs for homepage, repository, issues, changelog and documentation.
+- Verified by building a wheel and inspecting its `METADATA` (License-Expression, Project-URL entries and classifiers all correct) and by asserting all four console entry points are callable.
+- Documented PyPI Trusted Publishing (pending publisher, `pypi` environment, no committed tokens) in `packaging/README.md`. No package was uploaded in this release.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.105.0
 - Added macOS CI (`macos-latest`, Python 3.11-3.13) running compile checks, CLI/TUI entry points and the non-GUI test subset, closing the first part of the Phase 0 platform gap.
 - Added `scripts/generate_package_manifests.py`, an offline generator for winget, Scoop and Homebrew manifests, plus `packaging/README.md` with the release-to-package-manager checklist. Without a real checksum the templates carry an explicit placeholder.

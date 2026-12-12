@@ -1,14 +1,44 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "github-command-center"
 dynamic = ["version"]
-description = "Desktop Git and GitHub productivity, safety, recovery, and release command center"
+description = "Local-first Git command center with recovery, multi-forge review and MCP"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+authors = [
+  { name = "PeaBox Lab" },
+]
+keywords = ["git", "github", "gui", "developer-tools", "tui", "mcp", "git-workflow", "recovery"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: MacOS X",
+  "Environment :: Win32 (MS Windows)",
+  "Environment :: X11 Applications",
+  "Intended Audience :: Developers",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Version Control :: Git",
+  "Topic :: Utilities",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/PeaBox-Lab/GitHub-Command-Center"
+Repository = "https://github.com/PeaBox-Lab/GitHub-Command-Center"
+Issues = "https://github.com/PeaBox-Lab/GitHub-Command-Center/issues"
+Changelog = "https://github.com/PeaBox-Lab/GitHub-Command-Center/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/PeaBox-Lab/GitHub-Command-Center/blob/main/USER_GUIDE.md"
 
 [project.optional-dependencies]
 dev = [
