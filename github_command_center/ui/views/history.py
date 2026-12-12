@@ -15,10 +15,16 @@ class HistoryView(BaseView):
         self.root.pack(fill="both", expand=True)
         self.query = tk.StringVar()
         self._search_job: str | None = None
+        self._selected_sha = ""
         self._render()
         return self
 
     def refresh(self):
+        if hasattr(self, "commits"):
+            selection = self.commits.selection()
+            if selection:
+                values = self.commits.item(selection[0], "values")
+                self._selected_sha = str(values[0]) if values else ""
         for child in self.root.winfo_children():
             child.destroy()
         self._render()
@@ -91,6 +97,14 @@ class HistoryView(BaseView):
             self.detail.insert("1.0", message)
         else:
             self.detail.insert("1.0", "Select a commit to see its full details.")
+            if self._selected_sha:
+                for item in self.commits.get_children():
+                    values = self.commits.item(item, "values")
+                    if values and str(values[0]) == self._selected_sha:
+                        self.commits.selection_set(item)
+                        self.commits.see(item)
+                        self._detail()
+                        break
 
     def _detail(self):
         selection = self.commits.selection()
@@ -99,6 +113,7 @@ class HistoryView(BaseView):
         sha = self.commits.item(selection[0], "values")[0]
         if not sha:
             return
+        self._selected_sha = str(sha)
         value = self.safe("show", "--stat", "--format=fuller", sha)
         self.detail.delete("1.0", "end")
         self.detail.insert("1.0", value)

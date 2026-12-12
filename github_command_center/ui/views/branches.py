@@ -51,6 +51,7 @@ class BranchesView(BaseView):
             {"name": "Branch", "tracking": "Upstream", "ahead": "Status", "subject": "Last commit"},
             {"name": 220, "tracking": 220, "ahead": 120, "subject": 420},
         )
+        self.branches.tag_configure("current", foreground=self.colors["accent"])
         self.branches.pack(fill="both", expand=True, padx=12, pady=(0, 12))
         self.branches.bind("<Double-1>", lambda _e: self.switch())
         self._load()
@@ -69,11 +70,17 @@ class BranchesView(BaseView):
         fmt = "%(refname:short)%09%(upstream:short)%09%(upstream:track)%09%(contents:subject)"
         current = self._current()
         lines = self.safe("for-each-ref", f"--format={fmt}", "refs/heads").splitlines()
+        if not lines:
+            self.branches.insert("", "end", iid="empty", values=("(no branches)", "—", "local", "Create your first branch with New branch"))
         for index, line in enumerate(lines):
             fields = (line.split("\t") + ["", "", "", ""])[:4]
             name, tracking, track, subject = (field.strip() for field in fields)
             status = "● current" if name == current else (track.strip("[]") or "local")
-            self.branches.insert("", "end", iid=str(index), values=(name, tracking, status, subject))
+            self.branches.insert(
+                "", "end", iid=str(index),
+                values=(name, tracking, status, subject),
+                tags=("current",) if name == current else (),
+            )
         if self._selected_branch:
             for item in self.branches.get_children():
                 if self.branches.item(item, "values")[0] == self._selected_branch:

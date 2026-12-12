@@ -191,12 +191,13 @@ def section(parent, title: str, subtitle: str | None = None):
     return frame
 
 
-def action_button(parent, text: str, command, *, primary: bool = False, width: int | None = None):
+def action_button(parent, text: str, command, *, primary: bool = False, danger: bool = False, width: int | None = None):
+    style = "Danger.TButton" if danger else "Accent.TButton" if primary else "TButton"
     return ttk.Button(
         parent,
         text=text,
         command=command,
-        style="Accent.TButton" if primary else "TButton",
+        style=style,
         width=width,
     )
 

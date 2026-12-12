@@ -55,7 +55,11 @@ class ChangesView(BaseView):
     def _paths(self) -> list[str]:
         if not hasattr(self, "files"):
             return []
-        return [self.files.item(item, "values")[1] for item in self.files.selection()]
+        return [
+            self.files.item(item, "values")[1]
+            for item in self.files.selection()
+            if self.files.item(item, "values")[0] != "Clean"
+        ]
 
     def _render(self):
         repo = self.app.current_repo()
@@ -107,7 +111,7 @@ class ChangesView(BaseView):
         filebar.pack(fill="x", padx=8, pady=10)
         action_button(filebar, "Stage selected", self.stage, primary=True).pack(side="left", padx=2)
         action_button(filebar, "Unstage selected", self.unstage).pack(side="left", padx=2)
-        action_button(filebar, "Discard", self.discard).pack(side="left", padx=2)
+        action_button(filebar, "Discard", self.discard, danger=True).pack(side="left", padx=2)
         action_button(filebar, "Clean preview", self.clean).pack(side="left", padx=2)
 
         tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
@@ -117,7 +121,10 @@ class ChangesView(BaseView):
 
         status = self.safe("status", "--porcelain=v1")
         self.files.delete(*self.files.get_children())
-        for index, line in enumerate(value for value in status.splitlines() if value.strip()):
+        lines = [value for value in status.splitlines() if value.strip()]
+        if not lines:
+            self.files.insert("", "end", iid="clean", values=("Clean", "Working tree is clean — nothing to stage"))
+        for index, line in enumerate(lines):
             code, path = line[:2], line[3:]
             self.files.insert(
                 "",

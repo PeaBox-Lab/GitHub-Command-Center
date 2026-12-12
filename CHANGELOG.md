@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.111.0
+- Revamp Iteration 4 (see `REVAMP_PLAN.md`): Home's agent/fleet launchers moved into a collapsed "Workspace tools" section; Changes shows a clean-tree empty state and a danger-styled Discard button; History preserves the selected commit and its detail across refresh; Branches highlights the current branch and shows an explicit empty state; Sync explains when no remotes are configured; Forge rows open with Return as well as double-click.
+- Bug fix found by the new tests: `GitService.text()` returned the display sentinel "Completed successfully." for empty stdout, so a clean working tree was parsed as a fake copied file in Changes. `text()` now returns the real (possibly empty) output; `CommandResult.output` keeps the sentinel for display surfaces.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.110.0
 - Revamp Iteration 3 (see `REVAMP_PLAN.md`): 146 legacy commands harvested into the modern command registry under a "Classic" category, so Ctrl+K and the Tools view now find the full catalog (199 commands). Factories already registered in the modern catalog are skipped (one spec per factory); the legacy palette window remains available via "All classic commands".
 - Tool launches are now singleton: relaunching a command focuses the existing window instead of stacking duplicates, and tracked windows close when the selected repository changes so they cannot act on a stale repository.

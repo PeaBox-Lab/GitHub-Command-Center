@@ -86,6 +86,8 @@ def test_forge_view_is_scrollable_and_header_is_decluttered(tmp_path, monkeypatc
 
         assert packed(app._views["home"][0])
         assert not packed(app._views["forge"][0])
+        forge_widget = app._views["forge"][1]._review_widgets["repository"][0]
+        assert forge_widget.bind("<Return>").strip()
     finally:
         app.destroy()
 
@@ -226,5 +228,110 @@ def test_flow_row_wraps_when_narrow(tmp_path, monkeypatch):
         row._layout(SimpleNamespace(width=60))
         rows = {int(button.grid_info()["row"]) for button in buttons}
         assert len(rows) > 1
+    finally:
+        app.destroy()
+
+
+def _make_repo(tmp_path):
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    git("config", "user.email", "test@example.invalid")
+    git("config", "user.name", "Test")
+    (repo / "a.txt").write_text("one\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "one")
+    (repo / "a.txt").write_text("two\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "two")
+    return repo
+
+
+def _packed(widget):
+    try:
+        return bool(widget.pack_info())
+    except Exception:
+        return False
+
+
+def test_git_service_text_returns_empty_for_clean_status(tmp_path):
+    from github_command_center.services.git_service import GitService
+
+    repo = _make_repo(tmp_path)
+    assert GitService(str(repo)).text("status", "--porcelain=v1") == ""
+
+
+def test_changes_clean_tree_history_preserve_and_sync_guidance(tmp_path, monkeypatch):
+    import tkinter as tk
+
+    pytest.importorskip("tkinter")
+    repo = _make_repo(tmp_path)
+    app = _make_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        app.repo = str(repo)
+
+        app.show_view("changes")
+        app.update()
+        changes = app._views["changes"][1]
+        values = [
+            changes.files.item(item, "values")
+            for item in changes.files.get_children()
+        ]
+        assert any("clean" in str(row).lower() for row in values)
+
+        app.show_view("history")
+        app.update()
+        history = app._views["history"][1]
+        first = history.commits.get_children()[0]
+        history.commits.selection_set(first)
+        history._detail()
+        sha = history.commits.item(first, "values")[0]
+        history.refresh()
+        app.update()
+        selected = history.commits.selection()
+        assert selected
+        assert history.commits.item(selected[0], "values")[0] == sha
+
+        app.show_view("sync")
+        app.update()
+        sync_view = app._views["sync"][1]
+        texts = []
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, tk.Text):
+                    texts.append(child.get("1.0", "end"))
+                walk(child)
+
+        walk(sync_view.root)
+        assert any("No remotes configured" in text for text in texts)
+    finally:
+        app.destroy()
+
+
+def test_home_workspace_tools_toggle(tmp_path, monkeypatch):
+    pytest.importorskip("tkinter")
+    repo = _make_repo(tmp_path)
+    app = _make_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        app.repo = str(repo)
+        app.show_view("home")
+        app.update()
+        home = app._views["home"][1]
+        assert not _packed(home._tools_row)
+        home._tools_toggle.invoke()
+        app.update()
+        assert _packed(home._tools_row)
+        home._tools_toggle.invoke()
+        app.update()
+        assert not _packed(home._tools_row)
     finally:
         app.destroy()

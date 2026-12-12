@@ -82,7 +82,10 @@ class GitService:
         return str(value)
 
     def text(self, *args: str, **kwargs) -> str:
-        return self.execute(*args, **kwargs).output
+        # Parsing callers need the real stdout (empty means empty), unlike
+        # CommandResult.output which substitutes a display sentinel.
+        result = self.execute(*args, **kwargs)
+        return "\n".join(x for x in (result.stdout.strip(), result.stderr.strip()) if x)
 
     def lines(self, *args: str, **kwargs) -> list[str]:
         value = self.execute(*args, **kwargs).stdout

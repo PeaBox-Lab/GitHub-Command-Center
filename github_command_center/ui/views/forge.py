@@ -522,6 +522,7 @@ class ForgeView(BaseView):
         )
         query_entry.bind("<Return>", lambda _event: self._run_search(provider, widget))
         widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault("search", []).append(widget)
 
@@ -633,6 +634,7 @@ class ForgeView(BaseView):
             lambda _event: self._run_detail(provider, widget, button, method, placeholder, numeric),
         )
         widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault(kind, []).append(widget)
 
@@ -730,6 +732,7 @@ class ForgeView(BaseView):
         widget.insert("", "end", values=self._message_row(columns, empty_message))
         if open_selected:
             widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
+        widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
         widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault(kind, []).append(widget)
 

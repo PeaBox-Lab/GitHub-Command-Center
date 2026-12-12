@@ -246,6 +246,18 @@ class CorporateStyleManager:
         )
 
         style.configure(
+            "Danger.TButton",
+            font=ui_font(10, semibold=True),
+            padding=(10, 7),
+            background=p["error"],
+            foreground=p.get("accent_fg", "#ffffff"),
+        )
+        style.map(
+            "Danger.TButton",
+            background=[("active", p["error"])],
+        )
+
+        style.configure(
             "Treeview",
             font=ui_font(10),
             rowheight=36,

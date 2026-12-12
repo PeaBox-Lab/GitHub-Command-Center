@@ -1,6 +1,6 @@
 # GCC Revamp Plan — clean, simple, usable
 
-**Status:** Iteration 3 shipped in v3.110.0 (2026-12-13)
+**Status:** Iteration 4 shipped in v3.111.0 (2026-12-13)
 **Constraint:** every current feature stays. This plan changes structure and
 presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 
@@ -77,18 +77,23 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 - The legacy palette window remains reachable via "All classic commands"
   until parity is proven in daily use; retiring it is a later, separate call.
 
-### R4 — Per-view polish (features unchanged)
-- Home: collapsible "Workspace tools" section replaces the 10-button row.
-- Changes: composer below the file list, one primary action, danger-styled
-  Discard, clean-tree empty state.
-- History: async/cached detail loading, real empty state, preserve
-  selection/focus/scroll on refresh (adopt the Changes pattern everywhere).
-- Branches/Sync: semantic status columns, disabled-until-selection actions,
-  explicit "no upstream / no remotes" guidance.
-- Forge: collapsible queue sections, Return-to-open, keyboard scrolling
-  without global `bind_all`, preserve inputs/rows on refresh.
-- Exit: keyboard-only walkthrough (Ctrl+K → arrows → Enter → Ctrl+D → Esc)
-  passes in every view; screenshots reviewed per view.
+### R4 — Per-view polish (v3.111.0, done)
+- Home: agent/fleet launchers moved into a collapsed "Workspace tools"
+  toggle section; primary Refresh/Load-forge actions stay visible.
+- Changes: clean-tree empty-state row, danger-styled Discard button
+  (`Danger.TButton`), clean row excluded from path selection.
+- History: selection and detail preserved across refresh/search reloads.
+- Branches: current branch highlighted with the accent tag; explicit
+  no-branches row. Sync: "No remotes configured" guidance instead of a
+  blank pane.
+- Forge: Return opens the selected row (in addition to double-click and
+  the Open selected button) in queues, search and detail inspectors.
+- Bug found by the new tests: `GitService.text()` returned the display
+  sentinel "Completed successfully." for empty stdout, so a clean tree
+  parsed as a fake file row. `text()` now returns real joined output;
+  `CommandResult.output` keeps the sentinel for display surfaces.
+- Deferred within R4: Changes composer move, Forge collapsible sections,
+  History async loading (sync git remains, documented).
 
 ### R5 — Tokens, accessibility, test hygiene
 - Spacing scale (4/8/12/16/24) and width-driven wraplength; mono font token;

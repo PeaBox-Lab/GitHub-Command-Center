@@ -186,10 +186,16 @@ class HomeView(BaseView):
         self._portfolio_tree = widget
 
         controls = FlowRow(work)
-        controls.pack(fill="x", padx=14, pady=(0, 8))
+        controls.pack(fill="x", padx=14, pady=(0, 4))
+        controls.add(action_button(controls, "Refresh local status", lambda: self.app.discover(callback=self.refresh)))
+        controls.add(action_button(controls, "Load forge status", self._load_forge))
+        self._tools_toggle = controls.add(
+            action_button(controls, "Workspace tools ▸", self._toggle_workspace_tools)
+        )
+        self._tools_row = FlowRow(work)
+        # Collapsed by default: agent/fleet launchers stay one click away
+        # without crowding the primary portfolio actions.
         for label, command in (
-            ("Refresh local status", lambda: self.app.discover(callback=self.refresh)),
-            ("Load forge status", self._load_forge),
             ("Agent readiness…", lambda: self.app.launch("agent-readiness")),
             ("Agent attribution…", lambda: self.app.launch("agent-attribution")),
             ("Agent prompts…", lambda: self.app.launch("agent-prompts")),
@@ -199,7 +205,7 @@ class HomeView(BaseView):
             ("Workspace groups…", lambda: self.app.launch("workspace-groups")),
             ("Fleet operations…", lambda: self.app.launch("fleet")),
         ):
-            controls.add(action_button(controls, label, command))
+            self._tools_row.add(action_button(self._tools_row, label, command))
         summary = snapshot.summary
         if summary:
             label = (
@@ -207,13 +213,36 @@ class HomeView(BaseView):
                 f"{summary.get('needs_attention', 0)} need attention · "
                 f"{sum(1 for value in (summary.get('dirty', 0), summary.get('ahead', 0), summary.get('behind', 0)) if value)} active"
             )
-            tk.Label(
+            self._portfolio_summary = tk.Label(
                 work,
                 text=label,
                 bg=self.colors["card"],
                 fg=self.colors["muted"],
                 font=ui_font(9),
-            ).pack(anchor="w", padx=14, pady=(0, 12))
+            )
+            self._portfolio_summary.pack(anchor="w", padx=14, pady=(0, 12))
+
+    def _toggle_workspace_tools(self) -> None:
+        row = getattr(self, "_tools_row", None)
+        toggle = getattr(self, "_tools_toggle", None)
+        if row is None:
+            return
+        try:
+            packed = bool(row.pack_info())
+        except tk.TclError:
+            packed = False
+        if packed:
+            row.pack_forget()
+            if toggle is not None:
+                toggle.config(text="Workspace tools ▸")
+        else:
+            options = {"fill": "x", "padx": 14, "pady": (0, 8)}
+            summary = getattr(self, "_portfolio_summary", None)
+            if summary is not None and summary.winfo_exists():
+                options["before"] = summary
+            row.pack(**options)
+            if toggle is not None:
+                toggle.config(text="Workspace tools ▾")
 
     def _portfolio_rows(self) -> list[tuple[str, str, str, str, str]]:
         snapshot = self.app.portfolio.snapshot

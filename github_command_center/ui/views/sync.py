@@ -70,7 +70,8 @@ class SyncView(BaseView):
         remote_box.pack(fill="both", expand=True)
         text_frame, text = scrollable_text(remote_box, wrap="none", font=(FONT_MONO, 9), bg=self.colors["code_soft_bg"], fg=self.colors["text"], bd=0, height=8)
         text_frame.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-        text.insert("1.0", _redact(self.safe("remote", "-v", default="No remotes configured")))
+        text.insert("1.0", _redact(self.safe("remote", "-v", default="")
+                                   or "No remotes configured. Add one with: git remote add origin <url>"))
         text.config(state="disabled")
 
     def set_upstream(self):

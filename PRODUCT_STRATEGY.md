@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.110.0 source
+**Applies to:** v3.111.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -10,6 +10,7 @@
 - **Revamp R1 — done (v3.108.0).** See `REVAMP_PLAN.md`: single rail navigation with consistent page padding, `accent_fg` contrast tokens, theme-aware health badges, legacy scrollbar crash fix, pytest in release scripts, keyring dependency, xvfb GUI CI job, and screenshot captures under `docs/screenshots/`.
 - **Revamp R2 — done (v3.109.0).** Every modern table (`base.tree()`) now carries vertical/horizontal scrollbars behind a delegating wrapper; Changes/History/Sync text panes gained scrollbars via `scrollable_text`; Home quick actions and portfolio controls use the wrapping `FlowRow`; remaining view fonts moved to `ui_font`/`FONT_MONO` tokens.
 - **Revamp R3 — done (v3.110.0).** 146 legacy commands harvested data-only into the modern registry as a "Classic" category (factories already registered are skipped, one spec per factory), so Ctrl+K and Tools find the full catalog; launches are singleton (existing window lifted/focused) and tracked windows close on repository switch.
+- **Revamp R4 — done (v3.111.0).** Per-view polish: Home's agent/fleet launchers moved into a collapsed "Workspace tools" section; Changes gained a clean-tree empty state and a danger-styled Discard; History preserves selection/detail across refresh; Branches highlights the current branch and shows an empty state; Sync explains missing remotes; Forge rows open with Return as well as double-click. Also fixed `GitService.text()` returning the display sentinel "Completed successfully." for empty output, which made a clean tree parse as a fake copied file.
 - **Theme consistency — done.** Cached view containers repaint with the active palette, and legacy centers opened from the shell reuse the shell's ttk theme instead of resetting shared styles to the hardcoded light palette.
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
@@ -87,7 +88,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.110.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.111.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 
