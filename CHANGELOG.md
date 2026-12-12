@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.104.0
+- Pull request detail now appends up to 20 conversation comment rows after its reviews. Each row shows the commenter, the timestamp and the body collapsed to one line and capped at 240 characters.
+- Comments come from the same `gh pr view --json` call as the summary and reviews, so no extra CLI call or network surface was added; comment rows keep the URL returned by the CLI for **Open selected**.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.103.0
 - Added a capability-gated **Actions caches** panel to the Forge view. GitHub uses `gh cache list --json` to list cache ID, key, ref and size, with sizes formatted for readability.
 - Cache rows carry no browser link because the CLI returns no URL; the panel reuses the normalized review-row shape and background provider boundary, loading only on **Load caches** with error/**Retry**.

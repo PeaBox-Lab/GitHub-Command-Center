@@ -225,11 +225,17 @@ class GitHubProviderTests(unittest.TestCase):
                     {"author": "bot", "state": "COMMENTED"},
                     "not-a-dict",
                 ],
+                "comments": [
+                    {"author": {"login": "talker"}, "body": "  Please\nrebase  ",
+                     "createdAt": "2026-01-02T00:00:00Z",
+                     "url": "https://github.com/acme/app/pull/12#issuecomment-1"},
+                    "not-a-dict",
+                ],
             })
 
         provider = GitHubForgeProvider(runner)
         rows = provider.pr_detail(12)
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 5)
         self.assertEqual(rows[0]["kind"], "Pull request")
         self.assertIn("fix", rows[0]["title"])
         self.assertIn("main", rows[0]["title"])
@@ -243,6 +249,13 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(rows[2]["url"], "")
         self.assertEqual(rows[3]["title"], "commented")
         self.assertEqual(rows[3]["author"], {"login": "bot"})
+        self.assertEqual(rows[4]["kind"], "Comment")
+        self.assertEqual(rows[4]["title"], "Please rebase")
+        self.assertEqual(rows[4]["state"], "2026-01-02T00:00:00Z")
+        self.assertEqual(rows[4]["author"], {"login": "talker"})
+        self.assertEqual(
+            rows[4]["url"], "https://github.com/acme/app/pull/12#issuecomment-1"
+        )
         self.assertEqual(calls[0][:3], ("gh", "pr", "view"))
         self.assertEqual(calls[1][:3], ("gh", "pr", "checks"))
         with self.assertRaises(ValueError):

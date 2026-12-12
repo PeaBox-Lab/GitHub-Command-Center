@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.103.0 source
+**Applies to:** v3.104.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -26,7 +26,7 @@
 - **Phase 3 release detail — done.** A **Release detail** inspector takes a release tag and uses `gh release view --json` to show the release summary, its notes and its assets. Tags are validated as a single no-whitespace argv value, and asset rows deliberately carry no browser link so selecting one cannot trigger a download.
 - **Phase 3 repository portfolio — done.** A **My repositories** panel uses `gh repo list --json` to list the signed-in user's non-archived repositories with name, description, visibility and primary language. It reuses the normalized review-row contract, loads only when **Load repositories** is pressed and never reads a token.
 - **Phase 3 PR files — done.** A **Pull request files** panel uses `gh pr diff --name-only` to list changed files without patch text, capped at 200 entries. It reuses the generalized detail widget and background provider boundary.
-- **Phase 3 PR reviews and job lifecycle — done.** Pull request detail now appends up to 20 review rows (author, state, collapsed comment) from the same `gh pr view --json` call, and `JobService` clears its process handle before publishing a terminal status, so observers never see a finished job with a live process.
+- **Phase 3 PR reviews and job lifecycle — done.** Pull request detail now appends up to 20 review rows (author, state, collapsed comment) and 20 conversation comment rows (author, timestamp, collapsed body) from the same `gh pr view --json` call, and `JobService` clears its process handle before publishing a terminal status, so observers never see a finished job with a live process.
 - **Forge view state preservation — done.** Background workspace discovery refreshes only views that opt in (`refreshes_on_discovery`, enabled by Home), so loaded Forge panels, typed queries and detail rows survive an unrelated scan.
 - **Phase 3 workflow definitions — done.** A **Workflow definitions** panel uses `gh workflow list --json` for workflow ID, name, state and path. Rows have no browser link because the CLI returns no URL, and the panel loads only on request.
 - **Phase 3 Actions caches — done.** An **Actions caches** panel uses `gh cache list --json` for cache ID, key, ref and human-readable size. It is read-only (deletion stays in the CLI), loads only on request and has no browser links.
@@ -83,7 +83,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.103.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.104.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

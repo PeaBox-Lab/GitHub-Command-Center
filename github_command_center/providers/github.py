@@ -299,7 +299,7 @@ class GitHubForgeProvider(ForgeProvider):
             "pr", "view", str(number),
             "--json", (
                 "number,title,state,author,url,headRefName,baseRefName,"
-                "mergeable,reviewDecision,reviews"
+                "mergeable,reviewDecision,reviews,comments"
             ),
         )
         if not summary:
@@ -341,6 +341,20 @@ class GitHubForgeProvider(ForgeProvider):
                 "state": state,
                 "author": {"login": login},
                 "url": "",
+            })
+        for comment in (summary.get("comments") or [])[:20]:
+            if not isinstance(comment, dict):
+                continue
+            author = comment.get("author") or {}
+            login = author.get("login", "") if isinstance(author, dict) else str(author)
+            body = " ".join(str(comment.get("body") or "").split())[:240]
+            rows.append({
+                "kind": "Comment",
+                "number": "",
+                "title": body,
+                "state": str(comment.get("createdAt") or ""),
+                "author": {"login": login},
+                "url": str(comment.get("url") or ""),
             })
         return rows
 
