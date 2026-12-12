@@ -234,8 +234,7 @@ class CommandCenterApp(tk.Tk):
         body.pack(fill="both", expand=True)
 
         # Left rail: one obvious destination per row. The active row is
-        # highlighted and the content area uses real notebook tabs, so a
-        # navigation change is visible in two places at once.
+        # highlighted and the content area shows exactly that view.
         palette = self.theme.palette
         self.nav = tk.Frame(body, bg=palette["nav_bg"], width=228)
         self.nav.pack(side="left", fill="y")
@@ -250,7 +249,7 @@ class CommandCenterApp(tk.Tk):
         self._nav_label.pack(anchor="w", padx=18, pady=(20, 0))
         self._nav_hint = tk.Label(
             self.nav,
-            text="Hover a view for a plain-English description.",
+            text="Hover a view for details.",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
             font=ui_font(8),
@@ -285,9 +284,8 @@ class CommandCenterApp(tk.Tk):
         self.favorites_frame.pack(fill="x", pady=(20, 0))
         self._render_favorites()
 
-        self.content = ttk.Notebook(body)
+        self.content = tk.Frame(body, bg=palette["bg"])
         self.content.pack(side="left", fill="both", expand=True)
-        self.content.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
         status = tk.Frame(self, bg=palette["nav_bg"], height=28)
         self._status_frame = status
@@ -318,6 +316,12 @@ class CommandCenterApp(tk.Tk):
         palette = self.theme.palette
         self.configure(bg=palette["bg"])
         self._body.configure(bg=palette["bg"])
+        self.content.configure(bg=palette["bg"])
+        for frame, _view in self._views.values():
+            try:
+                frame.configure(bg=palette["bg"])
+            except tk.TclError:
+                pass
         for widget in (self._header, self._status_frame, self.nav, self.favorites_frame, self._title_frame):
             widget.configure(bg=palette["nav_bg"])
         self._logo.configure(bg=palette["header_accent"], fg=palette["nav_active_fg"])
@@ -484,17 +488,17 @@ class CommandCenterApp(tk.Tk):
         if view_id not in VIEW_MODULES:
             return
         if view_id not in self._views:
-            label, icon = self._nav_title(view_id)
-            tab = ttk.Frame(self.content)
+            tab = tk.Frame(self.content, bg=self.theme.palette["bg"])
             module = importlib.import_module(VIEW_MODULES[view_id])
             view = module.build(self, tab)
-            self.content.add(tab, text=f"{icon}  {label}", sticky="nsew")
             self._views[view_id] = (tab, view)
         tab, view = self._views[view_id]
-        # Set before selecting so the NotebookTabChanged handler does not
-        # refresh the same view twice.
+        # One navigation system: the rail owns selection, and the content
+        # area simply shows that view with consistent page padding.
         self._current_view = view_id
-        self.content.select(tab)
+        for frame, _view in self._views.values():
+            frame.pack_forget()
+        tab.pack(fill="both", expand=True, padx=10, pady=10)
         view.apply_theme()
         self._set_current_view(view_id)
 
@@ -515,20 +519,6 @@ class CommandCenterApp(tk.Tk):
             )
         self.title(f"Command Center {__version__} — {label}")
         self.set_status(f"{label} view")
-
-    def _on_tab_changed(self, _event=None) -> None:
-        """Keep the rail and title in sync when a tab is clicked directly."""
-        selected = self.content.select()
-        if not selected:
-            return
-        tab = self.nametowidget(selected)
-        for view_id, (frame, view) in self._views.items():
-            if str(frame) == str(tab):
-                if view_id != self._current_view:
-                    self._current_view = view_id
-                    view.refresh()
-                    self._set_current_view(view_id)
-                break
 
     def refresh_active(self) -> None:
         view = self._views.get(self._current_view)

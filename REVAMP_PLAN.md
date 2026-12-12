@@ -1,0 +1,121 @@
+# GCC Revamp Plan — clean, simple, usable
+
+**Status:** Iteration 1 shipped in v3.108.0 (2026-12-12)
+**Constraint:** every current feature stays. This plan changes structure and
+presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
+
+## Principles
+
+1. **One way to do each thing.** One navigation, one command catalog, one
+   theme/font token system.
+2. **Nothing clips.** Every view works at the 1080×680 minimum size.
+3. **State survives refresh.** Typed input, loaded rows and focus are not
+   destroyed by background events or navigation.
+4. **Discoverability over raw count.** 193 commands exist; the surface must
+   make the right 5 obvious and the other 188 findable in one search.
+5. **Proven per iteration.** Targeted tests → full suite → gates →
+   screenshots, every release. No big-bang rewrites.
+
+## What the audits found (2026-12-12, three parallel agents)
+
+- **Architecture:** four UI generations coexist (legacy GitHub-first app,
+  extracted `centers/`, 141-class `features/domains/` reached via a legacy
+  palette, and the modern shell). Services layer is the healthiest part.
+  `ui/shell.py` (1,144 lines) duplicates eleven thread+event boilerplate
+  methods; `local_git_gui.py` injects ~200 names into domain modules.
+  Tracked junk (163 `.pyc`, egg-info, test outputs) and three shadowed
+  duplicate files are safe deletions.
+- **UI/UX:** rail + notebook tabs duplicated navigation; white-on-bright-
+  accent failures (Midnight 1.81:1, High-contrast 1.25:1); health badge
+  colors were light-theme values on dark backgrounds; `base.tree()` and
+  the Changes/History/Sync text panes had no scrollbars; a signature
+  mismatch in `ensure_horizontal_scrollbar` crashed six legacy centres on
+  launch; fixed column widths overflow at minimum size; accessibility
+  preferences (`font_scale`, `reduced_motion`) were never wired to the shell.
+- **QA:** release scripts ran `unittest discover` (190 tests) while CI ran
+  pytest (~510) — a split-brain; the release workflow hard-coded version
+  strings and ran the packaging gate after the build (deleting the wheel);
+  GUI tests silently skip on headless Linux (no xvfb job); ~28 test files
+  assert source text rather than behavior; domains layer is coverage-omitted.
+
+## Iterations
+
+### R1 — Shell declutter + Phase-0 correctness (v3.108.0, done)
+- Single navigation: rail owns selection; content is a plain frame with
+  consistent 10px page padding (notebook tabs removed).
+- Scrollable Forge view; capability chips capped with "+N more".
+- `accent_fg` tokens (AA contrast on bright accents), palette muted text,
+  theme-aware health badge colors.
+- Fixed `ensure_horizontal_scrollbar(tree, parent=None)` legacy crash.
+- Release scripts + contributor docs now run pytest; `keyring` declared as
+  a core dependency; xvfb GUI CI job added.
+- Screenshot harness (`scripts/capture_ui_screenshots.py`) and first
+  captures in `docs/screenshots/`.
+
+### R2 — Scrollbars and overflow-proof views
+- Rework `base.tree()` behind a wrapper that attaches vertical/horizontal
+  scrollbars without breaking existing callers; add scrollbars to
+  Changes/History/Sync text panes; make preview panes read-only.
+- Wrapping button-row helper for Home controls/quick actions, Branches,
+  Sync; Forge-style outer scroll for Home.
+- Exit: screenshot matrix at 1080×680 and 1440×860 with no clipped controls.
+
+### R3 — One catalog (193 commands discoverable)
+- Generate modern-registry specs for the legacy commands (lazy factory
+  paths), category "Classic", routed through `shell.launch` so
+  favourites/recents/singleton focus finally include legacy tools.
+- Singleton window registry in `shell.launch` (focus/lift, close or warn
+  on repository switch, clamp geometry); remove the id-based arity hack.
+- Exit: Ctrl+K finds every legacy command; legacy palette becomes a
+  filtered subset view, then is retired only after parity is proven by tests.
+
+### R4 — Per-view polish (features unchanged)
+- Home: collapsible "Workspace tools" section replaces the 10-button row.
+- Changes: composer below the file list, one primary action, danger-styled
+  Discard, clean-tree empty state.
+- History: async/cached detail loading, real empty state, preserve
+  selection/focus/scroll on refresh (adopt the Changes pattern everywhere).
+- Branches/Sync: semantic status columns, disabled-until-selection actions,
+  explicit "no upstream / no remotes" guidance.
+- Forge: collapsible queue sections, Return-to-open, keyboard scrolling
+  without global `bind_all`, preserve inputs/rows on refresh.
+- Exit: keyboard-only walkthrough (Ctrl+K → arrows → Enter → Ctrl+D → Esc)
+  passes in every view; screenshots reviewed per view.
+
+### R5 — Tokens, accessibility, test hygiene
+- Spacing scale (4/8/12/16/24) and width-driven wraplength; mono font token;
+  sweep remaining hard-coded fonts in views/legacy centers.
+- Wire `font_scale`/`large_text`/`reduced_motion`/`high_contrast`
+  preferences into the shell (fix the key mismatch); real focus rings.
+- `tests/conftest.py` with a shared Tk app fixture and one wait helper;
+  convert the worst source-text tests to behavioral ones.
+- Delete-or-wire duplicate navigation/accessibility model modules and the
+  shadowed center files; untrack `.pyc`/egg-info/test outputs; rewrite the
+  stale `ARCHITECTURE.md` baseline.
+- Exit: accessibility settings visibly apply shell-wide; no `read_text`
+  assertions on UI behavior.
+
+### R6 — Platform & release hardening (parallel track, owner-gated)
+- Docker/Linux validation job (xvfb + Tk + fonts) mirroring CI; fail if GUI
+  tests skip. Extend macOS job beyond the current subset.
+- De-hardcode release workflow versions (derive from `__version__`), run
+  packaging gate before the build, execute ruff/bandit/pip-audit in the
+  release workflow, SBOM from wheel metadata.
+- Collapse shell async boilerplate behind one `run_background` helper;
+  split `cli.py` parser/reports; split Forge view behind its `build()` facade.
+- macOS packaging/notarization, code signing, PyPI/winget/Scoop/Homebrew
+  publication (needs maintainer accounts/certificates — see
+  `packaging/README.md`).
+- Exit: clean-venv install smokes all four entry points on Windows, Linux
+  (Docker/xvfb) and macOS.
+
+## QA matrix (every iteration)
+
+| Tier | When | Run |
+|---|---|---|
+| 0 | per change | Ruff on touched files; targeted pytest for touched views + shell suites (`test_modern_ui`, `test_unified_ux`, `test_navigation`, `test_shell_state`, `test_developer_themes`, `test_forge_view`) |
+| 1 | per release | Full suite (`gc.disable()`), all four gates, CLI/TUI smoke, fresh screenshots of all seven views |
+| 2 | pre-release | CI matrix incl. macOS + xvfb GUI job; Docker Linux GUI subset; wheel build + clean install smoke |
+
+Screenshots: `python scripts/capture_ui_screenshots.py` (needs Pillow and an
+interactive desktop; the app opens briefly, discovery stubbed, temp prefs).

@@ -71,7 +71,7 @@ class CommandPalette(tk.Toplevel):
             width=14,
         ).pack(side="left")
         self._category.trace_add("write", lambda *_: self._render())
-        self._count = ttk.Label(filterbar, text="", font=ui_font(9), foreground="#64748b")
+        self._count = ttk.Label(filterbar, text="", font=ui_font(9), foreground=self._muted())
         self._count.pack(side="right")
 
         body = ttk.Frame(self, padding=(12, 0))
@@ -96,9 +96,15 @@ class CommandPalette(tk.Toplevel):
         help_frame.pack(fill="x")
         self._help = ttk.Label(help_frame, text="", wraplength=800, justify="left")
         self._help.pack(anchor="w", fill="x")
-        self._status = ttk.Label(help_frame, text="↑↓ navigate   ↵ launch   Ctrl+D favorite   Esc close", font=ui_font(9), foreground="#64748b")
+        self._status = ttk.Label(help_frame, text="↑↓ navigate   ↵ launch   Ctrl+D favorite   Esc close", font=ui_font(9), foreground=self._muted())
         self._status.pack(anchor="w", fill="x", pady=(4, 0))
         self._tree.bind("<<TreeviewSelect>>", lambda _e: self._show_help())
+
+    def _muted(self) -> str:
+        """Theme-aware muted foreground (the old fixed grey failed on dark)."""
+        theme = getattr(self.winfo_toplevel(), "theme", None)
+        palette = getattr(theme, "palette", None) or {}
+        return str(palette.get("muted") or "#64748b")
 
     def _render(self) -> None:
         query = self._query.get().strip()

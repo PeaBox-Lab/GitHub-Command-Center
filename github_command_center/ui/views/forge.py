@@ -254,10 +254,22 @@ class ForgeView(BaseView):
         box.pack(fill="both", expand=True, pady=(0, 10))
         header = tk.Frame(box, bg=self.colors["card"])
         header.pack(fill="x", padx=14, pady=(0, 8))
-        for capability in provider.info.capabilities:
+        capabilities = list(provider.info.capabilities)
+        visible = capabilities[:10]
+        for capability in visible:
             tk.Label(
                 header,
                 text=capability.replace("_", " ").title(),
+                bg=self.colors["soft"],
+                fg=self.colors["soft_text"],
+                font=ui_font(8),
+                padx=7,
+                pady=2,
+            ).pack(side="left", padx=(0, 5))
+        if len(capabilities) > len(visible):
+            tk.Label(
+                header,
+                text=f"+{len(capabilities) - len(visible)} more",
                 bg=self.colors["soft"],
                 fg=self.colors["soft_text"],
                 font=ui_font(8),

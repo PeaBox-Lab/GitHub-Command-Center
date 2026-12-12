@@ -16,6 +16,14 @@ def test_accent_matches_header_accent_in_every_theme():
         assert palette["accent"] == palette["header_accent"], name
 
 
+def test_accent_foreground_is_present_and_dark_on_bright_accents():
+    for name, palette in CORPORATE_PALETTES.items():
+        assert palette["accent_fg"].startswith("#"), name
+    assert CORPORATE_PALETTES["midnight"]["accent_fg"] != "#ffffff"
+    assert CORPORATE_PALETTES["high_contrast"]["accent_fg"] == "#000000"
+    assert CORPORATE_PALETTES["light"]["accent_fg"] == "#ffffff"
+
+
 def test_ui_font_uses_platform_family_and_semibold_variant():
     assert FONT_FAMILY
     regular = ui_font(10)
@@ -63,5 +71,84 @@ def test_forge_view_is_scrollable_and_header_is_decluttered(tmp_path, monkeypatc
         assert any("Commands" in label and "Ctrl+K" in label for label in labels)
         assert "? Help" not in labels
         assert "Help" in labels
+
+        # Single navigation: rail-owned Frame container, one view mapped.
+        assert isinstance(app.content, tk.Frame)
+        assert not isinstance(app.content, ttk.Notebook)
+        app.show_view("home")
+        app.update()
+
+        def packed(frame):
+            try:
+                return bool(frame.pack_info())
+            except tk.TclError:
+                return False
+
+        assert packed(app._views["home"][0])
+        assert not packed(app._views["forge"][0])
+    finally:
+        app.destroy()
+
+
+def test_legacy_scrollbar_helper_accepts_explicit_parent(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+    from github_command_center.ui.table_layout import ensure_horizontal_scrollbar
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(shell, "discover_repositories", lambda *_a, **_k: [])
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        frame = ttk.Frame(app)
+        frame.pack(fill="both", expand=True)
+        tree = ttk.Treeview(frame, columns=("a",), show="headings")
+        tree.heading("a", text="A")
+        tree.pack(fill="both", expand=True)
+        bar = ensure_horizontal_scrollbar(tree, frame)
+        assert bar is not None
+        assert ensure_horizontal_scrollbar(tree, frame) is bar
+        assert str(tree.cget("xscrollcommand")).strip()
+    finally:
+        app.destroy()
+
+
+def test_status_badge_uses_dark_health_colors(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+    from github_command_center.ui.views.base import (
+        HEALTH_COLORS,
+        HEALTH_COLORS_DARK,
+        status_badge,
+    )
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(shell, "discover_repositories", lambda *_a, **_k: [])
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        app.theme.set_mode("dark")
+        badge = status_badge(app, "Ready")
+        assert str(badge.cget("fg")) == HEALTH_COLORS_DARK["Ready"]
+        assert HEALTH_COLORS_DARK["Ready"] != HEALTH_COLORS["Ready"]
+        badge.destroy()
     finally:
         app.destroy()

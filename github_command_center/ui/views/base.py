@@ -21,6 +21,16 @@ HEALTH_COLORS = {
     "Unavailable": "#b91c1c",
 }
 
+# Same meanings on the dark badge background used by dark themes.
+HEALTH_COLORS_DARK = {
+    "Ready": "#34d399",
+    "Needs attention": "#fbbf24",
+    "Uncommitted work": "#fbbf24",
+    "Ahead of remote": "#93c5fd",
+    "Behind remote": "#93c5fd",
+    "Unavailable": "#fca5a5",
+}
+
 # Git porcelain status codes are terse by design. The UI translates them into
 # language a developer can act on without memorising the short codes.
 _STATUS_NAMES = {
@@ -224,7 +234,9 @@ def empty_state(parent, title: str, message: str, *, action: str | None = None, 
 
 def status_badge(parent, text: str):
     c = colors(parent)
-    color = HEALTH_COLORS.get(text, c["success"])
+    dark = c["badge_bg"] == "#13352c"
+    table = HEALTH_COLORS_DARK if dark else HEALTH_COLORS
+    color = table.get(text, c["success"] if not dark else "#34d399")
     return tk.Label(
         parent,
         text=text,

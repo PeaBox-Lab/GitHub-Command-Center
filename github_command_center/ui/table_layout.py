@@ -1,7 +1,6 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 
-import tkinter as tk
 from tkinter import font as tkfont, ttk
 
 MIN_WIDTH = 72
@@ -46,20 +45,29 @@ def desired_width(tree, column, value=None) -> int:
     return max(MIN_WIDTH, min(width, MAX_WIDTH))
 
 
-def ensure_horizontal_scrollbar(tree: ttk.Treeview):
-    """Attach a horizontal bar below a packed Treeview without breaking existing layouts."""
+def ensure_horizontal_scrollbar(tree: ttk.Treeview, parent=None):
+    """Attach a horizontal bar below a packed Treeview without breaking existing layouts.
+
+    ``parent`` is accepted for legacy callers that pass their container
+    explicitly; it defaults to the tree's master.
+    """
     if getattr(tree, "_gccc_hscroll", None) is not None:
         return tree._gccc_hscroll
-    parent = tree.master
-    bar = ttk.Scrollbar(parent, orient="horizontal", command=tree.xview)
+    container = tree.master if parent is None else parent
+    bar = ttk.Scrollbar(container, orient="horizontal", command=tree.xview)
     tree.configure(xscrollcommand=bar.set)
     try:
-        info = tree.pack_info()
-        if info:
+        if container is tree.master and tree.pack_info():
             bar.pack(fill="x", side="bottom", before=tree)
-        else:
+        elif container is tree.master:
             bar.grid(row=999, column=0, sticky="ew")
+        else:
+            bar.pack(side="bottom", fill="x")
     except HANDLED_EXCEPTIONS:
+        try:
+            bar.destroy()
+        except HANDLED_EXCEPTIONS:
+            pass
         return None
     tree._gccc_hscroll = bar
     return bar

@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.108.0
+- Revamp Iteration 1 (see `REVAMP_PLAN.md`): single rail navigation replaces the duplicated rail+notebook tabs, with consistent page padding; Forge capability chips are capped with "+N more" and the rail hint no longer truncates.
+- Accessibility contrast fixes: new per-theme `accent_fg` tokens used for accent buttons and selected rows/tabs (Midnight/High-contrast were 1.8:1/1.3:1 with white text), theme muted token in the command palette, and dark-theme health badge colors.
+- Fixed a crash: `ensure_horizontal_scrollbar` now accepts the container argument six legacy centres pass, so those centres launch again.
+- QA alignment: release scripts and contributor docs run pytest (not unittest discover), `keyring` is a declared core dependency, and CI gains an xvfb-run GUI job so Tk tests cannot silently skip on Linux.
+- Added `scripts/capture_ui_screenshots.py` and saved captures of all seven views under `docs/screenshots/`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.107.0
 - Modern shell polish with all functionality retained: platform-aware font tokens (`ui_font`) replace hard-coded "Segoe UI" across the shell, Home, Forge and command palette (Helvetica Neue on macOS, DejaVu Sans on Linux).
 - Unified theme accents: every theme's `accent` now matches its `header_accent` (Light/Dark moved to the indigo scale), and notebook tab padding is slimmer.

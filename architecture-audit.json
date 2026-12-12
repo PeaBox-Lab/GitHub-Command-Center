@@ -1,9 +1,9 @@
 {
-  "legacy_lines": 5132,
-  "legacy_classes": 143,
-  "center_modules": 41,
-  "service_modules": 17,
-  "legacy_sync_heavy_calls": 32,
+  "legacy_lines": 239,
+  "legacy_classes": 1,
+  "center_modules": 45,
+  "service_modules": 35,
+  "legacy_sync_heavy_calls": 0,
   "migrated_centers": [
     "AsyncFetchCenter",
     "AsyncRemotePruneCenter",

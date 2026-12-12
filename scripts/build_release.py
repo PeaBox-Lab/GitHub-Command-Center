@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import shutil
 import subprocess
 import sys
 import zipfile
@@ -28,7 +27,7 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     DIST.mkdir(exist_ok=True)
-    run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'])
+    run([sys.executable, '-m', 'pytest', '-q'])
     run([sys.executable, '-m', 'compileall', '-q', '.'])
     run([sys.executable, '-m', 'PyInstaller', '--clean', '--noconfirm', 'packaging/github-command-center.spec'])
     exe = DIST / 'GitHubCommandCenter.exe'
@@ -41,7 +40,8 @@ def main() -> int:
             archive.write(ROOT / name, name)
     assets = [exe, portable]
     setup = DIST / 'installer' / f'GitHubCommandCenterSetup-{VERSION}.exe'
-    if setup.exists(): assets.append(setup)
+    if setup.exists():
+        assets.append(setup)
     sums = DIST / 'SHA256SUMS.txt'
     sums.write_text('\n'.join(f'{sha256(p)}  {p.name}' for p in assets) + '\n', encoding='utf-8')
     print('\n'.join(str(p) for p in [*assets, sums]))

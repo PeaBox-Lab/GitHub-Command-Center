@@ -51,6 +51,7 @@ CORPORATE_PALETTES = {
         "muted": "#6c757d",
         "accent": "#4f46e5",
         "accent_active": "#4338ca",
+        "accent_fg": "#ffffff",
         "success": "#15803d",
         "warning": "#b45309",
         "error": "#b91c1c",
@@ -70,6 +71,7 @@ CORPORATE_PALETTES = {
         "muted": "#94a3b8",
         "accent": "#6366f1",
         "accent_active": "#4f46e5",
+        "accent_fg": "#ffffff",
         "success": "#10b981",
         "warning": "#f59e0b",
         "error": "#ef4444",
@@ -89,6 +91,7 @@ CORPORATE_PALETTES = {
         "muted": "#93a4bd",
         "accent": "#22d3ee",
         "accent_active": "#06b6d4",
+        "accent_fg": "#04121a",
         "success": "#34d399",
         "warning": "#fbbf24",
         "error": "#fb7185",
@@ -108,6 +111,7 @@ CORPORATE_PALETTES = {
         "muted": "#ffff00",
         "accent": "#00ffff",
         "accent_active": "#ffff00",
+        "accent_fg": "#000000",
         "success": "#00ff88",
         "warning": "#ffff00",
         "error": "#ff6b6b",
@@ -234,7 +238,7 @@ class CorporateStyleManager:
             font=ui_font(10, semibold=True),
             padding=(10, 7),
             background=p["accent"],
-            foreground="white",
+            foreground=p.get("accent_fg", "#ffffff"),
         )
         style.map(
             "Accent.TButton",
@@ -260,7 +264,7 @@ class CorporateStyleManager:
         style.map(
             "Treeview",
             background=[("selected", p["accent"])],
-            foreground=[("selected", "white")],
+            foreground=[("selected", p.get("accent_fg", "#ffffff"))],
         )
 
         style.configure(
@@ -278,7 +282,7 @@ class CorporateStyleManager:
         style.map(
             "TNotebook.Tab",
             background=[("selected", p["accent"])],
-            foreground=[("selected", "white")],
+            foreground=[("selected", p.get("accent_fg", "#ffffff"))],
         )
         style.configure("TEntry", padding=6)
         style.configure("TCombobox", padding=6)
