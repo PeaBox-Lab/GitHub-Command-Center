@@ -93,6 +93,9 @@ class ForgeProvider(Protocol):
     def run_detail(self, number: int) -> list[dict]:
         """Return a workflow-run summary row followed by its job rows."""
 
+    def workflow_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized workflow definition rows."""
+
     def release_detail(self, tag: str) -> list[dict]:
         """Return a release summary row, its notes row and its asset rows."""
 

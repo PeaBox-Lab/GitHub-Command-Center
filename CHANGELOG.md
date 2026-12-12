@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.102.0
+- Added a capability-gated **Workflow definitions** panel to the Forge view. GitHub uses `gh workflow list --json` to list workflow ID, name, state and file path.
+- Workflow rows carry no browser link because the CLI returns no URL; the panel uses the shared normalized review-row shape and background provider boundary, loading only on **Load workflows** with error/**Retry**.
+- Extended the shared `ForgeProvider` contract and tests with `workflow_list`; no credential is read or stored, and no provider call happens while a view renders.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.101.0
 - Background workspace discovery no longer rebuilds the active view unless that view opts in. `BaseView` gains a `refreshes_on_discovery` flag (default off) and only Home enables it, so loaded Forge panels, typed queries and detail rows survive an unrelated repository scan.
 - Added a Forge view regression test that loads a panel, delivers a discovery completion event and asserts the panel and its rows still exist.

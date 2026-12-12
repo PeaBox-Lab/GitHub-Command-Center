@@ -272,6 +272,30 @@ class GitHubProviderTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.pr_files("abc")
 
+    def test_workflow_list_is_normalized_without_links(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"id": 7, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
+                {"id": 8, "name": "Old", "path": ".github/workflows/old.yml",
+                 "state": "disabled_manually"},
+                "not-a-dict",
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.workflow_list(5)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["number"], 7)
+        self.assertEqual(rows[0]["title"], "CI")
+        self.assertEqual(rows[0]["state"], "active")
+        self.assertEqual(rows[0]["author"], ".github/workflows/ci.yml")
+        self.assertEqual(rows[0]["url"], "")
+        self.assertEqual(rows[1]["state"], "disabled_manually")
+        self.assertEqual(calls[0][:3], ("gh", "workflow", "list"))
+        self.assertIn("5", calls[0])
+
     def test_issue_detail_includes_summary_and_comments(self):
         calls = []
 
@@ -396,6 +420,7 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.pr_detail(1), [])
         self.assertEqual(provider.issue_detail(1), [])
         self.assertEqual(provider.run_detail(1), [])
+        self.assertEqual(provider.workflow_list(), [])
         self.assertEqual(provider.release_detail("v1"), [])
         self.assertEqual(provider.workflows(), [])
 
@@ -601,7 +626,7 @@ class ProviderRegistryTests(unittest.TestCase):
             (
                 "pull_requests", "actions", "security", "releases", "issues",
                 "my_work", "search", "repository", "repo_list", "pr_detail", "pr_files",
-                "issue_detail", "run_detail", "release_detail",
+                "issue_detail", "run_detail", "workflow_list", "release_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

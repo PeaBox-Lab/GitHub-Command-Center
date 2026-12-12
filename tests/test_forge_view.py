@@ -24,8 +24,8 @@ class FakeProvider:
         kind = "forge"
         capabilities = (
             "pull_requests", "issues", "my_work", "search", "repository", "repo_list",
-            "pr_detail", "pr_files", "issue_detail", "run_detail", "release_detail",
-            "actions", "releases",
+            "pr_detail", "pr_files", "issue_detail", "run_detail", "workflow_list",
+            "release_detail", "actions", "releases",
         )
         homepage = "https://example.invalid"
         description = "Test provider"
@@ -50,6 +50,7 @@ class FakeProvider:
         self.run_detail_args = ()
         self.release_detail_calls = 0
         self.release_detail_args = ()
+        self.workflow_list_calls = 0
         self.action_calls = 0
         self.release_calls = 0
 
@@ -191,6 +192,13 @@ class FakeProvider:
             {"kind": "File", "number": 1, "title": "src/app.py", "state": "", "author": "", "url": ""},
             {"kind": "File", "number": 2, "title": "tests/test_app.py", "state": "", "author": "", "url": ""},
         ]
+
+    def workflow_list(self, limit=25):
+        self.workflow_list_calls += 1
+        return [{
+            "number": 7, "title": "CI", "state": "active",
+            "author": ".github/workflows/ci.yml", "url": "",
+        }]
 
     def actions(self, limit=25):
         self.action_calls += 1
@@ -486,6 +494,7 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         assert provider.detail_calls == 0
         assert provider.action_calls == 0
         assert provider.release_calls == 0
+        assert provider.workflow_list_calls == 0
 
         view = app._views["forge"][1]
 
@@ -525,6 +534,10 @@ def test_forge_view_loads_new_read_only_panels_on_request(tmp_path, monkeypatch)
         view._review_widgets["releases"][0]._gccc_load_button.invoke()
         assert provider.release_calls == 1
         assert any("Release 2" in str(row) for row in wait_for("releases", "Release 2"))
+
+        view._review_widgets["workflow_list"][0]._gccc_load_button.invoke()
+        assert provider.workflow_list_calls == 1
+        assert any("ci.yml" in str(row) for row in wait_for("workflow_list", "ci.yml"))
 
         detail_widget = view._review_widgets["pr_files"][0]
         detail_widget._gccc_number.delete(0, "end")

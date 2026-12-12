@@ -37,6 +37,7 @@ class ForgeView(BaseView):
             "release_detail": [],
             "actions": [],
             "releases": [],
+            "workflow_list": [],
         }
 
     def build(self):
@@ -53,6 +54,7 @@ class ForgeView(BaseView):
             "repository": [], "repo_list": [], "pull_request_detail": [],
             "pull_request_files": [], "issue_detail": [],
             "run_detail": [], "release_detail": [], "actions": [], "releases": [],
+            "workflow_list": [],
         }
         self._render()
 
@@ -352,6 +354,22 @@ class ForgeView(BaseView):
                 load_label="Load releases",
                 method="releases",
                 empty_message="Click Load releases to fetch published releases",
+                open_selected=False,
+            )
+        if "workflow_list" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="workflow_list",
+                title="Workflow definitions",
+                load_label="Load workflows",
+                method="workflow_list",
+                empty_message="Click Load workflows to list workflow definitions",
+                headings={
+                    "number": "ID", "title": "Workflow",
+                    "state": "State", "author": "Path",
+                },
+                widths={"number": 90, "title": 300, "state": 110, "author": 330},
                 open_selected=False,
             )
         bar = tk.Frame(box, bg=self.colors["card"])

@@ -213,13 +213,13 @@ class GitHubForgeProvider(ForgeProvider):
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
             "repository", "repo_list", "pr_detail", "pr_files", "issue_detail", "run_detail",
-            "release_detail",
+            "workflow_list", "release_detail",
         ),
         homepage="https://github.com",
         description=(
             "Repository summary and portfolio, pull requests with detail and changed files, "
-            "issues with detail, my work, search, Actions runs with detail, releases with "
-            "detail and alerts through the GitHub CLI."
+            "issues with detail, my work, search, Actions runs with detail, workflow "
+            "definitions, releases with detail and alerts through the GitHub CLI."
         ),
     )
 
@@ -440,6 +440,24 @@ class GitHubForgeProvider(ForgeProvider):
             ),
         )
         return _normalize_run_detail(row) if row else []
+
+    def workflow_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized workflow definitions for the current repository."""
+        rows = self._rows(
+            "workflow", "list",
+            "--json", "id,name,path,state",
+            "--limit", str(limit),
+        )
+        return [
+            {
+                "number": row.get("id", ""),
+                "title": row.get("name", ""),
+                "state": str(row.get("state") or "").lower(),
+                "author": row.get("path", ""),
+                "url": "",
+            }
+            for row in rows
+        ][:limit]
 
     def releases(self, limit: int = 25) -> list[dict]:
         """Return normalized release rows; the list CLI does not return URLs."""
