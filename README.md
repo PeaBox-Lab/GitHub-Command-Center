@@ -1,6 +1,25 @@
-# GitHub Command Center v3.104.0
+# GitHub Command Center v3.105.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
+
+**Local-first. Forge-agnostic. Agent-aware.** One free desktop app for daily commits, deep repository surgery and recovery, pull requests across every forge, and AI-agent work - with no account, no telemetry and no subscription. Local Git works fully offline; forge features load only when you press a button, through the forge's own CLI (`gh`, `glab`, ...), so credentials never touch GCC.
+
+## Why GitHub Command Center
+
+| | GitHub Command Center | GitHub Desktop | GitKraken |
+|---|---|---|---|
+| Price | Free, MIT, open source | Free | Subscription for private repos |
+| Account / telemetry | None | GitHub account optional | Account at onboarding |
+| Forges | GitHub, GitLab, Gitea/Forgejo, Bitbucket, Azure DevOps, self-hosted | GitHub only | Multi-forge (paid tiers for self-hosted) |
+| Deep Git & recovery | Commit graph, hunk staging, reflog/dangling-object recovery, worktrees | Basic operations | Graph and merge tool |
+| Agent-aware | Agent config detection, session/attribution reports, local MCP server | Copilot only | Paid AI |
+| Surfaces | Desktop GUI + `gccc` CLI + `gccc-tui` + MCP, one engine | GUI | GUI + CLI (paid) |
+
+### What it does not do
+
+- No account, cloud sync, telemetry or activation tracking - ever.
+- No forge writes from the GUI yet: comments, close/merge, admin, secrets and raw API access stay in your forge CLI until they ship with dry-run, confirmation and a credential-boundary design.
+- No agent is ever launched by GCC; agent features only read local files and Git history.
 
 ## What the app does
 
@@ -36,7 +55,7 @@ The v3.81 Workspace Profiles feature remains available for saving a friendly nam
 
 - Python 3.10 or newer.
 - Git installed and available on `PATH`.
-- Tkinter, normally included with standard Windows Python installations.
+- Tkinter, normally included with standard Windows Python installations. On macOS use the python.org installer, or Homebrew Python plus its Tk package (`brew install python-tk@3.12` for Python 3.12).
 - A forge CLI only for forge features: `gh`, `glab`, `gt`/`tea`, `bkt`/`bb` or `az`. All Git and recovery tools work offline.
 
 ### Linux Tkinter packages
@@ -58,8 +77,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.104.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.104.0.sha256`.
+1. Download `github_command_center_python_v3.105.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.105.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -81,7 +100,20 @@ chmod +x run_linux.sh
 ./run_linux.sh
 ```
 
-### Option 2: Install as a Python package
+### Option 2: Install with pipx (recommended for the CLI/TUI/MCP)
+
+```bash
+pipx install github-command-center
+github-command-center   # desktop app
+gccc status             # local-first CLI (same engine)
+gccc-tui                # terminal dashboard
+gccc-mcp                # local MCP server for agents
+```
+
+Package-manager manifests (winget, Scoop, Homebrew) are generated at release
+time by `scripts/generate_package_manifests.py`; see `packaging/README.md`.
+
+### Option 3: Install as a Python package
 
 ```bash
 python -m pip install .
@@ -439,6 +471,14 @@ When adding a feature:
 
 Contributions should include tests, documentation updates, and successful architecture, security, readiness, and packaging gates. See `CONTRIBUTING.md` for the complete process.
 
+## Community and contributing
+
+See `CONTRIBUTING.md` for the development setup and quality gates, and
+`CODE_OF_CONDUCT.md` for community standards. Good first contributions:
+run the CLI/TUI smoke checks on a new OS, report packaging issues with the
+bug template, or add a recorded-fixture conformance test for a forge adapter.
+Please open an issue before large changes so scope can be agreed.
+
 ## Security reporting
 
 Do not disclose suspected vulnerabilities publicly before maintainers can assess them. Follow the process in `SECURITY.md`.
@@ -449,7 +489,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.104.0** — Artifact: `github_command_center_python_v3.104.0.zip`
+Current version: **3.105.0** — Artifact: `github_command_center_python_v3.105.0.zip`
 
 ## Cumulative release lineage
 

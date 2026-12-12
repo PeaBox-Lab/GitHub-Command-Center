@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.105.0
+- Added macOS CI (`macos-latest`, Python 3.11-3.13) running compile checks, CLI/TUI entry points and the non-GUI test subset, closing the first part of the Phase 0 platform gap.
+- Added `scripts/generate_package_manifests.py`, an offline generator for winget, Scoop and Homebrew manifests, plus `packaging/README.md` with the release-to-package-manager checklist. Without a real checksum the templates carry an explicit placeholder.
+- Rewrote the top of the README as a landing page: positioning, honest comparison table, a "What it does not do" section, pipx installation and macOS Tk notes.
+- Added community files: Contributor Covenant `CODE_OF_CONDUCT.md`, bug/feature issue templates and a pull request checklist.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.104.0
 - Pull request detail now appends up to 20 conversation comment rows after its reviews. Each row shows the commenter, the timestamp and the body collapsed to one line and capped at 240 characters.
 - Comments come from the same `gh pr view --json` call as the summary and reviews, so no extra CLI call or network surface was added; comment rows keep the URL returned by the CLI for **Open selected**.
