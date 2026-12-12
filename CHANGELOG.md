@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.110.0
+- Revamp Iteration 3 (see `REVAMP_PLAN.md`): 146 legacy commands harvested into the modern command registry under a "Classic" category, so Ctrl+K and the Tools view now find the full catalog (199 commands). Factories already registered in the modern catalog are skipped (one spec per factory); the legacy palette window remains available via "All classic commands".
+- Tool launches are now singleton: relaunching a command focuses the existing window instead of stacking duplicates, and tracked windows close when the selected repository changes so they cannot act on a stale repository.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.109.0
 - Revamp Iteration 2 (see `REVAMP_PLAN.md`): every modern table now has vertical and horizontal scrollbars via a delegating wrapper in `base.tree()`; callers are unchanged.
 - Added `scrollable_text()` and attached scrollbars to the Changes diff preview, History detail and Sync remotes panes.

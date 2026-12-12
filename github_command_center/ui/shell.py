@@ -111,6 +111,7 @@ class CommandCenterApp(tk.Tk):
         self._profile_label = tk.StringVar()
         self._current_view = "home"
         self._callbacks: list[Callable[[], None]] = []
+        self._launch_windows: dict[str, object] = {}
 
         self.title(f"Command Center {__version__}")
         self.geometry("1440x860")
@@ -1028,7 +1029,10 @@ class CommandCenterApp(tk.Tk):
                 except HANDLED_EXCEPTIONS as exc:
                     messagebox.showerror("Initialize", str(exc), parent=self)
                     return
-        self.repo = str(Path(path).expanduser().resolve())
+        resolved = str(Path(path).expanduser().resolve())
+        if resolved != self.repo:
+            self._close_launch_windows()
+        self.repo = resolved
         self.prefs = self._preferences.update(last_repo=self.repo)
         self._update_repo_label()
         self.set_status(f"Opened {self.repo}")
@@ -1062,6 +1066,16 @@ class CommandCenterApp(tk.Tk):
         if view:
             view[1].refresh()
 
+    def _close_launch_windows(self) -> None:
+        """Close tracked tool windows (their repository is now stale)."""
+        for window in list(self._launch_windows.values()):
+            try:
+                if window.winfo_exists():
+                    window.destroy()
+            except tk.TclError:
+                pass
+        self._launch_windows.clear()
+
     def launch(self, spec: registry.CommandSpec | str) -> tk.Misc | None:
         command = registry.get(spec) if isinstance(spec, str) else spec
         if command is None:
@@ -1080,6 +1094,17 @@ class CommandCenterApp(tk.Tk):
         # remember_command returns the recents list, not the full settings
         # dict. Keep self.prefs a dict or later view renders will crash.
         self.prefs = {**self.prefs, "recents": self._preferences.remember_command(command.id)}
+        existing = self._launch_windows.get(command.id)
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.lift()
+                    existing.focus_force()
+                    self.set_status(f"{command.label} is already open")
+                    return existing
+            except tk.TclError:
+                pass
+            self._launch_windows.pop(command.id, None)
         window = None
         try:
             if command.module.startswith("github_command_center.features.domains"):
@@ -1089,6 +1114,8 @@ class CommandCenterApp(tk.Tk):
                 window = factory(self, self.repo, __version__)
             else:
                 window = factory(self, self.repo)
+            if window is not None:
+                self._launch_windows[command.id] = window
             self.set_status(f"Opened {command.label}")
         except (*HANDLED_EXCEPTIONS, tk.TclError) as exc:
             messagebox.showerror(

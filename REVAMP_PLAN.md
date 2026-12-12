@@ -1,6 +1,6 @@
 # GCC Revamp Plan — clean, simple, usable
 
-**Status:** Iteration 2 shipped in v3.109.0 (2026-12-12)
+**Status:** Iteration 3 shipped in v3.110.0 (2026-12-13)
 **Constraint:** every current feature stays. This plan changes structure and
 presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 
@@ -65,14 +65,17 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 - Deferred within R2: Home outer scroll canvas, wrapping rows in
   Branches/Sync (same helper, next iteration with their view polish).
 
-### R3 — One catalog (193 commands discoverable)
-- Generate modern-registry specs for the legacy commands (lazy factory
-  paths), category "Classic", routed through `shell.launch` so
-  favourites/recents/singleton focus finally include legacy tools.
-- Singleton window registry in `shell.launch` (focus/lift, close or warn
-  on repository switch, clamp geometry); remove the id-based arity hack.
-- Exit: Ctrl+K finds every legacy command; legacy palette becomes a
-  filtered subset view, then is retired only after parity is proven by tests.
+### R3 — One catalog (v3.110.0, done)
+- 146 legacy commands harvested data-only into the modern registry as
+  category "Classic" (module `local_git_gui`, factory names resolved
+  lazily on launch; factories already registered in the modern catalog
+  and duplicates are skipped, one spec per factory). Total catalog: 199.
+- All launches route through `shell.launch` (repo gate, availability,
+  recents/favourites learn classic usage).
+- Singleton window registry: relaunching focuses the existing window;
+  tracked windows close when the repository changes (stale-repo guard).
+- The legacy palette window remains reachable via "All classic commands"
+  until parity is proven in daily use; retiring it is a later, separate call.
 
 ### R4 — Per-view polish (features unchanged)
 - Home: collapsible "Workspace tools" section replaces the 10-button row.
