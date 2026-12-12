@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from ...core.error_boundary import HANDLED_EXCEPTIONS
+from ..styles import ui_font
 
 HEALTH_COLORS = {
     "Ready": "#047857",
@@ -143,7 +144,7 @@ def card(parent, title: str | None = None, subtitle: str | None = None, *, pad: 
             text=title,
             bg=c["card"],
             fg=c["text"],
-            font=("Segoe UI Semibold", 13),
+            font=ui_font(13, semibold=True),
         ).pack(anchor="w", padx=pad, pady=(pad, 2))
     if subtitle:
         tk.Label(
@@ -151,7 +152,7 @@ def card(parent, title: str | None = None, subtitle: str | None = None, *, pad: 
             text=subtitle,
             bg=c["card"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=720,
             justify="left",
         ).pack(anchor="w", padx=pad, pady=(0, pad - 4))
@@ -167,7 +168,7 @@ def section(parent, title: str, subtitle: str | None = None):
         text=title,
         bg=c["page"],
         fg=c["text"],
-        font=("Segoe UI Semibold", 14),
+        font=ui_font(14, semibold=True),
     ).pack(anchor="w")
     if subtitle:
         tk.Label(
@@ -175,7 +176,7 @@ def section(parent, title: str, subtitle: str | None = None):
             text=subtitle,
             bg=c["page"],
             fg=c["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(anchor="w", pady=(2, 0))
     return frame
 
@@ -203,14 +204,14 @@ def empty_state(parent, title: str, message: str, *, action: str | None = None, 
         text=title,
         bg=c["card"],
         fg=c["text"],
-        font=("Segoe UI Semibold", 15),
+        font=ui_font(15, semibold=True),
     ).pack(pady=(26, 6))
     tk.Label(
         frame,
         text=message,
         bg=c["card"],
         fg=c["muted"],
-        font=("Segoe UI", 10),
+        font=ui_font(10),
         wraplength=560,
         justify="center",
     ).pack(padx=24)
@@ -229,7 +230,7 @@ def status_badge(parent, text: str):
         text=text,
         bg=c["badge_bg"],
         fg=color,
-        font=("Segoe UI Semibold", 9),
+        font=ui_font(9, semibold=True),
         padx=8,
         pady=3,
     )

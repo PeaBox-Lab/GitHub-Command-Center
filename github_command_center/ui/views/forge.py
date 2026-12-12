@@ -7,6 +7,7 @@ import webbrowser
 from tkinter import ttk
 from typing import Callable
 
+from ..styles import ui_font
 from .base import BaseView, action_button, card, empty_state, tree
 
 _DETAIL_COLUMNS = ("kind", "number", "title", "state", "author")
@@ -44,12 +45,61 @@ class ForgeView(BaseView):
     def build(self):
         self.root = tk.Frame(self.parent, bg=self.colors["page"])
         self.root.pack(fill="both", expand=True)
+        page = self.colors["page"]
+        # The Forge view stacks many panels; a plain packed frame clips the
+        # lower ones at small heights. A canvas keeps every panel reachable.
+        self._forge_canvas = tk.Canvas(self.root, bg=page, highlightthickness=0)
+        self._forge_scrollbar = ttk.Scrollbar(
+            self.root, orient="vertical", command=self._forge_canvas.yview
+        )
+        self._forge_canvas.configure(yscrollcommand=self._forge_scrollbar.set)
+        self._forge_scrollbar.pack(side="right", fill="y")
+        self._forge_canvas.pack(side="left", fill="both", expand=True)
+        self._content = tk.Frame(self._forge_canvas, bg=page)
+        self._forge_window = self._forge_canvas.create_window(
+            (0, 0), window=self._content, anchor="nw"
+        )
+        self._content.bind("<Configure>", self._on_content_configure)
+        self._forge_canvas.bind("<Configure>", self._on_canvas_configure)
+        self._forge_canvas.bind("<Enter>", self._bind_wheel)
+        self._forge_canvas.bind("<Leave>", self._unbind_wheel)
         self._render()
         return self
 
+    def _on_content_configure(self, _event=None) -> None:
+        bbox = self._forge_canvas.bbox("all")
+        if bbox:
+            self._forge_canvas.configure(scrollregion=bbox)
+
+    def _on_canvas_configure(self, event) -> None:
+        self._forge_canvas.itemconfigure(self._forge_window, width=event.width)
+
+    def _bind_wheel(self, _event=None) -> None:
+        self._forge_canvas.bind_all("<MouseWheel>", self._on_wheel)
+        self._forge_canvas.bind_all("<Button-4>", self._on_wheel)
+        self._forge_canvas.bind_all("<Button-5>", self._on_wheel)
+
+    def _unbind_wheel(self, _event=None) -> None:
+        self._forge_canvas.unbind_all("<MouseWheel>")
+        self._forge_canvas.unbind_all("<Button-4>")
+        self._forge_canvas.unbind_all("<Button-5>")
+
+    def _on_wheel(self, event) -> None:
+        if event.num == 4:
+            units = -1
+        elif event.num == 5:
+            units = 1
+        else:
+            units = int(-event.delta / 120) or (-1 if event.delta > 0 else 1)
+        self._forge_canvas.yview_scroll(units, "units")
+
     def refresh(self):
-        for child in self.root.winfo_children():
+        content = getattr(self, "_content", self.root)
+        for child in content.winfo_children():
             child.destroy()
+        if hasattr(self, "_forge_canvas"):
+            self._forge_canvas.configure(bg=self.colors["page"])
+            self._content.configure(bg=self.colors["page"])
         self._review_widgets = {
             "pull_requests": [], "issues": [], "my_work": [], "search": [],
             "repository": [], "repo_list": [], "pull_request_detail": [],
@@ -58,11 +108,13 @@ class ForgeView(BaseView):
             "workflow_list": [], "cache_list": [],
         }
         self._render()
+        if hasattr(self, "_forge_canvas"):
+            self._forge_canvas.yview_moveto(0)
 
     def _render(self):
         available = self.app.providers.available_forges()
         section = card(
-            self.root,
+            self._content,
             "Available forge CLIs",
             "Local Git needs no account. Adapters are detected from installed CLI tools; sign in with the CLI to use collaboration features.",
         )
@@ -74,7 +126,7 @@ class ForgeView(BaseView):
             text=f"{len(available)} of {len(self.app.providers.forges())} available",
             bg=self.colors["card"],
             fg=self.colors["success"] if available else self.colors["warning"],
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
         ).pack(side="left")
         action_button(row, "Configure connections", self.app.open_forge_connections).pack(side="right", padx=6)
         action_button(row, "Refresh", self.refresh).pack(side="right")
@@ -85,7 +137,7 @@ class ForgeView(BaseView):
 
         if not available:
             empty_state(
-                self.root,
+                self._content,
                 "No forge connected yet",
                 "All Git, recovery and workspace tools work offline. Install gh, glab, gt/tea or az and sign in with that CLI to enable pull requests here.",
                 action="Refresh status",
@@ -98,7 +150,7 @@ class ForgeView(BaseView):
 
     def _render_alerts(self) -> None:
         box = card(
-            self.root,
+            self._content,
             "Aggregated forge alerts",
             "Dependency and code-scanning alerts load only when you ask. Each forge is reported separately, so one CLI error cannot hide the others.",
         )
@@ -116,7 +168,7 @@ class ForgeView(BaseView):
             textvariable=self._alert_status,
             bg=self.colors["card"],
             fg=self.colors["muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         ).pack(side="left")
         widget = tree(
             box,
@@ -198,7 +250,7 @@ class ForgeView(BaseView):
             button.config(state="normal", text="Load alerts")
 
     def _render_provider(self, provider) -> None:
-        box = card(self.root, provider.info.name, provider.info.description)
+        box = card(self._content, provider.info.name, provider.info.description)
         box.pack(fill="both", expand=True, pady=(0, 10))
         header = tk.Frame(box, bg=self.colors["card"])
         header.pack(fill="x", padx=14, pady=(0, 8))
@@ -208,7 +260,7 @@ class ForgeView(BaseView):
                 text=capability.replace("_", " ").title(),
                 bg=self.colors["soft"],
                 fg=self.colors["soft_text"],
-                font=("Segoe UI", 8),
+                font=ui_font(8),
                 padx=7,
                 pady=2,
             ).pack(side="left", padx=(0, 5))
@@ -409,7 +461,7 @@ class ForgeView(BaseView):
             text="Search",
             bg=self.colors["card"],
             fg=self.colors["text"],
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
         ).pack(anchor="w", padx=14, pady=(4, 0))
         controls = tk.Frame(box, bg=self.colors["card"])
         controls.pack(fill="x", padx=14, pady=(4, 0))
@@ -533,7 +585,7 @@ class ForgeView(BaseView):
             text=title,
             bg=self.colors["card"],
             fg=self.colors["text"],
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
         ).pack(anchor="w", padx=14, pady=(4, 0))
         controls = tk.Frame(box, bg=self.colors["card"])
         controls.pack(fill="x", padx=14, pady=(4, 0))
@@ -635,7 +687,7 @@ class ForgeView(BaseView):
             text=title,
             bg=self.colors["card"],
             fg=self.colors["text"],
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
         ).pack(anchor="w", padx=14, pady=(4, 0))
         controls = tk.Frame(box, bg=self.colors["card"])
         controls.pack(fill="x", padx=14, pady=(4, 0))

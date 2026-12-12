@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 
 from ...core.error_boundary import HANDLED_EXCEPTIONS
+from ..styles import ui_font
 from .base import (
     HEALTH_COLORS,
     BaseView,
@@ -60,7 +61,7 @@ class HomeView(BaseView):
         badges = tk.Frame(summary, bg=self.colors["card"])
         badges.pack(fill="x", padx=14, pady=(0, 14))
         status_badge(badges, repo.health).pack(side="left", padx=(0, 6))
-        tk.Label(badges, text=repo.summary, bg=self.colors["card"], fg=self.colors["muted"], font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(badges, text=repo.summary, bg=self.colors["card"], fg=self.colors["muted"], font=ui_font(9)).pack(side="left")
 
         self._next_action(summary)
         self._quick_actions()
@@ -79,14 +80,14 @@ class HomeView(BaseView):
             text="New here? Let GCC find your projects first.",
             bg=self.colors["soft"],
             fg=self.colors["soft_text"],
-            font=("Segoe UI Semibold", 11),
+            font=ui_font(11, semibold=True),
         ).pack(anchor="w", padx=14, pady=(10, 2))
         tk.Label(
             box,
             text="Choose a workspace root and review Ready / Needs attention cards. No sign-in required.",
             bg=self.colors["soft"],
             fg=self.colors["soft_message"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
             wraplength=760,
             justify="left",
         ).pack(anchor="w", padx=14)
@@ -124,8 +125,8 @@ class HomeView(BaseView):
             )
         box = tk.Frame(parent, bg=self.colors["soft"], highlightbackground=self.colors["border"], highlightthickness=1)
         box.pack(fill="x", padx=14, pady=(0, 4))
-        tk.Label(box, text=title, bg=self.colors["soft"], fg=self.colors["soft_text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", padx=14, pady=(12, 2))
-        tk.Label(box, text=message, bg=self.colors["soft"], fg=self.colors["soft_message"], font=("Segoe UI", 10), wraplength=700, justify="left").pack(anchor="w", padx=14)
+        tk.Label(box, text=title, bg=self.colors["soft"], fg=self.colors["soft_text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=14, pady=(12, 2))
+        tk.Label(box, text=message, bg=self.colors["soft"], fg=self.colors["soft_message"], font=ui_font(10), wraplength=700, justify="left").pack(anchor="w", padx=14)
         action_button(box, f"Open {view.title()}", lambda: self.app.show_view(view), primary=True).pack(anchor="w", padx=14, pady=12)
         self.app.set_hint(command_id)
 
@@ -248,7 +249,7 @@ class HomeView(BaseView):
                 text=label,
                 bg=self.colors["card"],
                 fg=self.colors["muted"],
-                font=("Segoe UI", 9),
+                font=ui_font(9),
             ).pack(side="right")
 
     def _portfolio_rows(self) -> list[tuple[str, str, str, str, str]]:

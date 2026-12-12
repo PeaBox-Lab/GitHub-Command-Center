@@ -1,8 +1,37 @@
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 from dataclasses import dataclass
 from tkinter import ttk
+
+# Platform-aware font tokens. Windows ships Segoe UI; macOS/Linux runners get
+# their native families so text metrics stay sane instead of falling back to
+# an arbitrary default. Semibold uses the Windows family or a bold weight.
+_WINDOWS_UI = "Segoe UI"
+FONT_FAMILY = (
+    _WINDOWS_UI
+    if sys.platform.startswith("win")
+    else "Helvetica Neue"
+    if sys.platform == "darwin"
+    else "DejaVu Sans"
+)
+FONT_MONO = (
+    "Consolas"
+    if sys.platform.startswith("win")
+    else "Menlo"
+    if sys.platform == "darwin"
+    else "DejaVu Sans Mono"
+)
+
+
+def ui_font(size: int = 10, *, semibold: bool = False) -> tuple:
+    """Return a Tk font tuple for the current platform."""
+    if semibold and sys.platform.startswith("win"):
+        return (_WINDOWS_UI + " Semibold", size)
+    if semibold:
+        return (FONT_FAMILY, size, "bold")
+    return (FONT_FAMILY, size)
 
 # Developer-focused color themes. Every surface reads from the active palette;
 # nothing here downloads assets, reads credentials or changes Git state.
@@ -20,8 +49,8 @@ CORPORATE_PALETTES = {
         "card_border": "#dee2e6",
         "text": "#212529",
         "muted": "#6c757d",
-        "accent": "#2b5b84",
-        "accent_active": "#1f466e",
+        "accent": "#4f46e5",
+        "accent_active": "#4338ca",
         "success": "#15803d",
         "warning": "#b45309",
         "error": "#b91c1c",
@@ -39,8 +68,8 @@ CORPORATE_PALETTES = {
         "card_border": "#30353d",
         "text": "#e0e0e0",
         "muted": "#94a3b8",
-        "accent": "#3b82f6",
-        "accent_active": "#2563eb",
+        "accent": "#6366f1",
+        "accent_active": "#4f46e5",
         "success": "#10b981",
         "warning": "#f59e0b",
         "error": "#ef4444",
@@ -53,7 +82,7 @@ CORPORATE_PALETTES = {
         "nav_text": "#dbeafe",
         "nav_muted": "#93a4bd",
         "nav_active_fg": "#04121a",
-        "header_accent": "#0891b2",
+        "header_accent": "#22d3ee",
         "card_bg": "#111a2c",
         "card_border": "#26334d",
         "text": "#e2e8f0",
@@ -72,7 +101,7 @@ CORPORATE_PALETTES = {
         "nav_text": "#ffffff",
         "nav_muted": "#ffff00",
         "nav_active_fg": "#000000",
-        "header_accent": "#ffff00",
+        "header_accent": "#00ffff",
         "card_bg": "#000000",
         "card_border": "#ffffff",
         "text": "#ffffff",
@@ -190,7 +219,7 @@ class CorporateStyleManager:
 
         style.configure(
             "TButton",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             padding=(10, 7),
             background=p["card_bg"],
             foreground=p["text"],
@@ -202,7 +231,7 @@ class CorporateStyleManager:
 
         style.configure(
             "Accent.TButton",
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
             padding=(10, 7),
             background=p["accent"],
             foreground="white",
@@ -214,7 +243,7 @@ class CorporateStyleManager:
 
         style.configure(
             "Treeview",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             rowheight=36,
             background=p["card_bg"],
             fieldbackground=p["card_bg"],
@@ -223,7 +252,7 @@ class CorporateStyleManager:
         )
         style.configure(
             "Treeview.Heading",
-            font=("Segoe UI Semibold", 10),
+            font=ui_font(10, semibold=True),
             padding=8,
             background=p["card_bg"],
             foreground=p["muted"],
@@ -241,8 +270,8 @@ class CorporateStyleManager:
         )
         style.configure(
             "TNotebook.Tab",
-            font=("Segoe UI Semibold", 10),
-            padding=(14, 9),
+            font=ui_font(10, semibold=True),
+            padding=(12, 6),
             background=p["bg"],
             foreground=p["muted"],
         )
@@ -284,19 +313,19 @@ def apply_modern_style(widget) -> ttk.Style:
         style.theme_use("clam")
     except tk.TclError:
         pass
-    style.configure("TButton", font=("Segoe UI", 9), padding=(10, 7), background="#f8fafc")
+    style.configure("TButton", font=ui_font(9), padding=(10, 7), background="#f8fafc")
     style.map("TButton", background=[("active", "#e5e7eb")])
     style.configure(
         "Accent.TButton",
-        font=("Segoe UI Semibold", 9),
+        font=ui_font(9, semibold=True),
         padding=(11, 7),
         background="#4f46e5",
         foreground="white",
     )
     style.map("Accent.TButton", background=[("active", "#4338ca")])
-    style.configure("Treeview", font=("Segoe UI", 9), rowheight=32, background="white", fieldbackground="white", borderwidth=0)
-    style.configure("Treeview.Heading", font=("Segoe UI Semibold", 9), padding=8, background="#f1f5f9", foreground="#334155")
+    style.configure("Treeview", font=ui_font(9), rowheight=32, background="white", fieldbackground="white", borderwidth=0)
+    style.configure("Treeview.Heading", font=ui_font(9, semibold=True), padding=8, background="#f1f5f9", foreground="#334155")
     style.map("Treeview", background=[("selected", "#e0e7ff")], foreground=[("selected", "#111827")])
     style.configure("TNotebook", background="white", borderwidth=0)
-    style.configure("TNotebook.Tab", font=("Segoe UI", 9), padding=(10, 7))
+    style.configure("TNotebook.Tab", font=ui_font(9), padding=(10, 7))
     return style

@@ -1,4 +1,4 @@
-# GitHub Command Center v3.106.0
+# GitHub Command Center v3.107.0
 
 A Python desktop application that brings everyday Git work, advanced repository engineering, GitHub workflows, recovery, release tooling, and developer utilities into one user-friendly command center.
 
@@ -77,8 +77,8 @@ sudo dnf install python3-tkinter git
 
 ### Option 1: Run from the release archive
 
-1. Download `github_command_center_python_v3.106.0.zip`.
-2. Verify its SHA-256 checksum against `github_command_center_python_v3.106.0.sha256`.
+1. Download `github_command_center_python_v3.107.0.zip`.
+2. Verify its SHA-256 checksum against `github_command_center_python_v3.107.0.sha256`.
 3. Extract the archive.
 4. Open a terminal in the extracted folder.
 5. Start the app:
@@ -489,7 +489,7 @@ MIT — see [`LICENSE`](LICENSE). The authoritative version is the single `__ver
 
 ## Release
 
-Current version: **3.106.0** — Artifact: `github_command_center_python_v3.106.0.zip`
+Current version: **3.107.0** — Artifact: `github_command_center_python_v3.107.0.zip`
 
 ## Cumulative release lineage
 

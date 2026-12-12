@@ -12,6 +12,7 @@ from tkinter import ttk
 from typing import Callable
 
 from . import command_registry as registry
+from .styles import ui_font
 
 
 class CommandPalette(tk.Toplevel):
@@ -52,15 +53,15 @@ class CommandPalette(tk.Toplevel):
     def _build(self) -> None:
         top = ttk.Frame(self, padding=(12, 12, 12, 6))
         top.pack(fill="x")
-        ttk.Label(top, text="⌕", font=("Segoe UI", 18)).pack(side="left", padx=(2, 10))
-        self._query = ttk.Entry(top, font=("Segoe UI", 12))
+        ttk.Label(top, text="⌕", font=ui_font(18)).pack(side="left", padx=(2, 10))
+        self._query = ttk.Entry(top, font=ui_font(12))
         self._query.pack(side="left", fill="x", expand=True)
         self._query.bind("<KeyRelease>", lambda _e: self._render())
         ttk.Button(top, text="Close", command=self.destroy).pack(side="left", padx=(10, 0))
 
         filterbar = ttk.Frame(self, padding=(12, 0, 12, 8))
         filterbar.pack(fill="x")
-        ttk.Label(filterbar, text="Category", font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
+        ttk.Label(filterbar, text="Category", font=ui_font(9)).pack(side="left", padx=(0, 8))
         choices = ["All", *registry.categories()]
         ttk.Combobox(
             filterbar,
@@ -70,7 +71,7 @@ class CommandPalette(tk.Toplevel):
             width=14,
         ).pack(side="left")
         self._category.trace_add("write", lambda *_: self._render())
-        self._count = ttk.Label(filterbar, text="", font=("Segoe UI", 9), foreground="#64748b")
+        self._count = ttk.Label(filterbar, text="", font=ui_font(9), foreground="#64748b")
         self._count.pack(side="right")
 
         body = ttk.Frame(self, padding=(12, 0))
@@ -95,7 +96,7 @@ class CommandPalette(tk.Toplevel):
         help_frame.pack(fill="x")
         self._help = ttk.Label(help_frame, text="", wraplength=800, justify="left")
         self._help.pack(anchor="w", fill="x")
-        self._status = ttk.Label(help_frame, text="↑↓ navigate   ↵ launch   Ctrl+D favorite   Esc close", font=("Segoe UI", 9), foreground="#64748b")
+        self._status = ttk.Label(help_frame, text="↑↓ navigate   ↵ launch   Ctrl+D favorite   Esc close", font=ui_font(9), foreground="#64748b")
         self._status.pack(anchor="w", fill="x", pady=(4, 0))
         self._tree.bind("<<TreeviewSelect>>", lambda _e: self._show_help())
 

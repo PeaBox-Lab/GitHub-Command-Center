@@ -1,11 +1,12 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.106.0 source
+**Applies to:** v3.107.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
 - **UI revamp — done.** New local-first shell (`github_command_center/ui/shell.py`), seven stable views, lazy specialist centers, fuzzy/favorite/recent command palette, repository discovery/picker, persisted theme/last repository, keyboard navigation and accessible theming. Entry point now opens the new shell (`GCC_LEGACY_UI=1` restores the old one).
+- **Modern shell polish — done (v3.107.0).** Platform font tokens (`ui_font`: Segoe UI on Windows, Helvetica Neue on macOS, DejaVu Sans on Linux) replace hard-coded families across the shell, Home, Forge and palette; every theme's `accent` now matches its `header_accent`; notebook tab padding is slimmer; the header's Commands/Help labels are decluttered; and the Forge view scrolls (canvas + scrollbar + mousewheel) so all twelve panels stay reachable at any window size. All features, commands and the roadmap are unchanged.
 - **Theme consistency — done.** Cached view containers repaint with the active palette, and legacy centers opened from the shell reuse the shell's ttk theme instead of resetting shared styles to the hardcoded light palette.
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
@@ -83,7 +84,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.106.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.107.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

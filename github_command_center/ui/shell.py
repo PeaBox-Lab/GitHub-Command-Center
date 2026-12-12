@@ -52,7 +52,7 @@ from . import command_registry as registry
 from .command_palette import CommandPalette
 from .onboarding import ONBOARDING_VERSION, OnboardingDialog
 from .repo_picker import RepoPicker
-from .styles import CorporateStyleManager
+from .styles import CorporateStyleManager, ui_font
 from .views import VIEW_MODULES
 
 NAVIGATION = (
@@ -144,7 +144,7 @@ class CommandCenterApp(tk.Tk):
             text="GCC",
             bg=palette["header_accent"],
             fg=palette["nav_active_fg"],
-            font=("Segoe UI Semibold", 15),
+            font=ui_font(15, semibold=True),
             width=4,
         )
         self._logo.pack(side="left", padx=(14, 10), pady=15)
@@ -156,7 +156,7 @@ class CommandCenterApp(tk.Tk):
             text="Command Center",
             bg=palette["nav_bg"],
             fg=palette["nav_active_fg"],
-            font=("Segoe UI Semibold", 16),
+            font=ui_font(16, semibold=True),
         )
         self._app_title.pack(anchor="w")
         self._app_subtitle = tk.Label(
@@ -164,7 +164,7 @@ class CommandCenterApp(tk.Tk):
             text="Local first · every repository · every tool",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         )
         self._app_subtitle.pack(anchor="w")
 
@@ -177,7 +177,7 @@ class CommandCenterApp(tk.Tk):
             activebackground=palette["nav_hover"],
             activeforeground=palette["nav_active_fg"],
             relief="flat",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             padx=14,
             pady=8,
             cursor="hand2",
@@ -193,7 +193,7 @@ class CommandCenterApp(tk.Tk):
             activebackground=palette["nav_hover"],
             activeforeground=palette["nav_active_fg"],
             relief="flat",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             padx=12,
             pady=8,
             cursor="hand2",
@@ -211,7 +211,7 @@ class CommandCenterApp(tk.Tk):
         self.profile_button.pack(side="left", padx=(0, 8), pady=8)
         self._render_profile_menu()
 
-        ttk.Button(header, text="⌘  Commands  Ctrl+K", command=self.open_palette).pack(side="right", padx=(4, 10), pady=16)
+        ttk.Button(header, text="Commands  Ctrl+K", command=self.open_palette).pack(side="right", padx=(4, 10), pady=16)
         self.theme_text = tk.StringVar(value=self._theme_button_text())
         self.theme_button = tk.Button(
             header,
@@ -222,12 +222,12 @@ class CommandCenterApp(tk.Tk):
             activebackground=palette["nav_hover"],
             activeforeground=palette["nav_active_fg"],
             relief="flat",
-            font=("Segoe UI", 10),
+            font=ui_font(10),
             padx=12,
             cursor="hand2",
         )
         self.theme_button.pack(side="right", padx=4, pady=16)
-        ttk.Button(header, text="? Help", command=self.show_help).pack(side="right", padx=4, pady=16)
+        ttk.Button(header, text="Help", command=self.show_help).pack(side="right", padx=4, pady=16)
 
         body = tk.Frame(self, bg=self.theme.palette["bg"])
         self._body = body
@@ -245,7 +245,7 @@ class CommandCenterApp(tk.Tk):
             text="NAVIGATE",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
-            font=("Segoe UI Semibold", 9),
+            font=ui_font(9, semibold=True),
         )
         self._nav_label.pack(anchor="w", padx=18, pady=(20, 0))
         self._nav_hint = tk.Label(
@@ -253,7 +253,7 @@ class CommandCenterApp(tk.Tk):
             text="Hover a view for a plain-English description.",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
-            font=("Segoe UI", 8),
+            font=ui_font(8),
         )
         self._nav_hint.pack(anchor="w", padx=18, pady=(2, 8))
         self._nav_buttons: dict[str, tk.Button] = {}
@@ -269,7 +269,7 @@ class CommandCenterApp(tk.Tk):
                 fg=palette["nav_text"],
                 activebackground=palette["nav_hover"],
                 activeforeground=palette["nav_active_fg"],
-                font=("Segoe UI", 11),
+                font=ui_font(11),
                 padx=20,
                 pady=12,
                 cursor="hand2",
@@ -298,7 +298,7 @@ class CommandCenterApp(tk.Tk):
             textvariable=self._status,
             bg=palette["nav_bg"],
             fg=palette["nav_text"],
-            font=("Segoe UI", 9),
+            font=ui_font(9),
         )
         self._status_label.pack(side="left", padx=12, pady=5)
         self._shortcut_label = tk.Label(
@@ -306,7 +306,7 @@ class CommandCenterApp(tk.Tk):
             text="Ctrl+K commands   F5 refresh   Ctrl+1..7 views   Ctrl+T theme",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
-            font=("Segoe UI", 8),
+            font=ui_font(8),
         )
         self._shortcut_label.pack(side="right", padx=12)
 
@@ -450,7 +450,7 @@ class CommandCenterApp(tk.Tk):
         for child in self.favorites_frame.winfo_children():
             child.destroy()
         palette = self.theme.palette
-        tk.Label(self.favorites_frame, text="FAVORITES", bg=palette["nav_bg"], fg=palette["nav_muted"], font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=18, pady=(0, 6))
+        tk.Label(self.favorites_frame, text="FAVORITES", bg=palette["nav_bg"], fg=palette["nav_muted"], font=ui_font(8, semibold=True)).pack(anchor="w", padx=18, pady=(0, 6))
         for command_id in self.prefs.get("favorites", [])[:6]:
             spec = registry.get(command_id)
             if not spec:
@@ -466,7 +466,7 @@ class CommandCenterApp(tk.Tk):
                 fg=palette["nav_text"],
                 activebackground=palette["nav_hover"],
                 activeforeground=palette["nav_active_fg"],
-                font=("Segoe UI", 9),
+                font=ui_font(9),
                 padx=18,
                 pady=5,
                 cursor="hand2",
@@ -508,7 +508,7 @@ class CommandCenterApp(tk.Tk):
             button.config(
                 bg=accent if active else self.theme.palette["nav_bg"],
                 fg=self.theme.palette["nav_active_fg"] if active else self.theme.palette["nav_text"],
-                font=("Segoe UI Semibold" if active else "Segoe UI", 11),
+                font=ui_font(11, semibold=active),
                 relief="sunken" if active else "flat",
                 highlightbackground=accent if active else self.theme.palette["nav_bg"],
                 highlightthickness=2 if active else 0,

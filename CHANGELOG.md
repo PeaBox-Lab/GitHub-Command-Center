@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.107.0
+- Modern shell polish with all functionality retained: platform-aware font tokens (`ui_font`) replace hard-coded "Segoe UI" across the shell, Home, Forge and command palette (Helvetica Neue on macOS, DejaVu Sans on Linux).
+- Unified theme accents: every theme's `accent` now matches its `header_accent` (Light/Dark moved to the indigo scale), and notebook tab padding is slimmer.
+- Decluttered header (Commands/Help labels) and made the Forge view scrollable with a canvas, scrollbar and mousewheel support so all panels remain reachable at any window size.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.106.0
 - Completed PyPI project metadata in `pyproject.toml`: SPDX `license = "MIT"` (build requires setuptools>=77, avoiding deprecation warnings), author, keywords, Trove classifiers (Windows/Linux/macOS, Python 3.10-3.13) and project URLs for homepage, repository, issues, changelog and documentation.
 - Verified by building a wheel and inspecting its `METADATA` (License-Expression, Project-URL entries and classifiers all correct) and by asserting all four console entry points are callable.
