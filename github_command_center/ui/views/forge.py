@@ -38,6 +38,7 @@ class ForgeView(BaseView):
             "actions": [],
             "releases": [],
             "workflow_list": [],
+            "cache_list": [],
         }
 
     def build(self):
@@ -54,7 +55,7 @@ class ForgeView(BaseView):
             "repository": [], "repo_list": [], "pull_request_detail": [],
             "pull_request_files": [], "issue_detail": [],
             "run_detail": [], "release_detail": [], "actions": [], "releases": [],
-            "workflow_list": [],
+            "workflow_list": [], "cache_list": [],
         }
         self._render()
 
@@ -370,6 +371,22 @@ class ForgeView(BaseView):
                     "state": "State", "author": "Path",
                 },
                 widths={"number": 90, "title": 300, "state": 110, "author": 330},
+                open_selected=False,
+            )
+        if "cache_list" in provider.info.capabilities:
+            self._render_review_queue(
+                box,
+                provider,
+                kind="cache_list",
+                title="Actions caches",
+                load_label="Load caches",
+                method="cache_list",
+                empty_message="Click Load caches to list Actions caches",
+                headings={
+                    "number": "ID", "title": "Key",
+                    "state": "Ref", "author": "Size",
+                },
+                widths={"number": 80, "title": 380, "state": 260, "author": 90},
                 open_selected=False,
             )
         bar = tk.Frame(box, bg=self.colors["card"])

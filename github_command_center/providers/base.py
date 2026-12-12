@@ -96,6 +96,9 @@ class ForgeProvider(Protocol):
     def workflow_list(self, limit: int = 25) -> list[dict]:
         """Return normalized workflow definition rows."""
 
+    def cache_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized Actions cache rows."""
+
     def release_detail(self, tag: str) -> list[dict]:
         """Return a release summary row, its notes row and its asset rows."""
 

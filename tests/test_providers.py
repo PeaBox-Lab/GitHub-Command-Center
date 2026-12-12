@@ -296,6 +296,30 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(calls[0][:3], ("gh", "workflow", "list"))
         self.assertIn("5", calls[0])
 
+    def test_cache_list_is_normalized_without_links(self):
+        calls = []
+
+        def runner(args):
+            calls.append(args)
+            return json.dumps([
+                {"id": 11, "key": "pip-Linux-py3.10-" + "x" * 400,
+                 "ref": "refs/heads/main", "sizeInBytes": 1572864},
+                {"id": 12, "key": "npm-", "ref": "refs/pull/7/merge", "sizeInBytes": "bad"},
+                "not-a-dict",
+            ])
+
+        provider = GitHubForgeProvider(runner)
+        rows = provider.cache_list(5)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["number"], 11)
+        self.assertEqual(len(rows[0]["title"]), 200)
+        self.assertEqual(rows[0]["state"], "refs/heads/main")
+        self.assertEqual(rows[0]["author"], "1.5 MB")
+        self.assertEqual(rows[1]["author"], "")
+        self.assertEqual(rows[0]["url"], "")
+        self.assertEqual(calls[0][:3], ("gh", "cache", "list"))
+        self.assertIn("5", calls[0])
+
     def test_issue_detail_includes_summary_and_comments(self):
         calls = []
 
@@ -421,6 +445,7 @@ class GitHubProviderTests(unittest.TestCase):
         self.assertEqual(provider.issue_detail(1), [])
         self.assertEqual(provider.run_detail(1), [])
         self.assertEqual(provider.workflow_list(), [])
+        self.assertEqual(provider.cache_list(), [])
         self.assertEqual(provider.release_detail("v1"), [])
         self.assertEqual(provider.workflows(), [])
 
@@ -626,7 +651,7 @@ class ProviderRegistryTests(unittest.TestCase):
             (
                 "pull_requests", "actions", "security", "releases", "issues",
                 "my_work", "search", "repository", "repo_list", "pr_detail", "pr_files",
-                "issue_detail", "run_detail", "workflow_list", "release_detail",
+                "issue_detail", "run_detail", "workflow_list", "cache_list", "release_detail",
             ),
         )
         self.assertEqual(self.registry.capabilities("tool"), ("format",))

@@ -37,6 +37,18 @@ def _search_repository(value) -> str:
     return str(value or "")
 
 
+def _format_bytes(value) -> str:
+    try:
+        size = float(value)
+    except (TypeError, ValueError):
+        return ""
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024:
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} TB"
+
+
 def _require_number(value) -> int:
     try:
         number = int(value)
@@ -213,13 +225,13 @@ class GitHubForgeProvider(ForgeProvider):
         capabilities=(
             "pull_requests", "actions", "security", "releases", "issues", "my_work", "search",
             "repository", "repo_list", "pr_detail", "pr_files", "issue_detail", "run_detail",
-            "workflow_list", "release_detail",
+            "workflow_list", "cache_list", "release_detail",
         ),
         homepage="https://github.com",
         description=(
             "Repository summary and portfolio, pull requests with detail and changed files, "
             "issues with detail, my work, search, Actions runs with detail, workflow "
-            "definitions, releases with detail and alerts through the GitHub CLI."
+            "definitions, Actions caches, releases with detail and alerts through the GitHub CLI."
         ),
     )
 
@@ -454,6 +466,24 @@ class GitHubForgeProvider(ForgeProvider):
                 "title": row.get("name", ""),
                 "state": str(row.get("state") or "").lower(),
                 "author": row.get("path", ""),
+                "url": "",
+            }
+            for row in rows
+        ][:limit]
+
+    def cache_list(self, limit: int = 25) -> list[dict]:
+        """Return normalized Actions cache rows for the current repository."""
+        rows = self._rows(
+            "cache", "list",
+            "--json", "id,key,ref,sizeInBytes,createdAt,lastAccessedAt",
+            "--limit", str(limit),
+        )
+        return [
+            {
+                "number": row.get("id", ""),
+                "title": str(row.get("key") or "")[:200],
+                "state": str(row.get("ref") or "")[:120],
+                "author": _format_bytes(row.get("sizeInBytes")),
                 "url": "",
             }
             for row in rows

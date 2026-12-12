@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.103.0
+- Added a capability-gated **Actions caches** panel to the Forge view. GitHub uses `gh cache list --json` to list cache ID, key, ref and size, with sizes formatted for readability.
+- Cache rows carry no browser link because the CLI returns no URL; the panel reuses the normalized review-row shape and background provider boundary, loading only on **Load caches** with error/**Retry**.
+- Extended the shared `ForgeProvider` contract and tests with `cache_list`; no credential is read or stored, and no provider call happens while a view renders.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.102.0
 - Added a capability-gated **Workflow definitions** panel to the Forge view. GitHub uses `gh workflow list --json` to list workflow ID, name, state and file path.
 - Workflow rows carry no browser link because the CLI returns no URL; the panel uses the shared normalized review-row shape and background provider boundary, loading only on **Load workflows** with error/**Retry**.
