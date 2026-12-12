@@ -5,7 +5,8 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from .base import BaseView, action_button, card, empty_state, tree
+from ..styles import FONT_MONO, ui_font
+from .base import BaseView, action_button, card, empty_state, scrollable_text, tree
 
 
 class HistoryView(BaseView):
@@ -31,7 +32,7 @@ class HistoryView(BaseView):
         box.pack(fill="x", pady=(0, 10))
         row = tk.Frame(box, bg=self.colors["card"])
         row.pack(fill="x", padx=14, pady=(0, 12))
-        entry = ttk.Entry(row, textvariable=self.query, font=("Segoe UI", 10))
+        entry = ttk.Entry(row, textvariable=self.query, font=ui_font(10))
         entry.pack(side="left", fill="x", expand=True)
         entry.bind("<KeyRelease>", lambda _e: self._schedule_load())
         entry.bind("<Return>", lambda _e: self._load())
@@ -55,8 +56,8 @@ class HistoryView(BaseView):
         self.commits.pack(fill="both", expand=True, padx=10, pady=10)
         self.commits.bind("<<TreeviewSelect>>", lambda _e: self._detail())
 
-        self.detail = tk.Text(right, wrap="word", font=("Consolas", 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], bd=0)
-        self.detail.pack(fill="both", expand=True, padx=10, pady=10)
+        detail_frame, self.detail = scrollable_text(right, wrap="word", font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], bd=0)
+        detail_frame.pack(fill="both", expand=True, padx=10, pady=10)
         self._load()
 
     def _clear(self):

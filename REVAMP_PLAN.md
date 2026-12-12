@@ -1,6 +1,6 @@
 # GCC Revamp Plan — clean, simple, usable
 
-**Status:** Iteration 1 shipped in v3.108.0 (2026-12-12)
+**Status:** Iteration 2 shipped in v3.109.0 (2026-12-12)
 **Constraint:** every current feature stays. This plan changes structure and
 presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 
@@ -52,13 +52,18 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 - Screenshot harness (`scripts/capture_ui_screenshots.py`) and first
   captures in `docs/screenshots/`.
 
-### R2 — Scrollbars and overflow-proof views
-- Rework `base.tree()` behind a wrapper that attaches vertical/horizontal
-  scrollbars without breaking existing callers; add scrollbars to
-  Changes/History/Sync text panes; make preview panes read-only.
-- Wrapping button-row helper for Home controls/quick actions, Branches,
-  Sync; Forge-style outer scroll for Home.
-- Exit: screenshot matrix at 1080×680 and 1440×860 with no clipped controls.
+### R2 — Scrollbars and overflow-proof views (v3.109.0, done)
+- `base.tree()` now returns a delegating wrapper frame with vertical and
+  horizontal scrollbars on the inner tree; callers (insert/bind/pack/custom
+  attributes) are unchanged.
+- `scrollable_text()` helper attached to Changes diff preview, History
+  detail and Sync remotes panes.
+- `FlowRow` wrapping button row used for Home quick actions and the Home
+  portfolio controls (the 10-button row no longer clips).
+- Remaining hard-coded fonts in Changes/History/Sync/Tools moved to
+  `ui_font`/`FONT_MONO` tokens.
+- Deferred within R2: Home outer scroll canvas, wrapping rows in
+  Branches/Sync (same helper, next iteration with their view polish).
 
 ### R3 — One catalog (193 commands discoverable)
 - Generate modern-registry specs for the legacy commands (lazy factory

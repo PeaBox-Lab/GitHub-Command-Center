@@ -248,10 +248,116 @@ def status_badge(parent, text: str):
     )
 
 
+class _ScrollableTree(tk.Frame):
+    """A Treeview in a grid frame with vertical/horizontal scrollbars.
+
+    Delegates the Treeview API (insert/item/bind/configure/...) to the inner
+    tree so existing callers keep working unchanged, while every modern
+    table gains working scrollbars instead of clipping at small widths.
+    """
+
+    def __init__(self, parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
+        super().__init__(parent, bg=colors(parent)["card"])
+        self.tree = ttk.Treeview(self, columns=columns, show="headings", selectmode="extended")
+        for column in columns:
+            self.tree.heading(column, text=headings.get(column, column.title()))
+            self.tree.column(column, width=(widths or {}).get(column, 160), anchor="w")
+        vertical = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
+        horizontal = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+
+    def __getattr__(self, name):
+        tree = self.__dict__.get("tree")
+        if tree is None:
+            raise AttributeError(name)
+        return getattr(tree, name)
+
+    def bind(self, sequence=None, func=None, add=None):  # noqa: A003 - Tk API parity
+        tree = self.__dict__.get("tree")
+        if tree is None:
+            return super().bind(sequence, func, add)
+        if func is None:
+            return tree.bind(sequence)
+        return tree.bind(sequence, func, add)
+
+    def configure(self, *args, **kwargs):  # noqa: A003 - Tk API parity
+        tree = self.__dict__.get("tree")
+        if tree is None:
+            return super().configure(*args, **kwargs)
+        return tree.configure(*args, **kwargs)
+
+    config = configure
+
+    def focus_set(self):  # noqa: D102 - Tk API parity
+        tree = self.__dict__.get("tree")
+        if tree is None:
+            return super().focus_set()
+        return tree.focus_set()
+
+
 def tree(parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
-    widths = widths or {}
-    widget = ttk.Treeview(parent, columns=columns, show="headings", selectmode="extended")
-    for column in columns:
-        widget.heading(column, text=headings.get(column, column.title()))
-        widget.column(column, width=widths.get(column, 160), anchor="w")
-    return widget
+    return _ScrollableTree(parent, columns, headings, widths)
+
+
+def scrollable_text(parent, **kwargs):
+    """Return ``(frame, text)`` with vertical/horizontal scrollbars attached.
+
+    The caller packs the frame; the text widget itself stays a plain
+    ``tk.Text`` so existing insert/delete/get/configure calls are unchanged.
+    """
+    frame = tk.Frame(parent, bg=kwargs.get("bg", colors(parent)["card"]))
+    text = tk.Text(frame, **kwargs)
+    vertical = ttk.Scrollbar(frame, orient="vertical", command=text.yview)
+    horizontal = ttk.Scrollbar(frame, orient="horizontal", command=text.xview)
+    text.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+    text.grid(row=0, column=0, sticky="nsew")
+    vertical.grid(row=0, column=1, sticky="ns")
+    horizontal.grid(row=1, column=0, sticky="ew")
+    frame.grid_columnconfigure(0, weight=1)
+    frame.grid_rowconfigure(0, weight=1)
+    return frame, text
+
+
+class FlowRow(tk.Frame):
+    """A button row that wraps to a new line when the window narrows."""
+
+    def __init__(self, parent, **kwargs):
+        kwargs.setdefault("bg", colors(parent)["card"])
+        super().__init__(parent, **kwargs)
+        self._buttons: list[tk.Widget] = []
+        self._layout_signature: tuple | None = None
+        self.bind("<Configure>", self._layout)
+
+    def add(self, widget) -> tk.Widget:
+        self._buttons.append(widget)
+        self._layout()
+        return widget
+
+    def _layout(self, event=None) -> None:
+        width = event.width if event is not None and event.width > 1 else self.winfo_width()
+        if width <= 1 or not self._buttons:
+            return
+        rows: list[tuple[int, int]] = []
+        row = col = x = 0
+        for button in self._buttons:
+            needed = button.winfo_reqwidth() + 8
+            if x + needed > width and col:
+                row += 1
+                col = 0
+                x = 0
+            rows.append((row, col))
+            x += needed
+            col += 1
+        signature = (width, tuple(rows))
+        if signature == self._layout_signature:
+            return
+        self._layout_signature = signature
+        for button in self._buttons:
+            button.grid_forget()
+        for button, (r, c) in zip(self._buttons, rows):
+            button.grid(row=r, column=c, sticky="w", padx=(0, 6), pady=(0, 6))

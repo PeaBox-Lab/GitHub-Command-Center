@@ -5,7 +5,8 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .base import BaseView, action_button, card, empty_state, git_status_label, git_status_tone, tree
+from ..styles import FONT_MONO, ui_font
+from .base import BaseView, action_button, card, empty_state, git_status_label, git_status_tone, scrollable_text, tree
 
 
 class ChangesView(BaseView):
@@ -70,7 +71,7 @@ class ChangesView(BaseView):
 
         composer = card(self.root, "Commit", "Describe the change once, then stage only what belongs to it.")
         composer.pack(fill="x", pady=(0, 10))
-        self.message = tk.Text(composer, height=3, font=("Segoe UI", 10), wrap="word", undo=True)
+        self.message = tk.Text(composer, height=3, font=ui_font(10), wrap="word", undo=True)
         self.message.pack(fill="x", padx=14, pady=(4, 8))
         buttons = tk.Frame(composer, bg=self.colors["card"])
         buttons.pack(fill="x", padx=10, pady=(0, 12))
@@ -87,7 +88,7 @@ class ChangesView(BaseView):
         body.add(left, weight=3)
         body.add(right, weight=2)
 
-        tk.Label(left, text="Working tree", bg=self.colors["card"], fg=self.colors["text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", padx=12, pady=(10, 4))
+        tk.Label(left, text="Working tree", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
         self.files = tree(
             left,
             ("state", "file"),
@@ -109,9 +110,9 @@ class ChangesView(BaseView):
         action_button(filebar, "Discard", self.discard).pack(side="left", padx=2)
         action_button(filebar, "Clean preview", self.clean).pack(side="left", padx=2)
 
-        tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=("Segoe UI Semibold", 12)).pack(anchor="w", padx=12, pady=(10, 4))
-        self.preview = tk.Text(right, wrap="none", font=("Consolas", 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)
-        self.preview.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
+        preview_frame, self.preview = scrollable_text(right, wrap="none", font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)
+        preview_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         self.preview.insert("1.0", "Select one or more files to see their diff.")
 
         status = self.safe("status", "--porcelain=v1")

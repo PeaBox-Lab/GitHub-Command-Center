@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.109.0
+- Revamp Iteration 2 (see `REVAMP_PLAN.md`): every modern table now has vertical and horizontal scrollbars via a delegating wrapper in `base.tree()`; callers are unchanged.
+- Added `scrollable_text()` and attached scrollbars to the Changes diff preview, History detail and Sync remotes panes.
+- Added the wrapping `FlowRow` button row and used it for Home quick actions and the 10-button portfolio controls, so they wrap instead of clipping at narrow widths.
+- Moved the remaining hard-coded fonts in Changes/History/Sync/Tools views to the `ui_font`/`FONT_MONO` tokens.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.108.0
 - Revamp Iteration 1 (see `REVAMP_PLAN.md`): single rail navigation replaces the duplicated rail+notebook tabs, with consistent page padding; Forge capability chips are capped with "+N more" and the rail hint no longer truncates.
 - Accessibility contrast fixes: new per-theme `accent_fg` tokens used for accent buttons and selected rows/tabs (Midnight/High-contrast were 1.8:1/1.3:1 with white text), theme muted token in the command palette, and dark-theme health badge colors.

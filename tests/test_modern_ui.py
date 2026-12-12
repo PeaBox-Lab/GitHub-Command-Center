@@ -152,3 +152,79 @@ def test_status_badge_uses_dark_health_colors(tmp_path, monkeypatch):
         badge.destroy()
     finally:
         app.destroy()
+
+
+def _make_app(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    monkeypatch.setattr(shell, "discover_repositories", lambda *_a, **_k: [])
+    try:
+        return shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+
+
+def test_tree_has_scrollbars_and_delegates_api(tmp_path, monkeypatch):
+    pytest.importorskip("tkinter")
+    from tkinter import ttk
+
+    from github_command_center.ui.views.base import tree
+
+    app = _make_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        widget = tree(app, ("a", "b"), {"a": "A", "b": "B"}, {"a": 80, "b": 120})
+        widget.pack(fill="both", expand=True)
+        app.update()
+        assert any(isinstance(c, ttk.Scrollbar) for c in widget.winfo_children())
+        assert str(widget.tree.cget("yscrollcommand")).strip()
+        assert str(widget.tree.cget("xscrollcommand")).strip()
+        widget.insert("", "end", values=("x", "y"))
+        assert widget.get_children()
+        assert widget.item(widget.get_children()[0], "values") == ("x", "y")
+    finally:
+        app.destroy()
+
+
+def test_scrollable_text_attaches_scrollbars(tmp_path, monkeypatch):
+    pytest.importorskip("tkinter")
+    from tkinter import ttk
+
+    from github_command_center.ui.views.base import scrollable_text
+
+    app = _make_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        frame, text = scrollable_text(app, wrap="none")
+        frame.pack(fill="both", expand=True)
+        assert any(isinstance(c, ttk.Scrollbar) for c in frame.winfo_children())
+        assert str(text.cget("yscrollcommand")).strip()
+    finally:
+        app.destroy()
+
+
+def test_flow_row_wraps_when_narrow(tmp_path, monkeypatch):
+    pytest.importorskip("tkinter")
+    from types import SimpleNamespace
+
+    from github_command_center.ui.views.base import FlowRow, action_button
+
+    app = _make_app(tmp_path, monkeypatch)
+    try:
+        app.withdraw()
+        row = FlowRow(app)
+        row.pack(fill="x")
+        buttons = [row.add(action_button(row, f"Button {i}", lambda: None)) for i in range(3)]
+        app.update_idletasks()
+        row._layout(SimpleNamespace(width=60))
+        rows = {int(button.grid_info()["row"]) for button in buttons}
+        assert len(rows) > 1
+    finally:
+        app.destroy()

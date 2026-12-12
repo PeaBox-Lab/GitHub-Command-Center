@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .. import command_registry as registry
+from ..styles import ui_font
 from .base import BaseView, action_button, card
 
 
@@ -32,9 +33,9 @@ class ToolsView(BaseView):
         wrapper.add(left, weight=1)
         wrapper.add(right, weight=4)
 
-        ttk.Label(left, text="Categories", font=("Segoe UI Semibold", 10)).pack(anchor="w", padx=10, pady=(12, 6))
+        ttk.Label(left, text="Categories", font=ui_font(10, semibold=True)).pack(anchor="w", padx=10, pady=(12, 6))
         categories = ["All", "Favorites", *registry.categories()]
-        self.nav = tk.Listbox(left, height=18, exportselection=False, font=("Segoe UI", 10), bd=0, highlightthickness=0)
+        self.nav = tk.Listbox(left, height=18, exportselection=False, font=ui_font(10), bd=0, highlightthickness=0)
         for item in categories:
             self.nav.insert("end", item)
         if self.category.get() in categories:
@@ -51,7 +52,7 @@ class ToolsView(BaseView):
         box.pack(fill="both", expand=True)
         bar = tk.Frame(box, bg=self.colors["card"])
         bar.pack(fill="x", padx=14, pady=(0, 10))
-        entry = ttk.Entry(bar, textvariable=self.query, font=("Segoe UI", 10))
+        entry = ttk.Entry(bar, textvariable=self.query, font=ui_font(10))
         entry.pack(side="left", fill="x", expand=True)
         entry.bind("<Return>", lambda _e: self.launch())
         entry.bind("<Control-d>", lambda _e: self.toggle_favorite())

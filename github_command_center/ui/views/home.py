@@ -9,6 +9,7 @@ from ..styles import ui_font
 from .base import (
     HEALTH_COLORS,
     BaseView,
+    FlowRow,
     action_button,
     card,
     empty_state,
@@ -133,7 +134,7 @@ class HomeView(BaseView):
     def _quick_actions(self):
         box = card(self.root, "Quick actions")
         box.pack(fill="x", pady=(0, 10))
-        row = tk.Frame(box, bg=self.colors["card"])
+        row = FlowRow(box)
         row.pack(fill="x", padx=10, pady=(0, 14))
         actions = (
             ("Review changes", lambda: self.app.show_view("changes")),
@@ -144,12 +145,7 @@ class HomeView(BaseView):
             ("Recover work", lambda: self.app.launch("recovery")),
         )
         for index, (label, command) in enumerate(actions):
-            action_button(
-                row,
-                label,
-                command,
-                primary=index == 0,
-            ).pack(side="left", padx=(4 if index == 0 else 2, 2))
+            row.add(action_button(row, label, command, primary=index == 0))
 
     # -------------------------------------------------------------- portfolio
     def _portfolio(self) -> None:
@@ -189,54 +185,21 @@ class HomeView(BaseView):
         widget.bind("<space>", lambda _e: self._open_selected(widget))
         self._portfolio_tree = widget
 
-        controls = tk.Frame(work, bg=self.colors["card"])
-        controls.pack(fill="x", padx=14, pady=(0, 14))
-        action_button(
-            controls,
-            "Refresh local status",
-            lambda: self.app.discover(callback=self.refresh),
-        ).pack(side="left", padx=(0, 6))
-        action_button(controls, "Load forge status", self._load_forge).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Agent readiness…",
-            lambda: self.app.launch("agent-readiness"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Agent attribution…",
-            lambda: self.app.launch("agent-attribution"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Agent prompts…",
-            lambda: self.app.launch("agent-prompts"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Agent sessions…",
-            lambda: self.app.launch("agent-sessions"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "MCP activity…",
-            lambda: self.app.launch("mcp-audit"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Task workspace…",
-            lambda: self.app.launch("task-workspaces"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Workspace groups…",
-            lambda: self.app.launch("workspace-groups"),
-        ).pack(side="left", padx=6)
-        action_button(
-            controls,
-            "Fleet operations…",
-            lambda: self.app.launch("fleet"),
-        ).pack(side="left", padx=6)
+        controls = FlowRow(work)
+        controls.pack(fill="x", padx=14, pady=(0, 8))
+        for label, command in (
+            ("Refresh local status", lambda: self.app.discover(callback=self.refresh)),
+            ("Load forge status", self._load_forge),
+            ("Agent readiness…", lambda: self.app.launch("agent-readiness")),
+            ("Agent attribution…", lambda: self.app.launch("agent-attribution")),
+            ("Agent prompts…", lambda: self.app.launch("agent-prompts")),
+            ("Agent sessions…", lambda: self.app.launch("agent-sessions")),
+            ("MCP activity…", lambda: self.app.launch("mcp-audit")),
+            ("Task workspace…", lambda: self.app.launch("task-workspaces")),
+            ("Workspace groups…", lambda: self.app.launch("workspace-groups")),
+            ("Fleet operations…", lambda: self.app.launch("fleet")),
+        ):
+            controls.add(action_button(controls, label, command))
         summary = snapshot.summary
         if summary:
             label = (
@@ -245,12 +208,12 @@ class HomeView(BaseView):
                 f"{sum(1 for value in (summary.get('dirty', 0), summary.get('ahead', 0), summary.get('behind', 0)) if value)} active"
             )
             tk.Label(
-                controls,
+                work,
                 text=label,
                 bg=self.colors["card"],
                 fg=self.colors["muted"],
                 font=ui_font(9),
-            ).pack(side="right")
+            ).pack(anchor="w", padx=14, pady=(0, 12))
 
     def _portfolio_rows(self) -> list[tuple[str, str, str, str, str]]:
         snapshot = self.app.portfolio.snapshot

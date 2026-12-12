@@ -7,7 +7,8 @@ import re
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 
-from .base import BaseView, action_button, card, empty_state
+from ..styles import FONT_MONO, ui_font
+from .base import BaseView, action_button, card, empty_state, scrollable_text
 
 _CREDENTIALS = re.compile(r"(https?://)[^/@\s]+@")
 
@@ -47,8 +48,8 @@ class SyncView(BaseView):
         for label, value in (("Branch", branch), ("Upstream", upstream or "Not set"), ("Ahead", ahead), ("Behind", behind)):
             line = tk.Frame(rows, bg=self.colors["card"])
             line.pack(fill="x", pady=2)
-            tk.Label(line, text=label, bg=self.colors["card"], fg=self.colors["muted"], font=("Segoe UI", 9), width=10, anchor="w").pack(side="left")
-            tk.Label(line, text=value, bg=self.colors["card"], fg=self.colors["text"], font=("Segoe UI Semibold", 10)).pack(side="left")
+            tk.Label(line, text=label, bg=self.colors["card"], fg=self.colors["muted"], font=ui_font(9), width=10, anchor="w").pack(side="left")
+            tk.Label(line, text=value, bg=self.colors["card"], fg=self.colors["text"], font=ui_font(10, semibold=True)).pack(side="left")
 
         actions = card(self.root, "Synchronize")
         actions.pack(fill="x", pady=(0, 10))
@@ -67,8 +68,8 @@ class SyncView(BaseView):
 
         remote_box = card(self.root, "Remotes")
         remote_box.pack(fill="both", expand=True)
-        text = tk.Text(remote_box, wrap="none", font=("Consolas", 9), bg=self.colors["code_soft_bg"], fg=self.colors["text"], bd=0, height=8)
-        text.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        text_frame, text = scrollable_text(remote_box, wrap="none", font=(FONT_MONO, 9), bg=self.colors["code_soft_bg"], fg=self.colors["text"], bd=0, height=8)
+        text_frame.pack(fill="both", expand=True, padx=14, pady=(0, 14))
         text.insert("1.0", _redact(self.safe("remote", "-v", default="No remotes configured")))
         text.config(state="disabled")
 
