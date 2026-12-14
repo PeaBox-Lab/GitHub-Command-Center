@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -13,7 +14,7 @@ class CommitSearchPro(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.q=tk.StringVar();self.path=tk.StringVar();ttk.Entry(top,textvariable=self.q).pack(side="left",fill="x",expand=True);ttk.Entry(top,textvariable=self.path,width=32).pack(side="left",padx=4)
         for t,c in [("Commit messages",self.messages),("Added/removed text",self.pickaxe),("Diff regex",self.regex),("File history",self.file_history)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="First field is search text/regex. Second field is an optional tracked path. Pickaxe (-S) finds commits where the number of occurrences changed; diff regex (-G) matches patch text.",padding=8).pack(fill="x")
     def show(self,args):
         try:v=git(self.repo,*args)
@@ -81,7 +82,7 @@ class CommitTemplateCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Load",self.load),("Use conventional template",self.defaults),("Save + configure",self.save),("Disable template",self.disable)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",undo=True,font=("Consolas",10));self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",undo=True,font=(FONT_MONO, 10));self.text.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="The template is local to this clone under .git. It is used by Git commit editors but does not force a message format.",padding=8).pack(fill="x")
     def load(self):
         self.text.delete("1.0","end")
@@ -106,8 +107,8 @@ class PatchQueueCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Add patch files",self.add),("Clear list",self.clear),("Apply queue",self.apply),("Continue",lambda:self.control("--continue")),("Skip",lambda:self.control("--skip")),("Abort",lambda:self.control("--abort")),("Refresh",self.refresh)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="vertical");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=2);pane.add(b,weight=3)
-        self.list=tk.Listbox(a,font=("Consolas",9));self.list.pack(fill="both",expand=True)
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.list=tk.Listbox(a,font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="git am preserves commit metadata from format-patch mailboxes. Resolve conflicts, stage the resolution, then Continue. Abort restores the pre-am state.",padding=8).pack(fill="x")
     def add(self):
         f=filedialog.askopenfilenames(parent=self,filetypes=[("Patch/mailbox","*.patch *.mbox"),("All files","*")])
@@ -138,7 +139,7 @@ class HookAuditCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("hook","enabled","size","modified"),show="headings")
         for c,t,w in [("hook","Hook",300),("enabled","Executable",110),("size","Size",100),("modified","Modified",210)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.tree.bind("<<TreeviewSelect>>",lambda e:self.preview())
-        self.text=tk.Text(self,height=14,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.text=tk.Text(self,height=14,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
         import datetime,os
         self.rows=[];self.tree.delete(*self.tree.get_children())
@@ -164,7 +165,7 @@ class MergePreviewCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.target=tk.StringVar();ttk.Combobox(top,textvariable=self.target,width=38).pack(side="left")
         ttk.Button(top,text="Preview merge",command=self.preview).pack(side="left",padx=3);ttk.Button(top,text="Perform merge",command=self.merge).pack(side="left");ttk.Button(top,text="Abort merge",command=self.abort).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Preview uses git merge-tree and does not change the working tree. Actual merge requires a clean working tree and explicit confirmation.",padding=8).pack(fill="x")
     def load_refs(self):
         raw=git(self.repo,"for-each-ref","--format=%(refname:short)","refs/heads/","refs/remotes/");refs=[x for x in raw.splitlines() if x and not x.endswith("/HEAD")];self.children["!frame"].winfo_children()[0]["values"]=refs
@@ -196,7 +197,7 @@ class ResetRecoveryPlanner(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.target=tk.StringVar(value="HEAD~1");self.mode=tk.StringVar(value="--mixed")
         ttk.Entry(top,textvariable=self.target,width=30).pack(side="left");ttk.Combobox(top,textvariable=self.mode,values=["--soft","--mixed","--hard"],state="readonly",width=12).pack(side="left",padx=4)
         ttk.Button(top,text="Preview",command=self.refresh).pack(side="left");ttk.Button(top,text="Execute protected reset",command=self.execute).pack(side="left",padx=3);ttk.Button(top,text="Open reflog recovery",command=lambda:ReflogRecoveryCenter(self,self.repo)).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Every reset creates a timestamped recovery branch first. Hard reset permanently discards tracked working-tree/index changes after confirmation.",padding=8,foreground="#b91c1c").pack(fill="x")
     def refresh(self):
         t=self.target.get().strip()
@@ -230,7 +231,7 @@ class GitConfigCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.key=tk.StringVar();self.value=tk.StringVar();self.scope=tk.StringVar(value="--local")
         ttk.Entry(top,textvariable=self.key,width=30).pack(side="left");ttk.Entry(top,textvariable=self.value).pack(side="left",fill="x",expand=True,padx=4);ttk.Combobox(top,textvariable=self.scope,values=["--local","--global"],state="readonly",width=10).pack(side="left")
         for t,c in [("Set value",self.set_value),("Unset",self.unset),("Refresh",self.refresh),("Copy report",self.copy)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Values come from `git config --list --show-origin --show-scope`. Global edits affect all repositories for the current user.",padding=8).pack(fill="x")
     def refresh(self):
         try:self.report=git(self.repo,"config","--list","--show-origin","--show-scope")

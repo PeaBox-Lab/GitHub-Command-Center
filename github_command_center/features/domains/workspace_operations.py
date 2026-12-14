@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -14,8 +15,8 @@ class PluginManager(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Refresh",self.load),("Create plugin",self.create),("Run selected",self.run),("Enable/disable",self.toggle),("Delete",self.delete),("Open plugin folder",self.open_folder)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);l=ttk.Frame(pane);r=ttk.Frame(pane);pane.add(l,weight=2);pane.add(r,weight=3)
-        self.list=tk.Listbox(l,font=("Segoe UI",10));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.describe())
-        self.out=tk.Text(r,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.list=tk.Listbox(l,font=ui_font(10));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.describe())
+        self.out=tk.Text(r,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="Plugins are JSON command definitions stored under .git/gccc-plugins. Commands run directly without a shell. Review every plugin before execution.",padding=8).pack(fill="x")
     def load(self):
         import json
@@ -104,7 +105,7 @@ class RepositoryDashboardCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Operations Dashboard");self.geometry("1150x760");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(top,text="Smart Sync",command=lambda:SyncCenter(self,self.repo)).pack(side="left",padx=3);ttk.Button(top,text="Review",command=lambda:ChangeReviewCenter(self,self.repo)).pack(side="left");ttk.Button(top,text="Release policy",command=lambda:ReleasePolicyCenter(self,self.repo)).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",10),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 10),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*a):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS as e:return "Unavailable: "+str(e)
@@ -130,7 +131,7 @@ class DataExportCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Preview",self.preview),("Export JSON",self.json_export),("Export commits CSV",self.csv_export)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def collect(self):
         import json
         def safe(*a):
@@ -167,7 +168,7 @@ class BackgroundJobsCenter(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("id","command","status","code"),show="headings")
         for c,t,w in [("id","ID",60),("command","Command",650),("status","Status",130),("code","Exit",70)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.show_log())
-        self.log=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.log.pack(fill="both",expand=True)
+        self.log=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.log.pack(fill="both",expand=True)
         ttk.Label(self,text="Commands are parsed into argument arrays and run without a shell. Cancellation terminates the local process.",padding=8).pack(fill="x")
     def queue(self):
         import shlex,threading,time

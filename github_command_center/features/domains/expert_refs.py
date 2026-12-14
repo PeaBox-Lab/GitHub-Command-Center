@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -14,9 +15,9 @@ class MailmapCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for t,c in [("Refresh identities",self.refresh),("Load .mailmap",self.load),("Save .mailmap",self.save),("Preview canonical shortlog",self.preview)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=2);pane.add(b,weight=3)
-        ttk.Label(a,text="Raw contributor identities",font=("Segoe UI Semibold",10)).pack(anchor="w");self.ids=tk.Text(a,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.ids.pack(fill="both",expand=True)
-        ttk.Label(b,text=".mailmap editor",font=("Segoe UI Semibold",10)).pack(anchor="w");self.editor=tk.Text(b,wrap="none",undo=True,font=("Consolas",9));self.editor.pack(fill="both",expand=True)
-        self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#111827",fg="#dbeafe");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        ttk.Label(a,text="Raw contributor identities",font=ui_font(10, semibold=True)).pack(anchor="w");self.ids=tk.Text(a,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.ids.pack(fill="both",expand=True)
+        ttk.Label(b,text=".mailmap editor",font=ui_font(10, semibold=True)).pack(anchor="w");self.editor=tk.Text(b,wrap="none",undo=True,font=(FONT_MONO, 9));self.editor.pack(fill="both",expand=True)
+        self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#111827",fg="#dbeafe");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text=".mailmap consolidates alternate author names/emails for shortlog and reporting without rewriting commits.",padding=8).pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"log","--all","--format=%aN <%aE>")
@@ -37,7 +38,7 @@ class PatchIdCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Patch Identity Comparator");self.geometry("1050x680");self._build()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.a=tk.StringVar(value="HEAD~1");self.b=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.a,width=26).pack(side="left");ttk.Entry(bar,textvariable=self.b,width=26).pack(side="left",padx=4);ttk.Button(bar,text="Compare patch IDs",command=self.compare).pack(side="left");ttk.Button(bar,text="Range equivalent check",command=self.range_check).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Patch IDs compare the introduced change while ignoring commit metadata. Equivalent patch IDs can reveal duplicate cherry-picks or rebased equivalents.",padding=8).pack(fill="x")
     def patch_id(self,ref):
         show=run_process(["git","show","--pretty=format:",ref],cwd=self.repo,capture_output=True,timeout=120)
@@ -96,7 +97,7 @@ class RefConsistencyCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Ref Consistency Center");self.geometry("1100x700");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Fetch + prune",command=self.fetch).pack(side="left",padx=3);ttk.Button(bar,text="Open Ref Browser",command=lambda:UnifiedRefBrowser(self,self.repo)).pack(side="left")
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*a):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS as e:return "ERROR: "+str(e)
@@ -116,7 +117,7 @@ class ReleaseBranchPlanner(tk.Toplevel):
         ttk.Label(f,text="Base ref").grid(row=0,column=0,sticky="w",pady=6);ttk.Entry(f,textvariable=self.base).grid(row=0,column=1,sticky="ew",padx=8)
         ttk.Label(f,text="New release branch").grid(row=1,column=0,sticky="w",pady=6);ttk.Entry(f,textvariable=self.name).grid(row=1,column=1,sticky="ew",padx=8);f.columnconfigure(1,weight=1)
         ttk.Button(f,text="Preview base",command=self.preview).grid(row=2,column=0,pady=8);ttk.Button(f,text="Create + switch",command=self.create,style="Accent.TButton").grid(row=2,column=1,sticky="e",pady=8)
-        self.out=tk.Text(f,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=2,sticky="nsew");f.rowconfigure(3,weight=1)
+        self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=2,sticky="nsew");f.rowconfigure(3,weight=1)
     def preview(self):
         b=self.base.get().strip()
         try:v=git(self.repo,"show","-s","--date=iso-strict","--pretty=fuller",b)+"\n\n"+git(self.repo,"log","-10","--oneline",b)
@@ -141,7 +142,7 @@ class GitSwitchRestoreCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.branch=tk.StringVar();self.source=tk.StringVar(value="HEAD");self.path=tk.StringVar()
         ttk.Entry(top,textvariable=self.branch,width=24).pack(side="left");ttk.Button(top,text="Switch branch",command=self.switch).pack(side="left",padx=3);ttk.Button(top,text="Create + switch",command=self.create).pack(side="left")
         row=ttk.Frame(self,padding=(8,0));row.pack(fill="x");ttk.Entry(row,textvariable=self.source,width=24).pack(side="left");ttk.Entry(row,textvariable=self.path).pack(side="left",fill="x",expand=True,padx=4);ttk.Button(row,text="Restore working file",command=lambda:self.restore(False)).pack(side="left");ttk.Button(row,text="Restore staged + working",command=lambda:self.restore(True)).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Restore can discard file changes. A preview of the selected path is shown before execution and confirmation is required.",padding=8).pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"branch","-vv")+"\n\nSTATUS\n"+git(self.repo,"status","--short","--branch")
@@ -174,7 +175,7 @@ class RebaseStateCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Continue",lambda:self.cmd("--continue")),("Skip",lambda:self.cmd("--skip")),("Abort",lambda:self.cmd("--abort")),("Edit todo",self.todo)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def gitdir(self):
         p=git(self.repo,"rev-parse","--git-dir");return (Path(self.repo)/p).resolve() if not Path(p).is_absolute() else Path(p)
     def refresh(self):
@@ -195,7 +196,7 @@ class RebaseStateCenter(tk.Toplevel):
     def todo(self):
         gd=self.gitdir();p=gd/"rebase-merge"/"git-rebase-todo"
         if not p.exists():return messagebox.showinfo("Rebase","No editable interactive-rebase todo file found.",parent=self)
-        w=tk.Toplevel(self);w.title("Rebase todo");w.geometry("900x600");t=tk.Text(w,wrap="none",font=("Consolas",9));t.pack(fill="both",expand=True);t.insert("1.0",p.read_text(encoding="utf-8",errors="replace"))
+        w=tk.Toplevel(self);w.title("Rebase todo");w.geometry("900x600");t=tk.Text(w,wrap="none",font=(FONT_MONO, 9));t.pack(fill="both",expand=True);t.insert("1.0",p.read_text(encoding="utf-8",errors="replace"))
         def save():p.write_text(t.get("1.0","end-1c")+"\n",encoding="utf-8");messagebox.showinfo("Rebase todo","Saved. Review carefully before continuing.",parent=w)
         ttk.Button(w,text="Save todo",command=save).pack(anchor="e",padx=8,pady=8)
 
@@ -205,7 +206,7 @@ class GitDescribeCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Git Describe & Version Center");self.geometry("950x620");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.ref=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.ref).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Describe",command=self.refresh).pack(side="left",padx=3);ttk.Button(bar,text="Copy version",command=self.copy).pack(side="left")
-        self.out=tk.Text(self,wrap="word",font=("Consolas",10),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="word",font=(FONT_MONO, 10),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         r=self.ref.get().strip() or "HEAD"
         values=[]
@@ -223,7 +224,7 @@ class GitWorktreeRepairCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Repair metadata",self.repair),("Prune dry-run",self.preview),("Prune stale metadata",self.prune)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Repair adjusts worktree administrative metadata. Prune removes stale records only after a dry-run/confirmation.",padding=8).pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"worktree","list","--porcelain")
@@ -253,7 +254,7 @@ class TagManagerPro(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("tag","type","target","date","subject"),show="headings")
         for c,t,w in [("tag","Tag",250),("type","Type",100),("target","Target",100),("date","Date",150),("subject","Subject",480)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.details())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def refresh(self):
         raw=git(self.repo,"for-each-ref","--sort=-creatordate","--format=%(refname:short)%09%(objecttype)%09%(objectname:short)%09%(creatordate:iso8601)%09%(subject)","refs/tags/");self.rows=[];self.tree.delete(*self.tree.get_children())
         for line in raw.splitlines():

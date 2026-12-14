@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.113.0
+- Revamp Iteration 6 (see `REVAMP_PLAN.md`): the release workflow derives its version from `__version__` instead of hard-coded artifact names, actually executes ruff/bandit/pip-audit, and runs the packaging gate before `python -m build` so the gate's `dist/` cleanup can no longer delete the wheel before attestation/upload. CI quality job reordered likewise.
+- Collapsed the shell's duplicated background runners (provider, fleet, task-workspace, alerts, agent scans, MCP audit) behind one `_run_background` helper with identical event payloads.
+- Completed the font sweep for the legacy `features/domains` modules (18 files to `ui_font`/`FONT_MONO`).
+- Rewrote `ARCHITECTURE.md` for the current four-generation reality.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.112.0
 - Revamp Iteration 5 (see `REVAMP_PLAN.md`): accessibility preferences are wired into the shell — `font_scale` (via `set_font_scale`, clamped 0.85–1.75), `large_text` and `high_contrast` apply at startup and live-apply from the Accessibility centre, whose `reduce_motion` key mismatch is fixed to `reduced_motion`.
 - Rail hints now also fire on keyboard focus; font sweep completed for UI dialogs and centres (32 files moved to `ui_font`/`FONT_MONO` tokens).

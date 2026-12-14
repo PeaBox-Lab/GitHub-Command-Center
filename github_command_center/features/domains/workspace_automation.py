@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -18,7 +19,7 @@ class HooksCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.kind=tk.StringVar(value="pre-commit");ttk.Combobox(top,textvariable=self.kind,values=list(self.TEMPLATES),state="readonly",width=18).pack(side="left")
         for t,c in [("Load",self.load),("Use safe template",self.template),("Save & enable",self.save),("Disable",self.disable),("Test hook",self.test)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",undo=True,font=("Consolas",9));self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",undo=True,font=(FONT_MONO, 9));self.text.pack(fill="both",expand=True,padx=8,pady=5)
         self.status=tk.StringVar();ttk.Label(self,textvariable=self.status,padding=8).pack(fill="x")
     def path(self):return self.dir/self.kind.get()
     def refresh(self):self.status.set("Select a hook. Hooks are local to this clone and are not committed by default.");self.load()
@@ -47,8 +48,8 @@ class AutomationCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Run selected",self.run_selected),("Add recipe",self.add),("Delete",self.delete),("Reset defaults",self.defaults),("Save",self.save)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);l=ttk.Frame(pane);r=ttk.Frame(pane);pane.add(l,weight=2);pane.add(r,weight=3)
-        self.list=tk.Listbox(l,font=("Segoe UI",10));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.describe())
-        self.out=tk.Text(r,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.list=tk.Listbox(l,font=ui_font(10));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.describe())
+        self.out=tk.Text(r,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def base(self):return [{"name":"Python syntax check","command":["python","-m","compileall","-q","."]},{"name":"Git integrity check","command":["git","fsck","--no-progress"]},{"name":"Whitespace check","command":["git","diff","--check"]}]
     def load(self):
         import json
@@ -92,7 +93,7 @@ class IdentitySigningCenter(tk.Toplevel):
         form.columnconfigure(1,weight=1);ttk.Checkbutton(form,text="Sign commits by default in this repository",variable=self.sign).grid(row=3,column=1,sticky="w",pady=4)
         buttons=ttk.Frame(self,padding=(8,0));buttons.pack(fill="x")
         for t,c in [("Save repository identity",self.save),("Refresh",self.refresh),("List GPG keys",self.keys),("Verify recent commits",self.verify),("Create signed test tag",self.test_tag)]:ttk.Button(buttons,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=8)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=8)
     def cfg(self,key):
         try:v=git(self.repo,"config","--get",key);return "" if v=="Completed successfully." else v
         except HANDLED_EXCEPTIONS:return ""
@@ -135,7 +136,7 @@ class CommitMessageStudio(tk.Toplevel):
         for var in (self.typ,self.scope,self.subject):var.trace_add("write",lambda *_:self.update_preview())
         ttk.Label(self,text="Body",padding=(10,4)).pack(anchor="w");self.body=tk.Text(self,height=8,wrap="word");self.body.pack(fill="x",padx=10);self.body.bind("<KeyRelease>",lambda e:self.update_preview())
         ttk.Label(self,text="Footer / issue references",padding=(10,4)).pack(anchor="w");self.footer=tk.Text(self,height=4,wrap="word");self.footer.pack(fill="x",padx=10);self.footer.bind("<KeyRelease>",lambda e:self.update_preview())
-        self.preview=tk.Text(self,height=9,wrap="word",font=("Consolas",10),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True,padx=10,pady=8)
+        self.preview=tk.Text(self,height=9,wrap="word",font=(FONT_MONO, 10),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True,padx=10,pady=8)
         bar=ttk.Frame(self,padding=(10,0,10,10));bar.pack(fill="x");ttk.Button(bar,text="Copy message",command=self.copy).pack(side="left");ttk.Button(bar,text="Commit staged changes",command=self.commit).pack(side="right")
     def message(self):
         scope=f"({self.scope.get().strip()})" if self.scope.get().strip() else "";bang="!" if self.breaking.get() else "";head=f"{self.typ.get()}{scope}{bang}: {self.subject.get().strip()}"
@@ -162,7 +163,7 @@ class ChangelogStudio(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.base=tk.StringVar();self.version=tk.StringVar(value="Unreleased")
         ttk.Label(top,text="Since ref").pack(side="left");ttk.Entry(top,textvariable=self.base,width=20).pack(side="left",padx=3);ttk.Label(top,text="Version").pack(side="left");ttk.Entry(top,textvariable=self.version,width=16).pack(side="left",padx=3)
         for t,c in [("Generate",self.generate),("Prepend to CHANGELOG",self.prepend),("Save section",self.save),("Copy",self.copy)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",undo=True,font=("Consolas",9));self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",undo=True,font=(FONT_MONO, 9));self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def generate(self):
         try:
             base=self.base.get().strip()
@@ -198,7 +199,7 @@ class RemoteMigrationCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.name=tk.StringVar(value="backup");self.url=tk.StringVar();ttk.Entry(top,textvariable=self.name,width=15).pack(side="left");ttk.Entry(top,textvariable=self.url).pack(side="left",fill="x",expand=True,padx=4)
         for t,c in [("Add/update remote",self.set_remote),("Fetch all",self.fetch),("Push mirror",self.mirror),("Refresh",self.refresh)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Mirror push overwrites the destination refs to match this repository. Use only for a dedicated backup/migration remote and verify the URL carefully.",padding=8,foreground="#b91c1c").pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"remote","-v")+"\n\nREF SUMMARY\n"+git(self.repo,"show-ref")
@@ -229,7 +230,7 @@ class CredentialAuditCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Refresh audit",self.refresh),("Convert origin to SSH",self.to_ssh),("Convert origin to HTTPS",self.to_https),("Open GitHub auth status",self.gh_status)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*args):
         try:return git(self.repo,*args)
         except HANDLED_EXCEPTIONS as e:return "Unavailable: "+str(e)
@@ -269,7 +270,7 @@ class RepositoryMetricsCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Metrics Center");self.geometry("1100x740");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Refresh metrics",command=self.refresh).pack(side="left");ttk.Button(top,text="Export report",command=self.export).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*args):
         try:return git(self.repo,*args)
         except HANDLED_EXCEPTIONS:return ""

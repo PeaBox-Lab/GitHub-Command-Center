@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -41,7 +42,7 @@ class BlameExplorerCenter(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("line","hash","author","date","content"),show="headings")
         for c,t,w in [("line","Line",60),("hash","Commit",90),("author","Author",170),("date","Date",110),("content","Content",720)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def load(self):
         p=self.path.get().strip();ref=self.ref.get().strip() or "HEAD"
         if not p:return
@@ -73,7 +74,7 @@ class CommitObjectCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Git Object Inspector");self.geometry("1100x720");self._build()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.obj=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.obj).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Inspect",command=self.inspect).pack(side="left",padx=3);ttk.Button(bar,text="List tree",command=self.tree).pack(side="left");ttk.Button(bar,text="Verify object",command=self.verify).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Read-only plumbing view using cat-file, ls-tree and rev-parse. No object mutation is performed.",padding=8).pack(fill="x")
     def show(self,v):self.out.delete("1.0","end");self.out.insert("1.0",v)
     def inspect(self):
@@ -99,7 +100,7 @@ class BisectAutomationCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.good=tk.StringVar();self.bad=tk.StringVar(value="HEAD");self.cmd=tk.StringVar(value="python -m pytest -q")
         ttk.Entry(bar,textvariable=self.good,width=18).pack(side="left");ttk.Entry(bar,textvariable=self.bad,width=18).pack(side="left",padx=3);ttk.Entry(bar,textvariable=self.cmd).pack(side="left",fill="x",expand=True,padx=3)
         for t,c in [("Start + run",self.run),("Reset bisect",self.reset),("Refresh",self.refresh)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="The test command is parsed into an argument array. Exit 0 means good; 1-127 means bad except 125, which Git treats as skip.",padding=8).pack(fill="x")
     def clean(self):return git(self.repo,"status","--porcelain")=="Completed successfully."
     def refresh(self):
@@ -128,7 +129,7 @@ class RevisionArchiveCenter(tk.Toplevel):
         for i,(label,var) in enumerate((("Revision",self.ref),("Optional subdirectory",self.path))):ttk.Label(f,text=label).grid(row=i,column=0,sticky="w",pady=6);ttk.Entry(f,textvariable=var).grid(row=i,column=1,sticky="ew",padx=8,pady=6)
         ttk.Checkbutton(f,text="Prefix archive with repository-revision folder",variable=self.prefix).grid(row=2,column=1,sticky="w",pady=5);f.columnconfigure(1,weight=1)
         ttk.Button(f,text="Preview revision",command=self.preview).grid(row=3,column=0,pady=8);ttk.Button(f,text="Export ZIP",command=self.export,style="Accent.TButton").grid(row=3,column=1,sticky="e",pady=8)
-        self.out=tk.Text(f,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=4,column=0,columnspan=2,sticky="nsew");f.rowconfigure(4,weight=1)
+        self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=4,column=0,columnspan=2,sticky="nsew");f.rowconfigure(4,weight=1)
     def preview(self):
         try:v=git(self.repo,"show","-s","--date=iso-strict","--pretty=fuller",self.ref.get().strip() or "HEAD")
         except HANDLED_EXCEPTIONS as e:v=str(e)
@@ -149,7 +150,7 @@ class CommitMetadataCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Commit Metadata Inspector");self.geometry("1120x720");self._build();self.inspect()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.ref=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.ref).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Inspect",command=self.inspect).pack(side="left",padx=3);ttk.Button(bar,text="Copy metadata",command=self.copy).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def inspect(self):
         r=self.ref.get().strip() or "HEAD"
         try:
@@ -169,7 +170,7 @@ class DanglingObjectRecoveryCenter(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("kind","object","date","subject"),show="headings")
         for c,t,w in [("kind","Kind",120),("object","Object",340),("date","Date",160),("subject","Subject / details",500)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="Recovery is non-destructive: selected unreachable commits are preserved by creating a new local recovery branch. No objects are deleted.",padding=8).pack(fill="x")
     def scan(self):
         import re

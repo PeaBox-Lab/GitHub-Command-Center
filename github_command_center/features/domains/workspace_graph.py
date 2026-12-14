@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -33,7 +34,7 @@ class CommitGraphWindow(tk.Toplevel):
                 if pl==next_lane:next_lane+=1
                 c.create_line(x,y,24+pl*20,y+rh,fill=self.COLORS[pl%len(self.COLORS)],width=2,smooth=True)
             c.create_oval(x-5,y-5,x+5,y+5,fill="#fbbf24" if self.selected==i else "white",outline=color,width=2)
-            c.create_text(60+max(3,next_lane)*20,y,text=f"{short}  {subject}  {refs}  {author} · {date}",fill="#e2e8f0",anchor="w",font=("Consolas",9))
+            c.create_text(60+max(3,next_lane)*20,y,text=f"{short}  {subject}  {refs}  {author} · {date}",fill="#e2e8f0",anchor="w",font=(FONT_MONO, 9))
             self.rows.append((y-rh/2,y+rh/2,p))
         c.configure(scrollregion=(0,0,1800,max(100,len(self.data)*rh+40)))
     def pick(self,e):
@@ -57,7 +58,7 @@ class ConflictResolver(tk.Toplevel):
         for x in (self.ours,self.merged,self.theirs):pane.add(x[0],weight=1)
         self.load()
     def panel(self,parent,title,edit):
-        f=ttk.Frame(parent);ttk.Label(f,text=title,font=("Segoe UI Semibold",10)).pack(anchor="w");t=tk.Text(f,wrap="none",undo=edit,font=("Consolas",9));t.pack(fill="both",expand=True)
+        f=ttk.Frame(parent);ttk.Label(f,text=title,font=ui_font(10, semibold=True)).pack(anchor="w");t=tk.Text(f,wrap="none",undo=edit,font=(FONT_MONO, 9));t.pack(fill="both",expand=True)
         if not edit:t.config(state="disabled")
         return f,t
     def put(self,panel,value,lock=False):
@@ -95,7 +96,7 @@ class AdvancedGitWindow(tk.Toplevel):
     def _build(self):
         header = ttk.Frame(self, padding=10)
         header.pack(fill="x")
-        ttk.Label(header, text=self.repo, font=("Segoe UI Semibold", 11)).pack(side="left", fill="x", expand=True)
+        ttk.Label(header, text=self.repo, font=ui_font(11, semibold=True)).pack(side="left", fill="x", expand=True)
         ttk.Button(header, text="Refresh", command=self.refresh).pack(side="right")
 
         self.tabs = ttk.Notebook(self)
@@ -109,15 +110,15 @@ class AdvancedGitWindow(tk.Toplevel):
         self.tabs.add(self.reset, text="Reset & Revert")
         self.tabs.add(self.ignore, text=".gitignore")
 
-        ttk.Label(self.cherry, text="Recent commits", font=("Segoe UI Semibold", 11)).pack(anchor="w")
-        self.commit_list = tk.Listbox(self.cherry, font=("Consolas", 9), height=18)
+        ttk.Label(self.cherry, text="Recent commits", font=ui_font(11, semibold=True)).pack(anchor="w")
+        self.commit_list = tk.Listbox(self.cherry, font=(FONT_MONO, 9), height=18)
         self.commit_list.pack(fill="both", expand=True, pady=6)
         row = ttk.Frame(self.cherry); row.pack(fill="x")
         ttk.Button(row, text="Cherry-pick selected", command=self.cherry_pick).pack(side="left")
         ttk.Button(row, text="Abort cherry-pick", command=lambda:self.execute(["cherry-pick", "--abort"], confirm="Abort the current cherry-pick?" )).pack(side="left", padx=4)
         ttk.Button(row, text="Continue cherry-pick", command=lambda:self.execute(["cherry-pick", "--continue"])).pack(side="left")
 
-        ttk.Label(self.rebase, text="Rebase the current branch onto another branch", font=("Segoe UI Semibold", 11)).pack(anchor="w")
+        ttk.Label(self.rebase, text="Rebase the current branch onto another branch", font=ui_font(11, semibold=True)).pack(anchor="w")
         self.branch_var = tk.StringVar()
         self.branch_box = ttk.Combobox(self.rebase, textvariable=self.branch_var, state="readonly")
         self.branch_box.pack(fill="x", pady=8)
@@ -138,8 +139,8 @@ class AdvancedGitWindow(tk.Toplevel):
         ttk.Button(rr, text="Reset hard", command=lambda:self.reset_to("--hard")).pack(side="left", padx=4)
         ttk.Label(self.reset, text="Hard reset permanently discards tracked working-tree and index changes. A backup branch is created first.", foreground="#b91c1c", wraplength=800).pack(anchor="w", pady=8)
 
-        ttk.Label(self.ignore, text="Repository .gitignore editor", font=("Segoe UI Semibold", 11)).pack(anchor="w")
-        self.ignore_text = tk.Text(self.ignore, wrap="none", undo=True, font=("Consolas", 10))
+        ttk.Label(self.ignore, text="Repository .gitignore editor", font=ui_font(11, semibold=True)).pack(anchor="w")
+        self.ignore_text = tk.Text(self.ignore, wrap="none", undo=True, font=(FONT_MONO, 10))
         self.ignore_text.pack(fill="both", expand=True, pady=6)
         ig = ttk.Frame(self.ignore); ig.pack(fill="x")
         ttk.Button(ig, text="Save .gitignore", command=self.save_ignore).pack(side="left")
@@ -239,16 +240,16 @@ class RepositoryHealthCenter(tk.Toplevel):
 
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
-        ttk.Label(top,text=self.repo,font=("Segoe UI Semibold",11)).pack(side="left",fill="x",expand=True)
+        ttk.Label(top,text=self.repo,font=ui_font(11, semibold=True)).pack(side="left",fill="x",expand=True)
         ttk.Button(top,text="Refresh audit",command=self.refresh).pack(side="right")
         self.tabs=ttk.Notebook(self);self.tabs.pack(fill="both",expand=True,padx=8,pady=(0,8))
         self.score_tab=ttk.Frame(self.tabs,padding=10);self.files_tab=ttk.Frame(self.tabs,padding=10);self.templates_tab=ttk.Frame(self.tabs,padding=10)
         self.tabs.add(self.score_tab,text="Health score");self.tabs.add(self.files_tab,text="Repository files");self.tabs.add(self.templates_tab,text="Templates")
-        self.score=tk.Text(self.score_tab,wrap="word",font=("Consolas",10),bg="#0f172a",fg="#e2e8f0");self.score.pack(fill="both",expand=True)
-        self.files=tk.Text(self.files_tab,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.files.pack(fill="both",expand=True)
+        self.score=tk.Text(self.score_tab,wrap="word",font=(FONT_MONO, 10),bg="#0f172a",fg="#e2e8f0");self.score.pack(fill="both",expand=True)
+        self.files=tk.Text(self.files_tab,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.files.pack(fill="both",expand=True)
         row=ttk.Frame(self.templates_tab);row.pack(fill="x",pady=(0,8))
         for title,fn in [("Create SECURITY.md",self.security_md),("Create CONTRIBUTING.md",self.contributing_md),("Create issue templates",self.issue_templates),("Create PR template",self.pr_template),("Create CODEOWNERS",self.codeowners),("Create .gitattributes",self.gitattributes)]:ttk.Button(row,text=title,command=fn).pack(side="left",padx=2,pady=2)
-        self.template_info=tk.Text(self.templates_tab,wrap="word",font=("Segoe UI",10));self.template_info.pack(fill="both",expand=True)
+        self.template_info=tk.Text(self.templates_tab,wrap="word",font=ui_font(10));self.template_info.pack(fill="both",expand=True)
         self.template_info.insert("1.0","Generate common repository-governance files directly into the working tree. Existing files are never overwritten without confirmation. Review and commit generated files through Local Git.")
         self.template_info.config(state="disabled")
 

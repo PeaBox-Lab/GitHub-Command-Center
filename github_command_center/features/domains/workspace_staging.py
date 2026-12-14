@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -12,7 +13,7 @@ class SelfTestCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Self-Test & Readiness Center");self.geometry("1050x700");self._build();self.run()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Run tests",command=self.run).pack(side="left");ttk.Button(top,text="Export results",command=self.export).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def run(self):
         tests=[]
         def record(name,fn):
@@ -38,9 +39,9 @@ class PartialStagingCenter(tk.Toplevel):
         for t,c in [("Refresh",self.refresh),("Stage selected hunk",self.stage_hunk),("Unstage selected hunk",self.unstage_hunk),("Stage whole file",self.stage_file),("Unstage whole file",self.unstage_file)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5)
         left=ttk.Frame(pane);middle=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=2);pane.add(middle,weight=2);pane.add(right,weight=4)
-        ttk.Label(left,text="Changed files",font=("Segoe UI Semibold",10)).pack(anchor="w",pady=4);self.file_list=tk.Listbox(left,font=("Consolas",9));self.file_list.pack(fill="both",expand=True);self.file_list.bind("<<ListboxSelect>>",lambda e:self.load_file())
-        ttk.Label(middle,text="Hunks",font=("Segoe UI Semibold",10)).pack(anchor="w",pady=4);self.hunk_list=tk.Listbox(middle,font=("Consolas",9));self.hunk_list.pack(fill="both",expand=True);self.hunk_list.bind("<<ListboxSelect>>",lambda e:self.show_hunk())
-        ttk.Label(right,text="Selected hunk preview",font=("Segoe UI Semibold",10)).pack(anchor="w",pady=4);self.preview=tk.Text(right,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True)
+        ttk.Label(left,text="Changed files",font=ui_font(10, semibold=True)).pack(anchor="w",pady=4);self.file_list=tk.Listbox(left,font=(FONT_MONO, 9));self.file_list.pack(fill="both",expand=True);self.file_list.bind("<<ListboxSelect>>",lambda e:self.load_file())
+        ttk.Label(middle,text="Hunks",font=ui_font(10, semibold=True)).pack(anchor="w",pady=4);self.hunk_list=tk.Listbox(middle,font=(FONT_MONO, 9));self.hunk_list.pack(fill="both",expand=True);self.hunk_list.bind("<<ListboxSelect>>",lambda e:self.show_hunk())
+        ttk.Label(right,text="Selected hunk preview",font=ui_font(10, semibold=True)).pack(anchor="w",pady=4);self.preview=tk.Text(right,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True)
         self.status=tk.StringVar(value="Ready");ttk.Label(self,textvariable=self.status,padding=8).pack(fill="x")
     def changed_files(self):
         out=git(self.repo,"status","--porcelain=v1");rows=[]
@@ -126,9 +127,9 @@ class PartialStagingCenter(tk.Toplevel):
 class PickHunkDialog(tk.Toplevel):
     def __init__(self,parent,repo,path,hunks,done):
         super().__init__(parent);self.repo=repo;self.path=path;self.hunks=hunks;self.done=done;self.title("Select staged hunk to unstage");self.geometry("1050x700")
-        self.list=tk.Listbox(self,font=("Consolas",9));self.list.pack(side="left",fill="y",padx=6,pady=6)
+        self.list=tk.Listbox(self,font=(FONT_MONO, 9));self.list.pack(side="left",fill="y",padx=6,pady=6)
         for i,h in enumerate(hunks):self.list.insert("end",next((x.strip() for x in h.splitlines() if x.startswith("@@")),f"Hunk {i+1}"))
-        self.list.bind("<<ListboxSelect>>",lambda e:self.show());r=ttk.Frame(self);r.pack(side="left",fill="both",expand=True);self.text=tk.Text(r,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=6,pady=6);ttk.Button(r,text="Unstage selected hunk",command=self.apply).pack(anchor="e",padx=6,pady=6)
+        self.list.bind("<<ListboxSelect>>",lambda e:self.show());r=ttk.Frame(self);r.pack(side="left",fill="both",expand=True);self.text=tk.Text(r,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=6,pady=6);ttk.Button(r,text="Unstage selected hunk",command=self.apply).pack(anchor="e",padx=6,pady=6)
     def show(self):
         s=self.list.curselection();self.text.delete("1.0","end")
         if s:self.text.insert("1.0",self.hunks[s[0]])
@@ -157,7 +158,7 @@ class InteractiveRebaseEditor(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("action","hash","subject","author","date"),show="headings",selectmode="browse")
         for c,t,w in [("action","Action",90),("hash","Commit",90),("subject","Subject",520),("author","Author",180),("date","Date",110)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True)
-        self.preview=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.show_commit())
+        self.preview=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.preview.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.show_commit())
         ttk.Label(self,text="A timestamped gccc-backup/pre-rebase-* branch is created before execution. The working tree must be clean. Merge commits are not rewritten by this first-parent linear editor.",padding=8).pack(fill="x")
     def clean(self):return git(self.repo,"status","--porcelain")=="Completed successfully."
     def load_commits(self):

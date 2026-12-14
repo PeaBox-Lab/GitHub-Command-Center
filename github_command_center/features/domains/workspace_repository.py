@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -61,10 +62,10 @@ class RepositoryCompareCenter(tk.Toplevel):
         self.tabs=ttk.Notebook(self);self.tabs.pack(fill="both",expand=True,padx=8,pady=(0,8))
         self.summary_tab=ttk.Frame(self.tabs,padding=8);self.files_tab=ttk.Frame(self.tabs,padding=8);self.commits_tab=ttk.Frame(self.tabs,padding=8);self.diff_tab=ttk.Frame(self.tabs,padding=8)
         for f,t in [(self.summary_tab,"Summary"),(self.files_tab,"Files"),(self.commits_tab,"Commits"),(self.diff_tab,"Unified diff")]:self.tabs.add(f,text=t)
-        self.summary=tk.Text(self.summary_tab,wrap="word",font=("Consolas",10),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True)
-        self.files=tk.Text(self.files_tab,wrap="none",font=("Consolas",9));self.files.pack(fill="both",expand=True)
-        self.commits=tk.Text(self.commits_tab,wrap="none",font=("Consolas",9));self.commits.pack(fill="both",expand=True)
-        self.diff=tk.Text(self.diff_tab,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.diff.pack(fill="both",expand=True)
+        self.summary=tk.Text(self.summary_tab,wrap="word",font=(FONT_MONO, 10),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True)
+        self.files=tk.Text(self.files_tab,wrap="none",font=(FONT_MONO, 9));self.files.pack(fill="both",expand=True)
+        self.commits=tk.Text(self.commits_tab,wrap="none",font=(FONT_MONO, 9));self.commits.pack(fill="both",expand=True)
+        self.diff=tk.Text(self.diff_tab,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.diff.pack(fill="both",expand=True)
         self.report=""
     def refresh_refs(self):
         try:
@@ -108,7 +109,7 @@ class BackupRestoreCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Create checkpoint",self.checkpoint),("Create full bundle",self.bundle),("Verify bundle",self.verify),("Restore bundle to folder",self.restore_bundle)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         try:
             refs=git(self.repo,"for-each-ref","--sort=-creatordate","--format=%(creatordate:short)%09%(refname:short)%09%(objectname:short)%09%(subject)","refs/heads/gccc-backup/")
@@ -195,7 +196,7 @@ class SettingsDiagnosticsCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Diagnostics & Configuration");self.geometry("1000x700");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Run diagnostics",command=self.refresh).pack(side="left");ttk.Button(top,text="Copy report",command=self.copy).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def cmdver(self,cmd,args):
         try:
             r=run_process([cmd,*args],text=True,capture_output=True,timeout=20,encoding="utf-8",errors="replace")
@@ -225,7 +226,7 @@ class SearchCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.q=tk.StringVar();ttk.Entry(top,textvariable=self.q).pack(side="left",fill="x",expand=True)
         for t,c in [("Search text",self.search_text),("Search commits",self.search_commits),("Search files",self.search_files)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def put(self,title,value):self.out.delete("1.0","end");self.out.insert("1.0",title+"\n"+"="*72+"\n\n"+value)
     def search_text(self):
         q=self.q.get().strip()

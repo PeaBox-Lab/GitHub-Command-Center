@@ -14,27 +14,33 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Resolve release version
+        id: version
+        run: echo "version=$(python -c 'import github_command_center; print(github_command_center.__version__)')" >> "$GITHUB_OUTPUT"
       - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check github_command_center tests scripts
+      - run: bandit -c pyproject.toml -r github_command_center -ll
+      - run: pip-audit -r requirements.txt --strict
       - run: python -m pytest -q --junitxml=release-evidence/test-results.xml
       - run: python scripts/architecture_gate.py
       - run: python scripts/security_gate.py --output release-evidence/security-gate.json
       - run: python scripts/audit_evidence.py
       - run: python -m pytest --cov=github_command_center --cov-report=xml:release-evidence/coverage.xml --cov-fail-under=70
+      - run: python scripts/packaging_gate.py
       - run: python -m build
       - run: python -m pip install --force-reinstall dist/*.whl && python -m pip check
       - run: python -m cyclonedx_py requirements requirements.txt --output-file release-evidence/sbom.cdx.json
-      - run: python scripts/packaging_gate.py
       - name: Verify release checksum
-        run: sha256sum -c dist/github_command_center_python_v3.112.0.sha256
+        run: sha256sum -c dist/github_command_center_python_v${{ steps.version.outputs.version }}.sha256
       - uses: actions/attest@v4
         with:
-          subject-path: dist/github_command_center_python_v3.112.0.zip
+          subject-path: dist/github_command_center_python_v${{ steps.version.outputs.version }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: release-security-evidence
           path: |
-            dist/github_command_center_python_v3.112.0.zip
-            dist/github_command_center_python_v3.112.0.sha256
+            dist/github_command_center_python_v${{ steps.version.outputs.version }}.zip
+            dist/github_command_center_python_v${{ steps.version.outputs.version }}.sha256
             dist/*.whl
             dist/*.tar.gz
             release-evidence/

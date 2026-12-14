@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -12,7 +13,7 @@ class PackInventoryCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Pack Inventory Center");self.geometry("1160x740");self._build();self.scan()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.limit=tk.IntVar(value=30);ttk.Label(bar,text="Largest blobs").pack(side="left");ttk.Spinbox(bar,from_=10,to=500,increment=10,textvariable=self.limit,width=7).pack(side="left",padx=4);ttk.Button(bar,text="Scan packs",command=self.scan).pack(side="left");ttk.Button(bar,text="Export",command=self.export).pack(side="left",padx=3);ttk.Button(bar,text="Open Maintenance",command=lambda:MaintenanceCenter(self,self.repo)).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Read-only analysis. Packed-object sizes are compressed storage approximations; use History Rewrite Advisor before any historical cleanup.",padding=8).pack(fill="x")
     def scan(self):
         gd=Path(git(self.repo,"rev-parse","--git-dir"));gd=(Path(self.repo)/gd).resolve() if not gd.is_absolute() else gd;idxs=list((gd/"objects"/"pack").glob("*.idx"));entries=[]
@@ -39,7 +40,7 @@ class ChangeStatisticsCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.base=tk.StringVar(value="HEAD~20");self.tip=tk.StringVar(value="HEAD")
         ttk.Entry(bar,textvariable=self.base,width=24).pack(side="left");ttk.Entry(bar,textvariable=self.tip,width=24).pack(side="left",padx=4);ttk.Button(bar,text="Analyze",command=self.analyze).pack(side="left");ttk.Button(bar,text="Export",command=self.export).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def analyze(self):
         a=self.base.get().strip();b=self.tip.get().strip();spec=f"{a}..{b}"
         try:
@@ -66,10 +67,10 @@ class ConflictStageExplorer(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Use ours",command=lambda:self.use("--ours")).pack(side="left",padx=3);ttk.Button(bar,text="Use theirs",command=lambda:self.use("--theirs")).pack(side="left");ttk.Button(bar,text="Stage resolved",command=self.stage).pack(side="left",padx=3)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=1);pane.add(right,weight=5)
-        self.list=tk.Listbox(left,font=("Consolas",9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.load())
+        self.list=tk.Listbox(left,font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.load())
         nb=ttk.Notebook(right);nb.pack(fill="both",expand=True);self.views={}
         for name in ("BASE stage 1","OURS stage 2","THEIRS stage 3","WORKTREE"):
-            f=ttk.Frame(nb);nb.add(f,text=name);t=tk.Text(f,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");t.pack(fill="both",expand=True);self.views[name]=t
+            f=ttk.Frame(nb);nb.add(f,text=name);t=tk.Text(f,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");t.pack(fill="both",expand=True);self.views[name]=t
         ttk.Label(self,text="Stage views are read-only. Use ours/theirs only when that complete side is intended; otherwise edit the working file using the main conflict resolver.",padding=8).pack(fill="x")
     def refresh(self):
         try:raw=git(self.repo,"diff","--name-only","--diff-filter=U")
@@ -108,7 +109,7 @@ class BranchRenamePlanner(tk.Toplevel):
         for i,(label,var) in enumerate((("Current/local branch",self.old),("New branch name",self.new),("Remote",self.remote))):ttk.Label(f,text=label).grid(row=i,column=0,sticky="w",pady=6);ttk.Entry(f,textvariable=var).grid(row=i,column=1,sticky="ew",padx=8)
         ttk.Checkbutton(f,text="Publish new remote branch and remove old remote branch",variable=self.update_remote).grid(row=3,column=1,sticky="w",pady=6);f.columnconfigure(1,weight=1)
         ttk.Button(f,text="Preview",command=self.preview).grid(row=4,column=0,pady=8);ttk.Button(f,text="Execute protected rename",command=self.execute,style="Accent.TButton").grid(row=4,column=1,sticky="e",pady=8)
-        self.out=tk.Text(f,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=5,column=0,columnspan=2,sticky="nsew");f.rowconfigure(5,weight=1)
+        self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=5,column=0,columnspan=2,sticky="nsew");f.rowconfigure(5,weight=1)
     def preview(self):
         try:
             current=git(self.repo,"branch","--show-current")
@@ -142,7 +143,7 @@ class LostFoundCenter(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("kind","object","date","subject"),show="headings")
         for c,t,w in [("kind","Kind",100),("object","Object",360),("date","Date",160),("subject","Subject / details",490)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="git fsck --lost-found writes references under .git/lost-found. Recovery creates a normal branch at a selected commit. No object deletion is performed.",padding=8).pack(fill="x")
     def gitdir(self):
         p=Path(git(self.repo,"rev-parse","--git-dir"));return (Path(self.repo)/p).resolve() if not p.is_absolute() else p
@@ -189,7 +190,7 @@ class ShallowRepositoryCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Label(bar,text="Deepen by").pack(side="left");ttk.Spinbox(bar,from_=1,to=100000,increment=50,textvariable=self.depth,width=9).pack(side="left",padx=4)
         for text,cmd in [("Refresh",self.refresh),("Deepen",self.deepen),("Fetch complete history",self.unshallow),("Fetch tags",self.tags)]:ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Deepening downloads more history. Unshallow may transfer substantial data and requires confirmation.",padding=8).pack(fill="x")
     def is_shallow(self):return git(self.repo,"rev-parse","--is-shallow-repository").lower()=="true"
     def refresh(self):
@@ -220,7 +221,7 @@ class StatusPorcelainCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("record","xy","sub","path","details"),show="headings")
         for c,t,w in [("record","Record",80),("xy","XY",60),("sub","Submodule",100),("path","Path",430),("details","Details",430)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
         self.raw=git(self.repo,"status","--porcelain=v2","--branch");self.tree.delete(*self.tree.get_children());headers=[]
         for line in self.raw.splitlines():
@@ -245,7 +246,7 @@ class GitSparseIndexCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Enable sparse index",self.enable),("Disable sparse index",self.disable),("Open Sparse Checkout",lambda:SparseCheckoutCenter(self,self.repo))]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Sparse index can improve performance in large sparse-checkout repositories. Enable it only when sparse checkout is active and your Git version supports it.",padding=8).pack(fill="x")
     def refresh(self):
         def cfg(k):
@@ -273,7 +274,7 @@ class ObjectFormatCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Format Inspector");self.geometry("1040x680");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Export",command=self.export).pack(side="left",padx=3);ttk.Button(bar,text="Open Config Center",command=lambda:GitConfigCenter(self,self.repo)).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Read-only format inspection. Repository format/object format changes require careful compatibility planning and are not modified here.",padding=8).pack(fill="x")
     def safe(self,*a):
         try:return git(self.repo,*a)
@@ -294,8 +295,8 @@ class GitCleanInteractiveCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Checkbutton(bar,text="Include ignored",variable=self.include_ignored,command=self.refresh).pack(side="left")
         ttk.Button(bar,text="Refresh preview",command=self.refresh).pack(side="left",padx=3);ttk.Button(bar,text="Delete selected",command=self.delete).pack(side="left")
-        self.list=tk.Listbox(self,selectmode="extended",font=("Consolas",9));self.list.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.list=tk.Listbox(self,selectmode="extended",font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,height=12,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="Only selected untracked paths are removed. Ignored paths require an additional typed confirmation. Git cannot restore cleaned files.",padding=8).pack(fill="x")
     def refresh(self):
         args=["clean","-nd"]+(["-x"] if self.include_ignored.get() else [])

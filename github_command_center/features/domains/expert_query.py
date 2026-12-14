@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -11,7 +12,7 @@ class GitPathspecCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Pathspec Explorer");self.geometry("1020x660");self.spec=tk.StringVar(value="*.py");self._build();self.preview()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Entry(bar,textvariable=self.spec).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Preview tracked matches",command=self.preview).pack(side="left",padx=3);ttk.Button(bar,text="Preview changed matches",command=self.changed).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Examples: *.py, src/**, :(glob)**/*.md, :(exclude)vendor/**. This center is read-only and helps validate pathspec behavior first.",padding=8).pack(fill="x")
     def preview(self):
         s=self.spec.get().strip()
@@ -32,7 +33,7 @@ class GitGrepStudio(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.query=tk.StringVar();self.ref=tk.StringVar();self.path=tk.StringVar();self.regex=tk.BooleanVar();self.ignorecase=tk.BooleanVar(value=True)
         ttk.Entry(bar,textvariable=self.query).pack(side="left",fill="x",expand=True);ttk.Entry(bar,textvariable=self.ref,width=18).pack(side="left",padx=3);ttk.Entry(bar,textvariable=self.path,width=24).pack(side="left")
         ttk.Checkbutton(bar,text="Regex",variable=self.regex).pack(side="left",padx=4);ttk.Checkbutton(bar,text="Ignore case",variable=self.ignorecase).pack(side="left");ttk.Button(bar,text="Search",command=self.search).pack(side="left",padx=4)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Ref is optional; when supplied, grep searches that historical tree. Pathspec is optional. Matches stay read-only.",padding=8).pack(fill="x")
     def search(self):
         q=self.query.get()
@@ -54,7 +55,7 @@ class ArchiveCompareCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Tree Comparison Center");self.geometry("1120x730");self._build();self.compare()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.a=tk.StringVar(value="HEAD~1");self.b=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.a,width=24).pack(side="left");ttk.Entry(bar,textvariable=self.b,width=24).pack(side="left",padx=4);ttk.Button(bar,text="Compare trees",command=self.compare).pack(side="left");ttk.Button(bar,text="Export report",command=self.export).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def compare(self):
         a=self.a.get().strip();b=self.b.get().strip()
         try:
@@ -106,7 +107,7 @@ class GitReplaceCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.old=tk.StringVar();self.new=tk.StringVar();ttk.Entry(bar,textvariable=self.old).pack(side="left",fill="x",expand=True);ttk.Entry(bar,textvariable=self.new).pack(side="left",fill="x",expand=True,padx=4)
         for t,c in [("Create replace",self.create),("Refresh",self.refresh),("Inspect selected",self.inspect),("Delete selected",self.delete)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
         self.tree=ttk.Treeview(self,columns=("original","replacement"),show="headings");self.tree.heading("original",text="Original object");self.tree.heading("replacement",text="Replacement object");self.tree.column("original",width=480);self.tree.column("replacement",width=480);self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=14,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=14,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="git replace changes local object interpretation without rewriting objects. Replace refs are local unless explicitly transferred and should be used deliberately.",padding=8).pack(fill="x")
     def refresh(self):
         try:raw=git(self.repo,"replace","-l")
@@ -145,7 +146,7 @@ class MergeBaseExplorer(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.a=tk.StringVar(value="main");self.b=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.a,width=28).pack(side="left");ttk.Entry(bar,textvariable=self.b,width=28).pack(side="left",padx=4)
         for t,c in [("Analyze",self.analyze),("Fork-point",self.forkpoint),("Show independent tips",self.independent)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def show(self,v):self.out.delete("1.0","end");self.out.insert("1.0",v)
     def analyze(self):
         a=self.a.get().strip();b=self.b.get().strip()
@@ -172,7 +173,7 @@ class BranchContainsCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.ref=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.ref).pack(side="left",fill="x",expand=True)
         for t,c in [("Analyze",self.run),("Branches containing",self.branches),("Tags containing",self.tags),("Branches not merged",self.notmerged)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def show(self,v):self.out.delete("1.0","end");self.out.insert("1.0",v)
     def run(self):
         r=self.ref.get().strip() or "HEAD"
@@ -197,8 +198,8 @@ class RevertQueueCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.ref=tk.StringVar(value="--all");ttk.Entry(bar,textvariable=self.ref,width=20).pack(side="left")
         for t,c in [("Load commits",self.load),("Add selected",self.add),("Remove",self.remove),("Move up",lambda:self.move(-1)),("Move down",lambda:self.move(1)),("Execute queue",self.execute),("Continue",lambda:self.control("--continue")),("Abort",lambda:self.control("--abort"))]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=3);pane.add(b,weight=2)
-        ttk.Label(a,text="Available commits",font=("Segoe UI Semibold",10)).pack(anchor="w");self.available=tk.Listbox(a,font=("Consolas",9));self.available.pack(fill="both",expand=True)
-        ttk.Label(b,text="Revert order",font=("Segoe UI Semibold",10)).pack(anchor="w");self.queued=tk.Listbox(b,font=("Consolas",9));self.queued.pack(fill="both",expand=True)
+        ttk.Label(a,text="Available commits",font=ui_font(10, semibold=True)).pack(anchor="w");self.available=tk.Listbox(a,font=(FONT_MONO, 9));self.available.pack(fill="both",expand=True)
+        ttk.Label(b,text="Revert order",font=ui_font(10, semibold=True)).pack(anchor="w");self.queued=tk.Listbox(b,font=(FONT_MONO, 9));self.queued.pack(fill="both",expand=True)
         ttk.Label(self,text="Reverts are applied in queue order as new commits. A timestamped recovery branch is created first. Merge commits require a mainline choice and are excluded from this queue.",padding=8).pack(fill="x")
     def load(self):
         args=["log","-300","--no-merges","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%s"]
@@ -244,7 +245,7 @@ class GitLogQueryCenter(tk.Toplevel):
         ttk.Label(f,text="Merge commits").grid(row=2,column=4,sticky="w");ttk.Combobox(f,textvariable=self.merges,values=["All","Only merges","No merges"],state="readonly",width=18).grid(row=3,column=4,sticky="w")
         for c in (0,2,4):f.columnconfigure(c,weight=1)
         ttk.Button(f,text="Run query",command=self.run,style="Accent.TButton").grid(row=4,column=4,sticky="e",pady=5);ttk.Button(f,text="Export",command=self.export).grid(row=4,column=3,sticky="e")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def args(self):
         args=["log","--all","--date=short","--pretty=format:%h%x09%ad%x09%an%x09%s"]
         if self.author.get().strip():args += ["--author",self.author.get().strip()]
@@ -272,7 +273,7 @@ class IndexInspectorCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("mode","object","stage","path"),show="headings",selectmode="extended")
         for c,t,w in [("mode","Mode",90),("object","Object",330),("stage","Stage",70),("path","Path",620)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(self,height=13,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=13,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="Index stages 1/2/3 represent merge base/ours/theirs during conflicts. Unstage uses git restore --staged and does not discard working-tree content.",padding=8).pack(fill="x")
     def refresh(self):
         raw=git(self.repo,"ls-files","--stage");self.rows=[];self.tree.delete(*self.tree.get_children())

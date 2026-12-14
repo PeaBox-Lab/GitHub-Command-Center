@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -13,8 +14,8 @@ class FileEvolutionCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.path=tk.StringVar();ttk.Entry(bar,textvariable=self.path).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Load evolution",command=self.load).pack(side="left",padx=3);ttk.Button(bar,text="Export selected version",command=self.export).pack(side="left")
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=2);pane.add(b,weight=3)
-        self.list=tk.Listbox(a,font=("Consolas",9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.show())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.list=tk.Listbox(a,font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.show())
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def load(self):
         p=self.path.get().strip()
         if not p:return
@@ -50,7 +51,7 @@ class GitRemoteShowCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Remote Details Center");self.geometry("1080x700");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.remote=tk.StringVar(value="origin");self.box=ttk.Combobox(bar,textvariable=self.remote,width=22);self.box.pack(side="left");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left",padx=3);ttk.Button(bar,text="Query remote",command=self.query).pack(side="left");ttk.Button(bar,text="Query cached only",command=self.cached).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         rem=[x for x in git(self.repo,"remote").splitlines() if x and x!="Completed successfully."];self.box["values"]=rem
         if rem and self.remote.get() not in rem:self.remote.set(rem[0])
@@ -69,7 +70,7 @@ class ProtocolDiagnosticsCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.remote=tk.StringVar(value="origin");self.box=ttk.Combobox(bar,textvariable=self.remote,width=22);self.box.pack(side="left")
         for text,cmd in [("Refresh",self.refresh),("List remote refs",self.refs),("Protocol v2 trace",self.trace),("Cached remote details",self.cached)]:ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Read-only diagnostics. Protocol tracing can expose repository/ref names but this center redacts obvious credential-bearing URL userinfo before display.",padding=8).pack(fill="x")
     def remotes(self):return [x for x in git(self.repo,"remote").splitlines() if x and x!="Completed successfully."]
     def redact(self,text):
@@ -102,7 +103,7 @@ class AlternatesInspectorCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Object Alternates Inspector");self.geometry("1080x700");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Export report",command=self.export).pack(side="left",padx=3);ttk.Button(bar,text="Dissociate by repack",command=self.dissociate).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Dissociate copies reachable objects into this repository using repack -a -d. It can require substantial disk space and requires confirmation.",padding=8).pack(fill="x")
     def gitdir(self):
         p=Path(git(self.repo,"rev-parse","--git-dir"));return (Path(self.repo)/p).resolve() if not p.is_absolute() else p
@@ -125,7 +126,7 @@ class EolNormalizationCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.path=tk.StringVar(value=".");ttk.Entry(bar,textvariable=self.path).pack(side="left",fill="x",expand=True)
         for text,cmd in [("Refresh",self.refresh),("Check attributes",self.attributes),("Preview renormalize",self.preview),("Stage renormalization",self.renormalize)]:ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Renormalization can stage many files. Review `.gitattributes`, use Preview, and commit normalization separately from functional changes.",padding=8).pack(fill="x")
     def safe(self,*a):
         try:return git(self.repo,*a)
@@ -162,7 +163,7 @@ class CommitMessageAuditCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("hash","date","author","status","subject"),show="headings")
         for c,t,w in [("hash","Commit",90),("date","Date",110),("author","Author",170),("status","Assessment",180),("subject","Subject",560)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.summary=tk.Text(self,height=12,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.summary=tk.Text(self,height=12,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def audit(self):
         import re
         spec=self.range.get().strip() or "HEAD~100..HEAD"
@@ -193,7 +194,7 @@ class GitArchiveManifestCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Revision Manifest Center");self.geometry("1080x700");self.ref=tk.StringVar(value="HEAD");self._build();self.generate()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Entry(bar,textvariable=self.ref).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Generate",command=self.generate).pack(side="left",padx=3);ttk.Button(bar,text="Export manifest",command=self.export).pack(side="left");ttk.Button(bar,text="Verify manifest",command=self.verify).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="The manifest records Git blob IDs and paths for a revision. Verification compares the manifest to the selected revision without checking it out.",padding=8).pack(fill="x")
     def generate(self):
         ref=self.ref.get().strip() or "HEAD"
@@ -236,7 +237,7 @@ class BranchDescriptionCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Load selected",command=self.load).pack(side="left",padx=3);ttk.Button(bar,text="Save description",command=self.save).pack(side="left");ttk.Button(bar,text="Clear description",command=self.clear).pack(side="left",padx=3)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=2);pane.add(b,weight=3)
         self.tree=ttk.Treeview(a,columns=("branch","description"),show="headings");self.tree.heading("branch",text="Branch");self.tree.heading("description",text="Description");self.tree.column("branch",width=280);self.tree.column("description",width=410);self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.load())
-        self.editor=tk.Text(b,wrap="word",undo=True,font=("Segoe UI",10));self.editor.pack(fill="both",expand=True)
+        self.editor=tk.Text(b,wrap="word",undo=True,font=ui_font(10));self.editor.pack(fill="both",expand=True)
         ttk.Label(self,text="Branch descriptions are local Git config metadata. They are not pushed with the branch unless separately documented.",padding=8).pack(fill="x")
     def refresh(self):
         branches=[x for x in git(self.repo,"for-each-ref","--format=%(refname:short)","refs/heads/").splitlines() if x];self.rows=[];self.tree.delete(*self.tree.get_children())
@@ -270,7 +271,7 @@ class SelectiveStashCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.message=tk.StringVar(value="Selective stash");self.keep_index=tk.BooleanVar();self.include_untracked=tk.BooleanVar()
         ttk.Entry(bar,textvariable=self.message).pack(side="left",fill="x",expand=True);ttk.Checkbutton(bar,text="Keep index",variable=self.keep_index).pack(side="left",padx=4);ttk.Checkbutton(bar,text="Include untracked",variable=self.include_untracked).pack(side="left");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left",padx=4);ttk.Button(bar,text="Stash selected",command=self.stash,style="Accent.TButton").pack(side="left")
         self.tree=ttk.Treeview(self,columns=("state","path"),show="headings",selectmode="extended");self.tree.heading("state",text="State");self.tree.heading("path",text="Changed path");self.tree.column("state",width=90);self.tree.column("path",width=920);self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=12,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="Only selected paths are sent to `git stash push -- <paths>`. Review staged changes carefully when using Keep index.",padding=8).pack(fill="x")
     def refresh(self):
         raw=git(self.repo,"status","--porcelain=v1");self.rows=[];self.tree.delete(*self.tree.get_children())

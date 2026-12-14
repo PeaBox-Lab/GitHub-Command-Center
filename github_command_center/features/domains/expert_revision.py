@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -11,7 +12,7 @@ class ConfigSnapshotCompareCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Git Config Snapshot Compare");self.geometry("1120x720");self.before=None;self._build();self.capture()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Capture baseline",command=self.capture).pack(side="left");ttk.Button(bar,text="Compare current",command=self.compare).pack(side="left",padx=3);ttk.Button(bar,text="Export comparison",command=self.export).pack(side="left");ttk.Button(bar,text="Open Config Center",command=lambda:GitConfigCenter(self,self.repo)).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Snapshots include scope and origin. Sensitive values may appear in Git config; review before exporting or sharing the report.",padding=8).pack(fill="x")
     def snapshot(self):
         raw=git(self.repo,"config","--list","--show-origin","--show-scope","--includes");return raw.splitlines()
@@ -40,7 +41,7 @@ class CommitFixupCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("hash","date","author","subject"),show="headings")
         for c,t,w in [("hash","Commit",100),("date","Date",110),("author","Author",190),("subject","Subject",650)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(self,height=13,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=13,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="Requires staged changes. Fixup/squash commits are intended for later autosquash rebase; amend rewrites HEAD and creates a safety branch first.",padding=8).pack(fill="x")
     def refresh(self):
         raw=git(self.repo,"log",f"-{int(self.limit.get())}","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%an%x1f%s");self.rows=[];self.tree.delete(*self.tree.get_children())
@@ -80,7 +81,7 @@ class TrackedFileFlagsCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for text,cmd in [("Refresh",self.refresh),("Set assume-unchanged",lambda:self.setflag("--assume-unchanged")),("Clear assume-unchanged",lambda:self.setflag("--no-assume-unchanged")),("Set skip-worktree",lambda:self.setflag("--skip-worktree")),("Clear skip-worktree",lambda:self.setflag("--no-skip-worktree"))]:ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
         self.tree=ttk.Treeview(self,columns=("flag","path"),show="headings",selectmode="extended");self.tree.heading("flag",text="Index flag");self.tree.heading("path",text="Tracked path");self.tree.column("flag",width=120);self.tree.column("path",width=900);self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=11,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=11,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="These flags are local index hints, not ignore rules. skip-worktree is primarily for sparse workflows; assume-unchanged is an optimization hint and can hide local modifications from normal status views.",padding=8).pack(fill="x")
     def refresh(self):
         raw=git(self.repo,"ls-files","-v");self.rows=[];self.tree.delete(*self.tree.get_children())
@@ -102,7 +103,7 @@ class RevisionWalkCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.spec=tk.StringVar(value="HEAD~20..HEAD");self.order=tk.StringVar(value="--topo-order");self.first=tk.BooleanVar();self.ancestry=tk.BooleanVar();self.boundary=tk.BooleanVar()
         ttk.Entry(bar,textvariable=self.spec).pack(side="left",fill="x",expand=True);ttk.Combobox(bar,textvariable=self.order,values=["--topo-order","--date-order","--author-date-order"],state="readonly",width=19).pack(side="left",padx=4);ttk.Checkbutton(bar,text="First parent",variable=self.first).pack(side="left");ttk.Checkbutton(bar,text="Ancestry path",variable=self.ancestry).pack(side="left",padx=3);ttk.Checkbutton(bar,text="Boundary",variable=self.boundary).pack(side="left");ttk.Button(bar,text="Run",command=self.run).pack(side="left",padx=4)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Revision walks help explain topology. Ancestry-path is meaningful for a commit range such as A..B.",padding=8).pack(fill="x")
     def run(self):
         args=["log","--graph","--decorate","--oneline",self.order.get()]
@@ -122,7 +123,7 @@ class GitShowBranchCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.refs=tk.StringVar(value="--all");self.more=tk.IntVar(value=20)
         ttk.Entry(bar,textvariable=self.refs).pack(side="left",fill="x",expand=True);ttk.Label(bar,text="More").pack(side="left",padx=(8,2));ttk.Spinbox(bar,from_=0,to=500,textvariable=self.more,width=7).pack(side="left")
         ttk.Button(bar,text="Run",command=self.run).pack(side="left",padx=4);ttk.Button(bar,text="Export",command=self.export).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Enter --all or space-separated refs. show-branch provides a compact topology comparison across multiple branch tips.",padding=8).pack(fill="x")
     def run(self):
         import shlex
@@ -141,7 +142,7 @@ class GitNameRevCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.objects=tk.StringVar(value="HEAD");self.tags=tk.BooleanVar();self.always=tk.BooleanVar(value=True)
         ttk.Entry(bar,textvariable=self.objects).pack(side="left",fill="x",expand=True);ttk.Checkbutton(bar,text="Tags only",variable=self.tags).pack(side="left",padx=4);ttk.Checkbutton(bar,text="Always",variable=self.always).pack(side="left");ttk.Button(bar,text="Resolve names",command=self.run).pack(side="left",padx=4);ttk.Button(bar,text="All reachable",command=self.all).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def args(self):
         import shlex
         args=["name-rev"]
@@ -168,7 +169,7 @@ class GitCountObjectsTrendCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("time","count","size","inpack","packs","sizepack","garbage"),show="headings")
         for c,t,w in [("time","Captured",180),("count","Loose",80),("size","Loose size",100),("inpack","In packs",90),("packs","Packs",70),("sizepack","Pack size",100),("garbage","Garbage",90)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=12,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def load(self):
         import json
         try:self.rows=json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
@@ -209,7 +210,7 @@ class GitVerifyRefCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Entry(bar,textvariable=self.ref).pack(side="left",fill="x",expand=True)
         for text,cmd in [("Inspect",self.inspect),("Peel to commit",self.peel),("Show symbolic ref",self.symbolic),("Reflog exists?",self.reflog)]:ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Read-only verification using rev-parse, show-ref and symbolic-ref. Useful before scripts or destructive operations that depend on an exact ref.",padding=8).pack(fill="x")
     def show(self,v):self.out.delete("1.0","end");self.out.insert("1.0",v)
     def inspect(self):
@@ -237,8 +238,8 @@ class GitCheckIgnoreBatchCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Test paths",command=self.test).pack(side="left");ttk.Button(top,text="Load untracked paths",command=self.untracked).pack(side="left",padx=3);ttk.Button(top,text="Open Ignore Studio",command=lambda:IgnoreAttributesStudio(self,self.repo)).pack(side="left")
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=2);pane.add(b,weight=3)
-        self.input=tk.Text(a,wrap="none",font=("Consolas",9));self.input.pack(fill="both",expand=True)
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.input=tk.Text(a,wrap="none",font=(FONT_MONO, 9));self.input.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="One repository-relative path per line. Verbose output identifies the ignore file, rule line, and matching pattern.",padding=8).pack(fill="x")
     def paths(self):return [x.strip() for x in self.input.get("1.0","end-1c").splitlines() if x.strip()]
     def untracked(self):

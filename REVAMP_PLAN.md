@@ -1,6 +1,6 @@
 # GCC Revamp Plan — clean, simple, usable
 
-**Status:** Iteration 5 shipped in v3.112.0 (2026-12-13)
+**Status:** Iteration 6 shipped in v3.113.0 (2026-12-14); owner-gated items remain
 **Constraint:** every current feature stays. This plan changes structure and
 presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
 
@@ -114,19 +114,24 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
   navigation-model modules (still referenced by their own tests),
   `ARCHITECTURE.md` rewrite (tracked in R6).
 
-### R6 — Platform & release hardening (parallel track, owner-gated)
-- Docker/Linux validation job (xvfb + Tk + fonts) mirroring CI; fail if GUI
-  tests skip. Extend macOS job beyond the current subset.
-- De-hardcode release workflow versions (derive from `__version__`), run
-  packaging gate before the build, execute ruff/bandit/pip-audit in the
-  release workflow, SBOM from wheel metadata.
-- Collapse shell async boilerplate behind one `run_background` helper;
-  split `cli.py` parser/reports; split Forge view behind its `build()` facade.
-- macOS packaging/notarization, code signing, PyPI/winget/Scoop/Homebrew
-  publication (needs maintainer accounts/certificates — see
-  `packaging/README.md`).
-- Exit: clean-venv install smokes all four entry points on Windows, Linux
-  (Docker/xvfb) and macOS.
+### R6 — Platform & release hardening (v3.113.0, owner-gated items excepted)
+- Release workflow: version derived from `__version__` (no hard-coded
+  artifact names), ruff/bandit/pip-audit actually executed, packaging gate
+  run **before** `python -m build` so its `dist/` cleanup can no longer
+  delete the wheel/sdist before attestation/upload. CI quality job
+  reordered the same way.
+- Shell async boilerplate collapsed behind `_run_background` (provider,
+  fleet, task-workspace, alerts, agent and MCP-audit runners share one
+  thread+queue delivery path; `run_git` keeps its distinct payload).
+- Domains font sweep completed (18 files to `ui_font`/`FONT_MONO`).
+- `ARCHITECTURE.md` rewritten: four UI generations, layering, invariants,
+  gate naming trap (`shell_lines` = `local_git_gui.py`).
+- Docker/Linux xvfb validation: image pulls and installs fine, but the
+  GUI pytest phase hung without output (>2h, terminated) — rerun bounded
+  with `-u` + `pytest-timeout --timeout=60` started in v3.113.0; the CI
+  xvfb job remains the reliable Linux gate until that lands.
+- Still owner-gated: push/tag, PyPI publication, code signing/notarization,
+  winget/Scoop/Homebrew submissions, `cli.py`/Forge splits.
 
 ## QA matrix (every iteration)
 

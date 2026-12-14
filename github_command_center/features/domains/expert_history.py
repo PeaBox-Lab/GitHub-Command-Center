@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -17,7 +18,7 @@ class MergeCommitRevertCenter(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("hash","date","author","parents","subject"),show="headings")
         for c,t,w in [("hash","Merge",100),("date","Date",110),("author","Author",170),("parents","Parents",190),("subject","Subject",510)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.inspect())
-        self.out=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.out=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
         ttk.Label(self,text="Mainline parent defines which side of the merge is retained. Review parent commits and preview carefully. A safety branch is created before revert.",padding=8).pack(fill="x")
     def load(self):
         raw=git(self.repo,"log","--all","--merges","-200","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%an%x1f%P%x1f%s");self.rows=[];self.tree.delete(*self.tree.get_children())
@@ -64,7 +65,7 @@ class DiffAlgorithmCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.left=tk.StringVar();self.right=tk.StringVar(value="HEAD");self.path=tk.StringVar();self.algorithm=tk.StringVar(value="histogram");self.words=tk.BooleanVar()
         ttk.Entry(bar,textvariable=self.left,width=20).pack(side="left");ttk.Entry(bar,textvariable=self.right,width=20).pack(side="left",padx=3);ttk.Entry(bar,textvariable=self.path).pack(side="left",fill="x",expand=True);ttk.Combobox(bar,textvariable=self.algorithm,values=["myers","minimal","patience","histogram"],state="readonly",width=12).pack(side="left",padx=3);ttk.Checkbutton(bar,text="Word diff",variable=self.words).pack(side="left");ttk.Button(bar,text="Run diff",command=self.run).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def run(self):
         args=["diff",f"--diff-algorithm={self.algorithm.get()}"]
         if self.words.get():args.append("--word-diff=plain")
@@ -85,7 +86,7 @@ class SubtreeCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.prefix=tk.StringVar(value="vendor/project");self.remote=tk.StringVar();self.ref=tk.StringVar(value="main");self.squash=tk.BooleanVar(value=True)
         ttk.Entry(bar,textvariable=self.prefix,width=25).pack(side="left");ttk.Entry(bar,textvariable=self.remote).pack(side="left",fill="x",expand=True,padx=4);ttk.Entry(bar,textvariable=self.ref,width=16).pack(side="left");ttk.Checkbutton(bar,text="Squash",variable=self.squash).pack(side="left",padx=4)
         for t,c in [("Add subtree",self.add),("Pull subtree",self.pull),("Push subtree",self.push),("Split branch",self.split)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Subtree operations can create commits. Commit or stash local changes first. Squash keeps imported history compact; non-squash preserves the subproject history.",padding=8).pack(fill="x")
     def clean(self):return git(self.repo,"status","--porcelain")=="Completed successfully."
     def args(self,verb):
@@ -115,7 +116,7 @@ class GitFilterRepoAdvisor(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.path=tk.StringVar();self.replacement=tk.StringVar();ttk.Entry(bar,textvariable=self.path).pack(side="left",fill="x",expand=True);ttk.Entry(bar,textvariable=self.replacement,width=28).pack(side="left",padx=4)
         for t,c in [("Analyze path history",self.analyze),("Check git-filter-repo",self.check_tool),("Generate command",self.generate)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="This center does not execute history rewriting. It produces evidence and a reviewable command because rewriting published history affects every clone and requires coordinated force-with-lease pushes.",padding=8,foreground="#b91c1c").pack(fill="x")
     def analyze(self):
         p=self.path.get().strip()
@@ -169,7 +170,7 @@ class GitRangeDiffCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Range-Diff Center");self.geometry("1160x740");self._build();self.run()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.old=tk.StringVar(value="main..HEAD~1");self.new=tk.StringVar(value="main..HEAD");ttk.Entry(bar,textvariable=self.old).pack(side="left",fill="x",expand=True);ttk.Entry(bar,textvariable=self.new).pack(side="left",fill="x",expand=True,padx=4);ttk.Button(bar,text="Compare series",command=self.run).pack(side="left");ttk.Button(bar,text="Export",command=self.export).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Use range-diff after rebase to compare the old patch series with the rewritten patch series. It compares changes, not only commit hashes.",padding=8).pack(fill="x")
     def run(self):
         try:self.report=git(self.repo,"range-diff",self.old.get().strip(),self.new.get().strip())
@@ -185,7 +186,7 @@ class RefspecLabCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Refspec Lab");self.geometry("1100x700");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.remote=tk.StringVar(value="origin");self.src=tk.StringVar(value="refs/heads/main");self.dst=tk.StringVar(value="refs/remotes/origin/main");ttk.Entry(bar,textvariable=self.remote,width=15).pack(side="left");ttk.Entry(bar,textvariable=self.src).pack(side="left",fill="x",expand=True,padx=3);ttk.Entry(bar,textvariable=self.dst).pack(side="left",fill="x",expand=True);ttk.Button(bar,text="Preview fetch",command=self.preview_fetch).pack(side="left",padx=3);ttk.Button(bar,text="Preview push",command=self.preview_push).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Previews use --dry-run. This center does not save custom refspecs automatically; use Git Configuration Center after reviewing the mapping.",padding=8).pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"config","--get-regexp",r"^remote\..*\.(fetch|push)$")
@@ -209,7 +210,7 @@ class GitNotesMergeCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.local=tk.StringVar(value="commits");self.other=tk.StringVar(value="refs/notes/review");self.strategy=tk.StringVar(value="cat_sort_uniq");ttk.Entry(bar,textvariable=self.local,width=20).pack(side="left");ttk.Entry(bar,textvariable=self.other).pack(side="left",fill="x",expand=True,padx=4);ttk.Combobox(bar,textvariable=self.strategy,values=["manual","ours","theirs","union","cat_sort_uniq"],state="readonly",width=15).pack(side="left")
         for t,c in [("Refresh",self.refresh),("Merge notes ref",self.merge),("Commit merge",lambda:self.control("--commit")),("Abort merge",lambda:self.control("--abort"))]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Notes merges affect only the selected notes ref, not commit IDs. Manual conflicts may require editing the notes merge worktree before commit/abort.",padding=8).pack(fill="x")
     def refresh(self):
         try:v=git(self.repo,"for-each-ref","--format=%(refname)%09%(objectname:short)%09%(subject)","refs/notes/")
@@ -233,7 +234,7 @@ class MergeStrategyLabCenter(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.target=tk.StringVar();self.strategy=tk.StringVar(value="ort");self.option=tk.StringVar(value="")
         ttk.Entry(bar,textvariable=self.target).pack(side="left",fill="x",expand=True);ttk.Combobox(bar,textvariable=self.strategy,values=["ort","recursive","resolve","octopus","ours","subtree"],state="readonly",width=12).pack(side="left",padx=4);ttk.Combobox(bar,textvariable=self.option,values=["","ours","theirs","patience","histogram","ignore-space-change","renormalize"],width=20).pack(side="left")
         ttk.Button(bar,text="Preview",command=self.preview).pack(side="left",padx=3);ttk.Button(bar,text="Perform no-commit merge",command=self.merge).pack(side="left");ttk.Button(bar,text="Abort",command=self.abort).pack(side="left",padx=3)
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Preview uses merge-base and merge-tree. A real merge uses --no-commit --no-ff so you can inspect before committing. Clean tree required.",padding=8).pack(fill="x")
     def preview(self):
         t=self.target.get().strip()
@@ -261,7 +262,7 @@ class ConfigIncludeCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Git Config Include Inspector");self.geometry("1080x700");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Open Git Configuration",command=lambda:GitConfigCenter(self,self.repo)).pack(side="left",padx=3);ttk.Button(bar,text="Export",command=self.export).pack(side="left")
-        self.out=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         try:incs=git(self.repo,"config","--show-origin","--show-scope","--get-regexp",r"^(include\.path|includeIf\..*\.path)$")
         except HANDLED_EXCEPTIONS as e:incs="No include rules found or Git returned:\n"+str(e)

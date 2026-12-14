@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -17,7 +18,7 @@ class UnifiedRefBrowser(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("type","name","hash","date","subject"),show="headings")
         for c,t,w in [("type","Type",110),("name","Reference",360),("hash","Commit",100),("date","Date",120),("subject","Subject",480)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.details())
-        self.text=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
+        self.text=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
     def kind(self,name):
         if name.startswith("refs/heads/"):return "Local branch"
         if name.startswith("refs/remotes/"):return "Remote branch"
@@ -86,9 +87,9 @@ class RepositoryHistoryBrowser(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.ref=tk.StringVar(value="HEAD");ttk.Entry(top,textvariable=self.ref,width=30).pack(side="left");ttk.Button(top,text="Load ref",command=self.load_tree).pack(side="left",padx=3);ttk.Button(top,text="Export selected file",command=self.export_file).pack(side="left");ttk.Button(top,text="Open commit inspector",command=lambda:CommitInspector(self,self.repo)).pack(side="left",padx=3)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);middle=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=2);pane.add(middle,weight=3);pane.add(right,weight=5)
-        ttk.Label(left,text="Recent commits",font=("Segoe UI Semibold",10)).pack(anchor="w");self.commits=tk.Listbox(left,font=("Consolas",9));self.commits.pack(fill="both",expand=True);self.commits.bind("<<ListboxSelect>>",lambda e:self.select_commit())
-        ttk.Label(middle,text="Repository tree",font=("Segoe UI Semibold",10)).pack(anchor="w");self.tree=ttk.Treeview(middle,columns=("type","size"),show="tree headings");self.tree.heading("#0",text="Path");self.tree.heading("type",text="Type");self.tree.heading("size",text="Size");self.tree.column("#0",width=360);self.tree.column("type",width=80);self.tree.column("size",width=90);self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewOpen>>",lambda e:self.expand());self.tree.bind("<<TreeviewSelect>>",lambda e:self.open_selected())
-        ttk.Label(right,text="Historical file content",font=("Segoe UI Semibold",10)).pack(anchor="w");self.content=tk.Text(right,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.content.pack(fill="both",expand=True)
+        ttk.Label(left,text="Recent commits",font=ui_font(10, semibold=True)).pack(anchor="w");self.commits=tk.Listbox(left,font=(FONT_MONO, 9));self.commits.pack(fill="both",expand=True);self.commits.bind("<<ListboxSelect>>",lambda e:self.select_commit())
+        ttk.Label(middle,text="Repository tree",font=ui_font(10, semibold=True)).pack(anchor="w");self.tree=ttk.Treeview(middle,columns=("type","size"),show="tree headings");self.tree.heading("#0",text="Path");self.tree.heading("type",text="Type");self.tree.heading("size",text="Size");self.tree.column("#0",width=360);self.tree.column("type",width=80);self.tree.column("size",width=90);self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewOpen>>",lambda e:self.expand());self.tree.bind("<<TreeviewSelect>>",lambda e:self.open_selected())
+        ttk.Label(right,text="Historical file content",font=ui_font(10, semibold=True)).pack(anchor="w");self.content=tk.Text(right,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.content.pack(fill="both",expand=True)
     def load_commits(self):
         raw=git(self.repo,"log","-150","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%s");self.rows=[];self.commits.delete(0,"end")
         for line in raw.splitlines():
@@ -159,10 +160,10 @@ class SparseCheckoutCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Enable cone mode",self.enable),("Apply selected folders",self.apply),("Add folder",self.add),("Disable sparse checkout",self.disable)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);l=ttk.Frame(pane);r=ttk.Frame(pane);pane.add(l,weight=2);pane.add(r,weight=3)
-        ttk.Label(l,text="Top-level repository folders",font=("Segoe UI Semibold",10)).pack(anchor="w",pady=4)
-        self.folders=tk.Listbox(l,selectmode="extended",font=("Consolas",9));self.folders.pack(fill="both",expand=True)
-        ttk.Label(r,text="Current sparse-checkout configuration",font=("Segoe UI Semibold",10)).pack(anchor="w",pady=4)
-        self.text=tk.Text(r,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
+        ttk.Label(l,text="Top-level repository folders",font=ui_font(10, semibold=True)).pack(anchor="w",pady=4)
+        self.folders=tk.Listbox(l,selectmode="extended",font=(FONT_MONO, 9));self.folders.pack(fill="both",expand=True)
+        ttk.Label(r,text="Current sparse-checkout configuration",font=ui_font(10, semibold=True)).pack(anchor="w",pady=4)
+        self.text=tk.Text(r,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
         ttk.Label(self,text="Sparse checkout changes which tracked paths are materialized locally. Commit or stash local changes before changing the sparse specification.",padding=8).pack(fill="x")
     def clean(self):return git(self.repo,"status","--porcelain")=="Completed successfully."
     def refresh(self):
@@ -208,8 +209,8 @@ class GitNotesCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.ref=tk.StringVar(value="refs/notes/commits");ttk.Entry(top,textvariable=self.ref,width=28).pack(side="left")
         for t,c in [("Load commits",self.load_commits),("Load note",self.load_note),("Save note",self.save_note),("Delete note",self.delete_note),("Push notes ref",self.push_notes)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);l=ttk.Frame(pane);r=ttk.Frame(pane);pane.add(l,weight=2);pane.add(r,weight=3)
-        self.list=tk.Listbox(l,font=("Consolas",9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.load_note())
-        self.note=tk.Text(r,wrap="word",undo=True,font=("Segoe UI",10));self.note.pack(fill="both",expand=True)
+        self.list=tk.Listbox(l,font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True);self.list.bind("<<ListboxSelect>>",lambda e:self.load_note())
+        self.note=tk.Text(r,wrap="word",undo=True,font=ui_font(10));self.note.pack(fill="both",expand=True)
         ttk.Label(self,text="Git notes do not rewrite commits. Notes are stored in a separate ref and are not pushed unless you explicitly push that notes ref.",padding=8).pack(fill="x")
     def notes_name(self):return self.ref.get().replace("refs/notes/","") if self.ref.get().startswith("refs/notes/") else self.ref.get()
     def load_commits(self):
@@ -251,7 +252,7 @@ class DiffMergeToolCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.tool=tk.StringVar(value="VS Code");ttk.Combobox(top,textvariable=self.tool,values=list(self.TOOLS),state="readonly",width=20).pack(side="left")
         for t,c in [("Configure repository",self.configure),("Launch difftool",self.difftool),("Launch mergetool",self.mergetool),("Refresh",self.refresh)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         self.path=tk.StringVar();ttk.Entry(top,textvariable=self.path).pack(side="left",fill="x",expand=True,padx=4);ttk.Button(top,text="Diff selected path",command=self.diff_path).pack(side="left")
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         def cfg(k):
             try:return git(self.repo,"config","--get",k)
@@ -283,7 +284,7 @@ class RerereCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");
         for text,cmd in [("Refresh",self.refresh),("Enable rerere",self.enable),("Enable autoupdate",self.autoupdate),("Run rerere",self.run_rerere),("Forget selected paths",self.forget),("Clear cache",self.clear)]:ttk.Button(top,text=text,command=cmd).pack(side="left",padx=2)
         self.path=tk.StringVar();ttk.Entry(top,textvariable=self.path).pack(side="left",fill="x",expand=True,padx=5)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="rerere records conflict resolutions so Git can reuse them later. Clear/forget only affects the resolution cache, not commits.",padding=8).pack(fill="x")
     def cfg(self,key):
         try:return git(self.repo,"config","--get",key)

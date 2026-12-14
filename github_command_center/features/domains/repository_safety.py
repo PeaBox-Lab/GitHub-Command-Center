@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -14,9 +15,9 @@ class IgnoreAttributesStudio(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.path=tk.StringVar();ttk.Entry(top,textvariable=self.path).pack(side="left",fill="x",expand=True)
         for text,cmd in [("Test ignore",self.test_ignore),("Check attributes",self.check_attr),("Save files",self.save),("Add Python defaults",self.python_defaults),("Add binary defaults",self.binary_defaults)]:ttk.Button(top,text=text,command=cmd).pack(side="left",padx=2)
         nb=ttk.Notebook(self);nb.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(nb);b=ttk.Frame(nb);c=ttk.Frame(nb);nb.add(a,text=".gitignore");nb.add(b,text=".gitattributes");nb.add(c,text="Test results")
-        self.ignore=tk.Text(a,wrap="none",undo=True,font=("Consolas",9));self.ignore.pack(fill="both",expand=True)
-        self.attrs=tk.Text(b,wrap="none",undo=True,font=("Consolas",9));self.attrs.pack(fill="both",expand=True)
-        self.out=tk.Text(c,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
+        self.ignore=tk.Text(a,wrap="none",undo=True,font=(FONT_MONO, 9));self.ignore.pack(fill="both",expand=True)
+        self.attrs=tk.Text(b,wrap="none",undo=True,font=(FONT_MONO, 9));self.attrs.pack(fill="both",expand=True)
+        self.out=tk.Text(c,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True)
     def load(self):
         for widget,name in ((self.ignore,".gitignore"),(self.attrs,".gitattributes")):
             p=Path(self.repo)/name;widget.delete("1.0","end");widget.insert("1.0",p.read_text(encoding="utf-8",errors="replace") if p.exists() else "")
@@ -91,7 +92,7 @@ class RepositoryDoctor(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Doctor");self.geometry("1120x760");self._build();self.run()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Run diagnosis",command=self.run).pack(side="left");ttk.Button(top,text="Export report",command=self.export).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*a):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS as e:return "ERROR: "+str(e)
@@ -126,7 +127,7 @@ class TagReleaseAuditCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("tag","type","target","date","remote"),show="headings")
         for c,t,w in [("tag","Tag",270),("type","Type",100),("target","Target",110),("date","Tagger/commit date",170),("remote","On origin",100)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
         remote=set()
         try:
@@ -161,7 +162,7 @@ class StashManagerPro(tk.Toplevel):
         self.tree=ttk.Treeview(a,columns=("stash","date","branch","message"),show="headings")
         for c,t,w in [("stash","Stash",100),("date","Date",170),("branch","Branch/context",230),("message","Message",600)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True);self.tree.bind("<<TreeviewSelect>>",lambda e:self.details())
-        self.text=tk.Text(b,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
+        self.text=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True)
     def refresh(self):
         raw=git(self.repo,"stash","list","--date=iso-strict","--format=%gd%x1f%cd%x1f%gs");self.rows=[];self.tree.delete(*self.tree.get_children())
         for line in raw.splitlines():
@@ -205,7 +206,7 @@ class CleanPreviewCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Safe Clean Center");self.geometry("1000x660");self.include_ignored=tk.BooleanVar();self.directories=tk.BooleanVar(value=True);self._build();self.preview()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Checkbutton(top,text="Include directories",variable=self.directories,command=self.preview).pack(side="left");ttk.Checkbutton(top,text="Include ignored files",variable=self.include_ignored,command=self.preview).pack(side="left",padx=8);ttk.Button(top,text="Refresh preview",command=self.preview).pack(side="left");ttk.Button(top,text="Clean previewed items",command=self.clean).pack(side="right")
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Cleaning cannot be undone by Git. Ignored files are excluded by default and require an extra typed confirmation when included.",padding=8).pack(fill="x")
     def args(self,dry=True):
         args=["clean",f"-{'n' if dry else 'f'}"]
@@ -231,7 +232,7 @@ class RepositorySizeCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Size Explorer");self.geometry("1120x740");self._build();self.analyze()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Analyze",command=self.analyze).pack(side="left");ttk.Button(top,text="Export report",command=self.export).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def analyze(self):
         import os
         root=Path(self.repo);gitdir=root/".git";tracked=git(self.repo,"ls-files").splitlines();largest=[]
@@ -263,7 +264,7 @@ class ForcePushSafetyCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Force-with-Lease Safety Center");self.geometry("1050x690");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(top,text="Fetch origin",command=self.fetch).pack(side="left",padx=3);ttk.Button(top,text="Push with lease",command=self.push).pack(side="left")
-        self.out=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="This center deliberately does not expose plain --force. Use only after intentional rebase/amend and after reviewing divergence.",padding=8,foreground="#b91c1c").pack(fill="x")
     def snapshot(self):
         b=git(self.repo,"branch","--show-current")

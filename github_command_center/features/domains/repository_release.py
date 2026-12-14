@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -13,8 +14,8 @@ class CherryPickQueueCenter(tk.Toplevel):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.ref=tk.StringVar(value="--all");ttk.Entry(top,textvariable=self.ref,width=24).pack(side="left")
         for t,c in [("Load commits",self.load),("Add selected",self.add),("Remove",self.remove),("Move up",lambda:self.move(-1)),("Move down",lambda:self.move(1)),("Execute queue",self.execute),("Continue",lambda:self.control("--continue")),("Abort",lambda:self.control("--abort"))]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(pane);b=ttk.Frame(pane);pane.add(a,weight=3);pane.add(b,weight=2)
-        ttk.Label(a,text="Available commits",font=("Segoe UI Semibold",10)).pack(anchor="w");self.available=tk.Listbox(a,font=("Consolas",9));self.available.pack(fill="both",expand=True)
-        ttk.Label(b,text="Ordered queue",font=("Segoe UI Semibold",10)).pack(anchor="w");self.queued=tk.Listbox(b,font=("Consolas",9));self.queued.pack(fill="both",expand=True)
+        ttk.Label(a,text="Available commits",font=ui_font(10, semibold=True)).pack(anchor="w");self.available=tk.Listbox(a,font=(FONT_MONO, 9));self.available.pack(fill="both",expand=True)
+        ttk.Label(b,text="Ordered queue",font=ui_font(10, semibold=True)).pack(anchor="w");self.queued=tk.Listbox(b,font=(FONT_MONO, 9));self.queued.pack(fill="both",expand=True)
         ttk.Label(self,text="A timestamped pre-cherry-pick backup branch is created before execution. The queue stops on the first conflict.",padding=8).pack(fill="x")
     def load(self):
         args=["log","-250","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%s"]
@@ -57,8 +58,8 @@ class ReleaseAssetIntegrityCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Add assets",self.add),("Clear",self.clear),("Generate SHA256SUMS",self.generate),("Verify manifest",self.verify)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.list=tk.Listbox(self,font=("Consolas",9));self.list.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=15,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.list=tk.Listbox(self,font=(FONT_MONO, 9));self.list.pack(fill="both",expand=True,padx=8,pady=5)
+        self.out=tk.Text(self,height=15,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def add(self):
         for p in filedialog.askopenfilenames(parent=self):
             if p not in self.files:self.files.append(p)
@@ -97,7 +98,7 @@ class LocalReleaseArchiveCenter(tk.Toplevel):
         f=ttk.Frame(self,padding=14);f.pack(fill="both",expand=True);ttk.Label(f,text="Version/tag").grid(row=0,column=0,sticky="w");ttk.Entry(f,textvariable=self.version).grid(row=0,column=1,sticky="ew",padx=8);f.columnconfigure(1,weight=1)
         ttk.Label(f,text="Creates source ZIP, full Git bundle, SHA256SUMS, release notes copy and metadata in a new local folder.",wraplength=760).grid(row=1,column=0,columnspan=2,sticky="w",pady=10)
         ttk.Button(f,text="Build local release archive",command=self.build,style="Accent.TButton").grid(row=2,column=1,sticky="e",pady=8)
-        self.out=tk.Text(f,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=2,sticky="nsew");f.rowconfigure(3,weight=1)
+        self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=2,sticky="nsew");f.rowconfigure(3,weight=1)
     def build(self):
         import json,hashlib,datetime,shutil
         version=self.version.get().strip()
@@ -131,7 +132,7 @@ class CommitSignatureAuditCenter(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("hash","date","author","sig","subject"),show="headings")
         for c,t,w in [("hash","Commit",100),("date","Date",110),("author","Author",190),("sig","Signature",115),("subject","Subject",570)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8));self.tree.bind("<<TreeviewSelect>>",lambda e:self.details())
+        self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8));self.tree.bind("<<TreeviewSelect>>",lambda e:self.details())
     def refresh(self):
         n=max(10,int(self.limit.get()));raw=git(self.repo,"log",f"-{n}","--date=short","--pretty=format:%H%x1f%h%x1f%ad%x1f%an%x1f%G?%x1f%s");self.rows=[];self.tree.delete(*self.tree.get_children())
         labels={"G":"Good","B":"Bad","U":"Good/unknown trust","X":"Expired","Y":"Expired key","R":"Revoked key","E":"Cannot check","N":"Unsigned"}
@@ -159,7 +160,7 @@ class ReleaseCompareCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.old=tk.StringVar();self.new=tk.StringVar(value="HEAD");self.oldbox=ttk.Combobox(top,textvariable=self.old,width=26);self.newbox=ttk.Combobox(top,textvariable=self.new,width=26);self.oldbox.pack(side="left");self.newbox.pack(side="left",padx=4);ttk.Button(top,text="Compare",command=self.compare).pack(side="left");ttk.Button(top,text="Export Markdown",command=self.export).pack(side="left",padx=3)
         nb=ttk.Notebook(self);nb.pack(fill="both",expand=True,padx=8,pady=5);a=ttk.Frame(nb);b=ttk.Frame(nb);c=ttk.Frame(nb);nb.add(a,text="Summary");nb.add(b,text="Commits");nb.add(c,text="Files")
-        self.summary=tk.Text(a,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True);self.commits=tk.Text(b,wrap="none",font=("Consolas",9));self.commits.pack(fill="both",expand=True);self.files=tk.Text(c,wrap="none",font=("Consolas",9));self.files.pack(fill="both",expand=True)
+        self.summary=tk.Text(a,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.summary.pack(fill="both",expand=True);self.commits=tk.Text(b,wrap="none",font=(FONT_MONO, 9));self.commits.pack(fill="both",expand=True);self.files=tk.Text(c,wrap="none",font=(FONT_MONO, 9));self.files.pack(fill="both",expand=True)
     def load_refs(self):
         raw=git(self.repo,"tag","--sort=-version:refname");tags=[x for x in raw.splitlines() if x and x!="Completed successfully."];vals=tags+["HEAD"];self.oldbox["values"]=vals;self.newbox["values"]=vals
         if tags:self.old.set(tags[1] if len(tags)>1 else tags[0]);self.new.set(tags[0])
@@ -186,7 +187,7 @@ class SafeDeleteBranchWizard(tk.Toplevel):
         self.tree=ttk.Treeview(self,columns=("branch","merged","worktree","upstream","ahead","behind"),show="headings")
         for c,t,w in [("branch","Branch",280),("merged","Merged",80),("worktree","In worktree",100),("upstream","Upstream",270),("ahead","Ahead",70),("behind","Behind",70)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
-        self.out=tk.Text(self,height=10,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8));self.tree.bind("<<TreeviewSelect>>",lambda e:self.assess())
+        self.out=tk.Text(self,height=10,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8));self.tree.bind("<<TreeviewSelect>>",lambda e:self.assess())
     def refresh(self):
         current=git(self.repo,"branch","--show-current");merged=set(x.strip().lstrip("* ") for x in git(self.repo,"branch","--merged").splitlines());wt=git(self.repo,"worktree","list","--porcelain");used={x.replace("branch refs/heads/","",1) for x in wt.splitlines() if x.startswith("branch refs/heads/")};raw=git(self.repo,"for-each-ref","--format=%(refname:short)%09%(upstream:short)","refs/heads/");self.rows=[];self.tree.delete(*self.tree.get_children())
         for line in raw.splitlines():
@@ -222,7 +223,7 @@ class PullRebaseAdvisor(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Fetch + analyze",self.refresh),("Fast-forward pull",self.ff),("Rebase onto upstream",self.rebase),("Merge upstream",self.merge)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="The advisor never chooses a history-changing strategy silently. Rebase creates a timestamped safety branch first.",padding=8).pack(fill="x")
     def state(self):
         b=git(self.repo,"branch","--show-current");u=git(self.repo,"rev-parse","--abbrev-ref","--symbolic-full-name","@{u}");a=git(self.repo,"rev-list","--count",f"{u}..HEAD");d=git(self.repo,"rev-list","--count",f"HEAD..{u}");return b,u,a,d

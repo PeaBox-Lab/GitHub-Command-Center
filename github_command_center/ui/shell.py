@@ -622,6 +622,27 @@ class CommandCenterApp(tk.Tk):
             raise RuntimeError(f"{args[0]} failed: {detail}")
         return (process.stdout or "").strip()
 
+    def _run_background(self, kind: str, work: Callable[[], object], on_done: Callable | None, *, default=None) -> None:
+        """Run ``work`` off the Tk thread and post ``(on_done, result)`` back.
+
+        Every provider/agent/fleet operation shares this shape; the poll
+        loop dispatches by ``kind``. Failures are delivered, never raised
+        on the worker thread.
+        """
+
+        def runner():
+            result = default
+            error = "Unexpected error"
+            try:
+                result = work()
+                error = None
+            except HANDLED_EXCEPTIONS as exc:
+                error = str(exc)
+            finally:
+                self._events.put((kind, (on_done, result), "", error))
+
+        threading.Thread(target=runner, daemon=True).start()
+
     def run_provider_call(self, provider, method: str, on_done: Callable, *args) -> None:
         """Run a forge call off the Tk thread and deliver rows back safely.
 
@@ -629,19 +650,12 @@ class CommandCenterApp(tk.Tk):
         refresh froze the shell while a CLI waited for authentication or a
         slow server, which made every sidebar button look broken.
         """
-
-        def work():
-            rows: list = []
-            error = "Unexpected error"
-            try:
-                rows = getattr(provider, method)(*args)
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("provider", (on_done, rows), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background(
+            "provider",
+            lambda: getattr(provider, method)(*args),
+            on_done,
+            default=[],
+        )
 
     def run_fleet_operation(
         self,
@@ -654,25 +668,13 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Run a reviewed fleet plan off the Tk thread, then post its report."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = self.fleet.run(
-                    operation,
-                    repositories,
-                    dry_run=dry_run,
-                    branch=branch,
-                    argument=argument,
-                )
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("fleet", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background(
+            "fleet",
+            lambda: self.fleet.run(
+                operation, repositories, dry_run=dry_run, branch=branch, argument=argument
+            ),
+            on_done,
+        )
 
     def run_task_workspace(
         self,
@@ -680,37 +682,15 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Plan or create a task workspace off the Tk thread."""
-
-        def work():
-            result = None
-            error = "Unexpected error"
-            try:
-                result = action()
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("task-workspace", (on_done, result), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background("task-workspace", action, on_done)
 
     def run_forge_alerts(self, on_done: Callable, *, limit: int = 25) -> None:
         """Collect forge alerts only when asked, off the Tk thread."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = self.alerts.collect(
-                    self.providers.available_forges(), limit=limit
-                )
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("alerts", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background(
+            "alerts",
+            lambda: self.alerts.collect(self.providers.available_forges(), limit=limit),
+            on_done,
+        )
 
     def run_agent_scan(
         self,
@@ -718,19 +698,7 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Scan local agent configuration off the Tk thread."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = action()
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("agent-scan", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background("agent-scan", action, on_done)
 
     def run_agent_analysis(
         self,
@@ -738,19 +706,7 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Analyze local commit attribution off the Tk thread."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = action()
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("agent-analysis", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background("agent-analysis", action, on_done)
 
     def run_agent_session_scan(
         self,
@@ -758,19 +714,7 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Read local agent logs off the Tk thread."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = action()
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("agent-session-scan", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background("agent-session-scan", action, on_done)
 
     def run_mcp_audit_read(
         self,
@@ -778,19 +722,7 @@ class CommandCenterApp(tk.Tk):
         on_done: Callable | None = None,
     ) -> None:
         """Read the local MCP audit log off the Tk thread."""
-
-        def work():
-            report = None
-            error = "Unexpected error"
-            try:
-                report = action()
-                error = None
-            except HANDLED_EXCEPTIONS as exc:
-                error = str(exc)
-            finally:
-                self._events.put(("mcp-audit", (on_done, report), "", error))
-
-        threading.Thread(target=work, daemon=True).start()
+        self._run_background("mcp-audit", action, on_done)
 
     @staticmethod
     def has_external(name: str) -> bool:

@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -57,7 +58,7 @@ class ProjectSnapshotCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Project Snapshot");self.geometry("1050x720");self._build();self.generate()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Regenerate",command=self.generate).pack(side="left");ttk.Button(top,text="Export Markdown",command=self.export).pack(side="left",padx=3);ttk.Button(top,text="Copy",command=self.copy).pack(side="left")
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*args):
         try:return git(self.repo,*args)
         except HANDLED_EXCEPTIONS as e:return "Unavailable: "+str(e)
@@ -81,7 +82,7 @@ class PatchCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Export working diff",self.export_working),("Export staged diff",self.export_staged),("Create patch series",self.format_patch),("Inspect patch",self.inspect_patch),("Apply patch",self.apply_patch),("Apply mailbox",self.apply_mailbox)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         self.text.insert("1.0","Patch Center\n\nExport normal or staged changes as .patch files, create a format-patch series from commits, inspect/check a patch before applying it, or apply email-style patches with git am.\n")
     def save_diff(self,staged):
         p=filedialog.asksaveasfilename(parent=self,defaultextension=".patch",initialfile="staged.patch" if staged else "working-tree.patch",filetypes=[("Patch","*.patch"),("All files","*")])
@@ -131,7 +132,7 @@ class BisectCenter(tk.Toplevel):
         self.good=tk.StringVar();self.bad=tk.StringVar(value="HEAD")
         ttk.Label(top,text="Known good ref").pack(side="left");ttk.Entry(top,textvariable=self.good,width=22).pack(side="left",padx=3);ttk.Label(top,text="Known bad ref").pack(side="left");ttk.Entry(top,textvariable=self.bad,width=22).pack(side="left",padx=3)
         for t,c in [("Start",self.start),("Mark good",lambda:self.mark("good")),("Mark bad",lambda:self.mark("bad")),("Skip",lambda:self.mark("skip")),("Reset",self.reset)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def status(self):
         try:return git(self.repo,"status","--short","--branch")+"\n\nCurrent commit:\n"+git(self.repo,"show","-s","--date=short","--pretty=format:%H%n%ad%n%an%n%s","HEAD")
         except HANDLED_EXCEPTIONS as e:return str(e)
@@ -158,7 +159,7 @@ class TaskCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");self.entry=tk.StringVar();ttk.Entry(top,textvariable=self.entry).pack(side="left",fill="x",expand=True)
         ttk.Button(top,text="Add task",command=self.add).pack(side="left",padx=3);ttk.Button(top,text="Toggle done",command=self.toggle).pack(side="left");ttk.Button(top,text="Delete",command=self.delete).pack(side="left",padx=3);ttk.Button(top,text="Save",command=self.save).pack(side="left")
-        self.list=tk.Listbox(self,font=("Segoe UI",10),selectmode="extended");self.list.pack(fill="both",expand=True,padx=8,pady=5)
+        self.list=tk.Listbox(self,font=ui_font(10),selectmode="extended");self.list.pack(fill="both",expand=True,padx=8,pady=5)
         ttk.Label(self,text="Tasks are private to this local clone and stored under .git/gccc-tasks.txt.",padding=8).pack(fill="x")
     def load(self):
         self.tasks=[]
@@ -187,7 +188,7 @@ class ArchiveCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Export HEAD ZIP",self.head_zip),("Create Git bundle",self.bundle),("Export snapshot",self.snapshot),("Export support pack",self.support_pack)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
         self.text.insert("1.0","Archive & Handover Center\n\nHEAD ZIP creates clean source without .git. Git bundle preserves repository history and refs. Snapshot exports a readable project handover. Support pack combines diagnostics, git status and environment information without including your GitHub token.")
     def head_zip(self):
         p=filedialog.asksaveasfilename(parent=self,defaultextension=".zip",initialfile=Path(self.repo).name+"-HEAD.zip")
@@ -214,8 +215,8 @@ class CommandPalette(tk.Toplevel):
     """Searchable launcher that keeps the Local Git toolbar usable as features grow."""
     def __init__(self,parent,repo):
         super().__init__(parent);self.repo=repo;self.title("Command Palette");self.geometry("760x620");self.transient(parent)
-        self.q=tk.StringVar();e=ttk.Entry(self,textvariable=self.q,font=("Segoe UI",12));e.pack(fill="x",padx=10,pady=10);e.bind("<KeyRelease>",lambda x:self.render());e.bind("<Return>",lambda x:self.launch());e.focus_set()
-        self.list=tk.Listbox(self,font=("Segoe UI",10));self.list.pack(fill="both",expand=True,padx=10,pady=(0,10));self.list.bind("<Double-1>",lambda x:self.launch())
+        self.q=tk.StringVar();e=ttk.Entry(self,textvariable=self.q,font=ui_font(12));e.pack(fill="x",padx=10,pady=10);e.bind("<KeyRelease>",lambda x:self.render());e.bind("<Return>",lambda x:self.launch());e.focus_set()
+        self.list=tk.Listbox(self,font=ui_font(10));self.list.pack(fill="both",expand=True,padx=10,pady=(0,10));self.list.bind("<Double-1>",lambda x:self.launch())
         self.commands=[
             ("Visual commit history",lambda:CommitGraphWindow(self,repo),"history graph branches"),("Resolve merge conflicts",lambda:ConflictResolver(self,repo),"merge conflicts ours theirs"),
             ("Advanced Git operations",lambda:AdvancedGitWindow(self,repo),"rebase cherry-pick reset ignore"),("Release Center",lambda:ReleasePublishCenterV2(self,repo),"release tag assets bundle"),

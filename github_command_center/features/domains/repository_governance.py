@@ -1,3 +1,4 @@
+from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
 import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
 from pathlib import Path
@@ -11,7 +12,7 @@ class DetachedHeadRecoveryCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Detached HEAD Recovery");self.geometry("1000x660");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(top,text="Create branch here",command=self.branch).pack(side="left",padx=3);ttk.Button(top,text="Switch to default branch",command=self.default).pack(side="left")
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         b=git(self.repo,"branch","--show-current");head=git(self.repo,"rev-parse","HEAD");desc=git(self.repo,"show","-s","--date=iso-strict","--pretty=fuller","HEAD");detached=not bool(b)
         v=f"DETACHED HEAD STATUS\n{'='*72}\nDetached: {'Yes' if detached else 'No'}\nCurrent branch: {b or '(none)'}\nHEAD: {head}\n\n{desc}\n\n"+("Create a branch here before switching away if this commit/work should be retained." if detached else "Repository is attached to a normal branch.")
@@ -36,7 +37,7 @@ class RepositoryStateExportCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository State Export");self.geometry("1050x700");self._build();self.refresh()
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x");ttk.Button(top,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(top,text="Export JSON",command=self.export_json).pack(side="left",padx=3);ttk.Button(top,text="Export Markdown",command=self.export_md).pack(side="left")
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*a):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS:return ""
@@ -60,7 +61,7 @@ class RepositoryRulesCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Rules Audit");self.geometry("1100x720");self._build();self.refresh()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Export",command=self.export).pack(side="left",padx=4)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         checks=[]
         for f in ("README.md","CHANGELOG.md","LICENSE","SECURITY.md","CONTRIBUTING.md",".gitignore",".gitattributes"):
@@ -82,7 +83,7 @@ class CommitRangeExporter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.base=tk.StringVar(value="HEAD~5");self.tip=tk.StringVar(value="HEAD");ttk.Entry(bar,textvariable=self.base,width=22).pack(side="left");ttk.Entry(bar,textvariable=self.tip,width=22).pack(side="left",padx=4)
         for t,c in [("Preview",self.preview),("Patch series",self.patches),("Bundle",self.bundle),("Markdown",self.markdown)]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def spec(self):return f"{self.base.get().strip()}..{self.tip.get().strip()}"
     def preview(self):
         try:self.report=git(self.repo,"log","--reverse","--date=short","--pretty=format:%h%x09%ad%x09%an%x09%s",self.spec())
@@ -109,7 +110,7 @@ class RepositoryOnboardingCenter(tk.Toplevel):
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Create missing basics",self.create_basics),("Initialize Git",self.init_git),("Open Rules Audit",lambda:RepositoryRulesCenter(self,self.repo))]:ttk.Button(bar,text=t,command=c).pack(side="left",padx=2)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
         root=Path(self.repo);checks=[]
         for name in (".git","README.md","CHANGELOG.md","LICENSE","SECURITY.md","CONTRIBUTING.md",".gitignore",".gitattributes"):
@@ -144,7 +145,7 @@ class RepositoryAuditPackCenter(tk.Toplevel):
         super().__init__(parent);self.repo=repo;self.title("Repository Audit Pack");self.geometry("1100x740");self._build();self.generate()
     def _build(self):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Regenerate",command=self.generate).pack(side="left");ttk.Button(bar,text="Export Markdown",command=self.export).pack(side="left",padx=3)
-        self.text=tk.Text(self,wrap="word",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
+        self.text=tk.Text(self,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def safe(self,*a):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS as e:return f"Unavailable: {e}"
@@ -164,7 +165,7 @@ class BackupBranchManager(tk.Toplevel):
         bar=ttk.Frame(self,padding=8);bar.pack(fill="x");ttk.Button(bar,text="Refresh",command=self.refresh).pack(side="left");ttk.Button(bar,text="Inspect",command=self.inspect).pack(side="left",padx=3);ttk.Button(bar,text="Delete selected",command=self.delete).pack(side="left")
         self.tree=ttk.Treeview(self,columns=("branch","date","hash","subject"),show="headings")
         for c,t,w in [("branch","Safety branch",390),("date","Date",130),("hash","Commit",100),("subject","Subject",430)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
-        self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.out=tk.Text(self,height=12,wrap="none",font=("Consolas",9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
+        self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.out=tk.Text(self,height=12,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.pack(fill="both",expand=True,padx=8,pady=(0,8))
         ttk.Label(self,text="Only gccc-backup/* branches are shown. Delete uses normal git branch -d and will refuse unmerged safety branches.",padding=8).pack(fill="x")
     def refresh(self):
         raw=git(self.repo,"for-each-ref","--sort=-committerdate","--format=%(refname:short)%09%(committerdate:short)%09%(objectname:short)%09%(subject)","refs/heads/gccc-backup/");self.rows=[];self.tree.delete(*self.tree.get_children())

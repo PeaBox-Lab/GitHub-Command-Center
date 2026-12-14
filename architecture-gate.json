@@ -1,10 +1,10 @@
 {
-  "version": "3.112.0",
+  "version": "3.113.0",
   "metrics": {
     "shell_lines": 239,
     "shell_classes": 1,
     "domain_modules": 18,
-    "largest_domain_lines": 377,
+    "largest_domain_lines": 378,
     "largest_domain_classes": 10,
     "largest_facade_lines": 8,
     "direct_domain_subprocess_calls": 0,
@@ -24,75 +24,75 @@
   "failures": [],
   "modules": {
     "expert_diagnostics.py": {
-      "lines": 334,
+      "lines": 335,
       "classes": 10
     },
     "expert_history.py": {
-      "lines": 273,
+      "lines": 274,
       "classes": 10
     },
     "expert_query.py": {
-      "lines": 299,
+      "lines": 300,
       "classes": 10
     },
     "expert_refs.py": {
-      "lines": 302,
+      "lines": 303,
       "classes": 10
     },
     "expert_revision.py": {
-      "lines": 253,
+      "lines": 254,
       "classes": 9
     },
     "expert_storage.py": {
-      "lines": 321,
+      "lines": 322,
       "classes": 10
     },
     "repository_governance.py": {
-      "lines": 232,
+      "lines": 233,
       "classes": 8
     },
     "repository_history.py": {
-      "lines": 377,
+      "lines": 378,
       "classes": 7
     },
     "repository_inspection.py": {
-      "lines": 207,
+      "lines": 208,
       "classes": 7
     },
     "repository_productivity.py": {
-      "lines": 251,
+      "lines": 252,
       "classes": 8
     },
     "repository_release.py": {
-      "lines": 257,
+      "lines": 258,
       "classes": 7
     },
     "repository_safety.py": {
-      "lines": 290,
+      "lines": 291,
       "classes": 8
     },
     "workspace_automation.py": {
-      "lines": 293,
+      "lines": 294,
       "classes": 8
     },
     "workspace_graph.py": {
-      "lines": 317,
+      "lines": 318,
       "classes": 4
     },
     "workspace_operations.py": {
-      "lines": 269,
+      "lines": 270,
       "classes": 7
     },
     "workspace_productivity.py": {
-      "lines": 241,
+      "lines": 242,
       "classes": 8
     },
     "workspace_repository.py": {
-      "lines": 245,
+      "lines": 246,
       "classes": 6
     },
     "workspace_staging.py": {
-      "lines": 222,
+      "lines": 223,
       "classes": 4
     }
   }
