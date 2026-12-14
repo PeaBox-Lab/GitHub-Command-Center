@@ -92,8 +92,7 @@ presentation only; the product roadmap in `PRODUCT_STRATEGY.md` is unchanged.
   sentinel "Completed successfully." for empty stdout, so a clean tree
   parsed as a fake file row. `text()` now returns real joined output;
   `CommandResult.output` keeps the sentinel for display surfaces.
-- Deferred within R4: Changes composer move, Forge collapsible sections,
-  History async loading (sync git remains, documented).
+- Deferred within R4: Changes composer move, History async loading (sync git remains, documented). Forge collapsible sections shipped in v3.115.0 (per-queue ▾/▸ toggle, state survives refresh).
 
 ### R5 — Tokens, accessibility, test hygiene (v3.112.0, done)
 - Font-scale token wired shell-wide: `ui_font` honors `set_font_scale`

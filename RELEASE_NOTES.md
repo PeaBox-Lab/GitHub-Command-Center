@@ -1,24 +1,21 @@
-# GitHub Command Center 3.114.0 Release Notes
+# GitHub Command Center 3.115.0 Release Notes
 
-GUI verification fixes release.
+Collapsible Forge queues release.
 
 ## What was reviewed
-Every screen was captured with a real repository selected at both the default window size and the 1080×680 minimum (diagnostic harness, seven views × two sizes, no exceptions). The captures showed: the header overflowing at minimum width (Theme clipped, Commands squeezed to a few letters, Profiles pushed off-screen) because the repository button fell back to the full path when discovery hadn't matched it; Home content taller than the window with no scroll; Tools' Launch/Toggle-favorite buttons below the expanding tree where the packer clips them first; Changes' file actions clipped at minimum height, then overflowing the narrow pane; Changes/History split panes starting starved at their minimum widths; the History rail glyph (◷) rendering as a missing-glyph box; and the font scale being applied after ttk styles were already configured.
+Screenshot verification at minimum width showed the Forge page's remaining usability problem: fourteen stacked queue panels (mostly empty placeholder tables) form a multi-thousand-pixel wall inside the scroll canvas. Changes/History column headings also clipped at 1080px. The bounded Docker/xvfb rerun was checked: dependencies install, but the GUI pytest phase again produced no output and was terminated after ~2 hours; the container was removed. The CI xvfb job added in R1 remains the trustworthy Linux GUI gate.
 
 ## Changes
-- **Header**: repository label is short (`name · branch · health`, folder-name fallback with normalized path matching), subtitle shortened, Commands button compact with a minimum width, uniform vertical padding, and pack order fixed so visual order matches tab order.
-- **Home**: scrollable canvas (same pattern as Forge) — the portfolio is always reachable.
-- **Tools**: Launch/Toggle-favorite moved above the tree; category list themed (accent selection, shorter height) and the tools table uses the shared scrollable tree with stretch-last-column layout.
-- **Changes**: file actions above the tree in a wrapping FlowRow (Stage/Unstage/Discard/Clean preview all visible at minimum width); **History/Changes panes** start at a 55% sash via `set_initial_sash`; column widths trimmed to minimum-size-safe values; tree wrapper stretches only the last column so headings stay visible.
-- **Icons/fonts**: History rail icon changed to a widely supported glyph; font scale is now applied before the theme manager configures ttk styles.
-- Committed screenshots under `docs/screenshots/` refreshed. No feature changed; no account, telemetry or provider call during render was added.
-- Docker status: the bounded xvfb rerun from 3.113.0 is still completing its install/test phases; the CI xvfb job remains the reliable Linux GUI gate.
+- **Collapsible Forge queues**: every review queue (repository, repositories, my work, PRs, issues, actions, releases, workflows, caches) gained a ▾/▸ toggle in its header. Collapsing hides the controls and table; the choice per queue kind survives refresh. Sections re-expand in place without reordering siblings.
+- **Minimum-width columns**: Changes state/file and History hash/date/author/subject widths trimmed so headings and values stay visible at 1080px (long values remain reachable via the horizontal scrollbars).
+- Verification was by recapture: all seven views at default and minimum sizes render with no exceptions, and the collapse/expand behavior is covered by widget tests.
+- No feature changed; no account, telemetry or provider call during render was added.
 
 ## Deliberately deferred
-Changes composer repositioning, Forge collapsible sections, History async loading, owner-gated publication/signing, and the remaining R6 splits per `REVAMP_PLAN.md`.
+Forge input/row preservation across refresh, Changes composer repositioning, History async loading, `cli.py`/Forge code splits, and owner-gated publication/signing per `REVAMP_PLAN.md`.
 
 ## Compatibility
-All v3.71-v3.113 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No provider call happens while a view renders.
+All v3.71-v3.114 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No provider call happens while a view renders.
 
 ## Historical compatibility
-Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.114.0.
+Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.115.0.

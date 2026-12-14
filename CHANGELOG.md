@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.115.0
+- Forge review queues are now collapsible sections (▾/▸ toggle per queue, state preserved across refresh), so the long Forge page can be focused on the panels in use.
+- Minimum-width column trims for Changes and History so headings and key values stay visible at 1080px.
+- Docker/xvfb note: both the unbounded and bounded Linux GUI runs hung after dependency installation with no test output and were terminated; the CI xvfb job remains the reliable Linux GUI gate (see `REVAMP_PLAN.md`).
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.114.0
 - GUI fixes verified on every screen with screenshot captures at default and minimum window sizes: the header no longer overflows (short repository label with normalized path matching, shorter subtitle, compact Commands button, uniform padding, visual order matching tab order).
 - Home now scrolls like Forge, so the portfolio is reachable at small heights; the History rail icon uses a glyph that renders on Windows (the previous clock glyph showed as a missing-glyph box).

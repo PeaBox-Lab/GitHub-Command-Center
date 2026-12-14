@@ -58,7 +58,7 @@ class HistoryView(BaseView):
             left,
             ("hash", "date", "author", "subject"),
             {"hash": "Commit", "date": "Date", "author": "Author", "subject": "Subject"},
-            {"hash": 75, "date": 85, "author": 100, "subject": 170},
+            {"hash": 70, "date": 82, "author": 95, "subject": 160},
         )
         self.commits.pack(fill="both", expand=True, padx=10, pady=10)
         self.commits.bind("<<TreeviewSelect>>", lambda _e: self._detail())

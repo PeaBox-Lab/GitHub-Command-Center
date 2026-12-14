@@ -89,6 +89,13 @@ def test_forge_view_is_scrollable_and_header_is_decluttered(tmp_path, monkeypatc
         assert not packed(app._views["forge"][0])
         forge_widget = app._views["forge"][1]._review_widgets["repository"][0]
         assert forge_widget.bind("<Return>").strip()
+        assert _packed(forge_widget)
+        forge_widget._gccc_toggle.invoke()
+        app.update()
+        assert not _packed(forge_widget)
+        forge_widget._gccc_toggle.invoke()
+        app.update()
+        assert _packed(forge_widget)
     finally:
         app.destroy()
 

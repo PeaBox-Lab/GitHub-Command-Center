@@ -24,6 +24,7 @@ class ForgeView(BaseView):
         super().__init__(*args, **kwargs)
         self._alert_report = None
         self._alert_error = ""
+        self._collapsed_queues: dict[str, bool] = {}
         self._review_widgets: dict[str, list] = {
             "pull_requests": [],
             "issues": [],
@@ -696,17 +697,29 @@ class ForgeView(BaseView):
         open_selected: bool = True,
     ) -> None:
         """Render one user-initiated, background-loaded review queue."""
+        collapsed = self._collapsed_queues.get(kind, False)
+        header = tk.Frame(box, bg=self.colors["card"])
+        header.pack(fill="x", padx=14, pady=(6, 0))
+        body = tk.Frame(box, bg=self.colors["card"])
+        body.pack(fill="x")
+        toggle = action_button(
+            header,
+            "▸" if collapsed else "▾",
+            lambda: self._toggle_queue(kind, controls, widget, toggle),
+        )
+        toggle.pack(side="left", padx=(0, 4))
         tk.Label(
-            box,
+            header,
             text=title,
             bg=self.colors["card"],
             fg=self.colors["text"],
             font=ui_font(10, semibold=True),
-        ).pack(anchor="w", padx=14, pady=(4, 0))
-        controls = tk.Frame(box, bg=self.colors["card"])
-        controls.pack(fill="x", padx=14, pady=(4, 0))
+        ).pack(side="left")
+        controls = tk.Frame(body, bg=self.colors["card"])
+        if not collapsed:
+            controls.pack(fill="x", padx=14, pady=(4, 0))
         widget = tree(
-            box,
+            body,
             columns,
             headings or {"number": "#", "title": "Title", "state": "State", "author": "Author"},
             widths or {"number": 70, "title": 470, "state": 100, "author": 160},
@@ -729,12 +742,27 @@ class ForgeView(BaseView):
             open_button.pack(side="right", padx=6)
             widget._gccc_open_button = open_button
         widget._gccc_load_button = load_button
+        widget._gccc_toggle = toggle
         widget.insert("", "end", values=self._message_row(columns, empty_message))
         if open_selected:
             widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
         widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
-        widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+        if not collapsed:
+            widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
         self._review_widgets.setdefault(kind, []).append(widget)
+
+    def _toggle_queue(self, kind: str, controls, widget, toggle) -> None:
+        """Collapse/expand one queue section; state survives refresh."""
+        collapsed = not self._collapsed_queues.get(kind, False)
+        self._collapsed_queues[kind] = collapsed
+        if collapsed:
+            controls.pack_forget()
+            widget.pack_forget()
+            toggle.config(text="▸")
+        else:
+            controls.pack(fill="x", padx=14, pady=(4, 0))
+            widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+            toggle.config(text="▾")
 
     def _load_review_rows(
         self,

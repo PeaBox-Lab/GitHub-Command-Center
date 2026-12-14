@@ -107,7 +107,7 @@ class ChangesView(BaseView):
             left,
             ("state", "file"),
             {"state": "State", "file": "File"},
-            {"state": 165, "file": 240},
+            {"state": 180, "file": 220},
         )
         self.files.tag_configure("staged", foreground=self.colors["success"])
         self.files.tag_configure("worktree", foreground=self.colors["text"])
