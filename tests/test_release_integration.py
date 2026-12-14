@@ -1,4 +1,5 @@
-import hashlib,unittest
+import hashlib
+import unittest
 from tests.git_fixture import GitFixture
 
 class ReleaseIntegrationTests(unittest.TestCase):

@@ -221,7 +221,7 @@ class FleetOperationsService:
                     results[index] = future.result()
                 except HANDLED_EXCEPTIONS as exc:
                     item = items[index]
-                    path = _path_key(getattr(item, "path", item))
+                    path = _path_key(item.path if isinstance(item, RepositoryInfo) else item)
                     results[index] = FleetResult(
                         path=path,
                         name=Path(path).name,
@@ -244,7 +244,7 @@ class FleetOperationsService:
         command_args: tuple[str, ...],
         refresh_state: bool,
     ) -> FleetResult:
-        path = _path_key(getattr(item, "path", item))
+        path = _path_key(item.path if isinstance(item, RepositoryInfo) else item)
         name = getattr(item, "name", "") or Path(path).name
         info = None if operation in (EXEC, GREP) else self._state(item, path, refresh_state)
         decision, reason, args = self._decide(
@@ -306,7 +306,7 @@ class FleetOperationsService:
         command_args: tuple[str, ...],
     ) -> tuple[str, str, tuple[str, ...]]:
         if operation == GREP:
-            command = ("grep", "-n", "-I", "-e", argument, "--")
+            command: tuple[str, ...] = ("grep", "-n", "-I", "-e", argument, "--")
             return (
                 ("planned", f"Planned: search tracked files for {argument}", command)
                 if dry_run

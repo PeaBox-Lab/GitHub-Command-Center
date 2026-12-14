@@ -1,5 +1,10 @@
 from __future__ import annotations
-import json,os,platform,subprocess,tempfile,tkinter as tk
+import json
+import os
+import platform
+import subprocess
+import tempfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 ROOT=Path(__file__).resolve().parents[1]

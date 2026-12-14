@@ -1,4 +1,5 @@
-import ast,unittest
+import ast
+import unittest
 from pathlib import Path
 from github_command_center.ui.simple_navigation import SIMPLE_MENU,destinations,find_destination
 from github_command_center.ui.usability_policy import evaluate_navigation

@@ -65,42 +65,55 @@ class ForgeProvider(Protocol):
 
     def my_work(self, limit: int = 25) -> list[dict]:
         """Return normalized rows from the forge's personal work inbox."""
+        return []
 
     def search(self, query: str, scope: str = "issues", limit: int = 25) -> list[dict]:
         """Return normalized rows matching a user-supplied search query."""
+        return []
 
     def repository(self) -> list[dict]:
         """Return a normalized summary row for the current repository."""
+        return []
 
     def repo_list(self, limit: int = 25) -> list[dict]:
         """Return normalized rows for the signed-in user's repositories."""
+        return []
 
     def actions(self, limit: int = 25) -> list[dict]:
         """Return normalized workflow-run rows."""
+        return []
 
     def releases(self, limit: int = 25) -> list[dict]:
         """Return normalized release rows."""
+        return []
 
     def pr_detail(self, number: int) -> list[dict]:
         """Return a PR summary row followed by its check rows."""
+        return []
 
     def pr_files(self, number: int) -> list[dict]:
         """Return normalized file rows changed by a pull request."""
+        return []
 
     def issue_detail(self, number: int) -> list[dict]:
         """Return an issue summary row followed by its comment rows."""
+        return []
 
     def run_detail(self, number: int) -> list[dict]:
         """Return a workflow-run summary row followed by its job rows."""
+        return []
 
     def workflow_list(self, limit: int = 25) -> list[dict]:
         """Return normalized workflow definition rows."""
+        return []
 
     def cache_list(self, limit: int = 25) -> list[dict]:
         """Return normalized Actions cache rows."""
+        return []
 
     def release_detail(self, tag: str) -> list[dict]:
         """Return a release summary row, its notes row and its asset rows."""
+        return []
 
 
 class ToolProvider(Protocol):

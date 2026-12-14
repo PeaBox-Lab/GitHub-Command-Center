@@ -1,10 +1,10 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from tkinter import filedialog, messagebox, ttk
+from ...core.command_gateway import git
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class CherryPickQueueCenter(tk.Toplevel):
     """Build and execute an ordered multi-commit cherry-pick queue with backup protection."""
@@ -100,7 +100,10 @@ class LocalReleaseArchiveCenter(tk.Toplevel):
         ttk.Button(f,text="Build local release archive",command=self.build,style="Accent.TButton").grid(row=2,column=1,sticky="e",pady=8)
         self.out=tk.Text(f,wrap="word",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.out.grid(row=3,column=0,columnspan=2,sticky="nsew");f.rowconfigure(3,weight=1)
     def build(self):
-        import json,hashlib,datetime,shutil
+        import json
+        import hashlib
+        import datetime
+        import shutil
         version=self.version.get().strip()
         if not version:return messagebox.showwarning("Release archive","Enter a version or tag.",parent=self)
         if git(self.repo,"status","--porcelain")!="Completed successfully.":return messagebox.showwarning("Release archive","Commit or stash local changes first.",parent=self)

@@ -1,10 +1,10 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from tkinter import filedialog, messagebox, ttk
+from ...core.command_gateway import git
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class ConfigSnapshotCompareCenter(tk.Toplevel):
     """Capture and compare effective Git configuration snapshots."""

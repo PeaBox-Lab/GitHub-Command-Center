@@ -1,4 +1,6 @@
-import subprocess,tempfile,unittest
+import subprocess
+import tempfile
+import unittest
 from pathlib import Path
 from github_command_center.services.diff_service import DiffService
 class DiffIntegrationTests(unittest.TestCase):

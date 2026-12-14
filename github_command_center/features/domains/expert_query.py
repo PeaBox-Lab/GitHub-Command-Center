@@ -1,10 +1,10 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from tkinter import filedialog, messagebox, ttk
+from ...core.command_gateway import git
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class GitPathspecCenter(tk.Toplevel):
     """Preview Git pathspec selection before using it in other workflows."""
@@ -151,7 +151,7 @@ class MergeBaseExplorer(tk.Toplevel):
     def analyze(self):
         a=self.a.get().strip();b=self.b.get().strip()
         try:
-            base=git(self.repo,"merge-base",a,b);allb=git(self.repo,"merge-base","--all",a,b);left=git(self.repo,"rev-list","--count",f"{b}..{a}");right=git(self.repo,"rev-list","--count",f"{a}..{b}");
+            base=git(self.repo,"merge-base",a,b);allb=git(self.repo,"merge-base","--all",a,b);left=git(self.repo,"rev-list","--count",f"{b}..{a}");right=git(self.repo,"rev-list","--count",f"{a}..{b}")
             try:anc=git(self.repo,"merge-base","--is-ancestor",a,b);ancestor="Yes" if anc=="Completed successfully." else "Yes"
             except HANDLED_EXCEPTIONS:ancestor="No"
             v=f"MERGE BASE ANALYSIS\n{'='*72}\nA: {a}\nB: {b}\nPrimary merge base: {base}\nAll merge bases: {allb}\nA-only commits: {left}\nB-only commits: {right}\nIs A ancestor of B: {ancestor}\n\n"+git(self.repo,"show","-s","--oneline","--decorate",base)

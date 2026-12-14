@@ -1,4 +1,5 @@
-import ast,unittest
+import ast
+import unittest
 from pathlib import Path
 ROOT=Path(__file__).parents[1];P=ROOT/'github_command_center/local_git_gui.py'
 class DebtTests(unittest.TestCase):

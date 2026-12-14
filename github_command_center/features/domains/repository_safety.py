@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.process_gateway import start_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class IgnoreAttributesStudio(tk.Toplevel):
     """Unified editor and tester for .gitignore and .gitattributes."""

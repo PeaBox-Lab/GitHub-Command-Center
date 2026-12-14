@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from tkinter import filedialog, messagebox, ttk
+from ...core.command_gateway import git
+from ...core.process_gateway import run_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class SelfTestCenter(tk.Toplevel):
     """Built-in smoke tests for parsers, configuration and command prerequisites."""
@@ -86,7 +86,8 @@ class PartialStagingCenter(tk.Toplevel):
         s=self.hunk_list.curselection();self.preview.delete("1.0","end")
         if s:self.preview.insert("1.0",self.hunks[s[0]])
     def apply_patch(self,patch,cached=True,reverse=False):
-        import tempfile,os
+        import tempfile
+        import os
         fd,name=tempfile.mkstemp(prefix="gccc-hunk-",suffix=".patch");os.close(fd)
         try:
             Path(name).write_text(patch,encoding="utf-8");args=["apply","--whitespace=nowarn"]
@@ -134,7 +135,8 @@ class PickHunkDialog(tk.Toplevel):
         s=self.list.curselection();self.text.delete("1.0","end")
         if s:self.text.insert("1.0",self.hunks[s[0]])
     def apply(self):
-        import tempfile,os
+        import tempfile
+        import os
         s=self.list.curselection()
         if not s:return
         fd,name=tempfile.mkstemp(prefix="gccc-unstage-",suffix=".patch");os.close(fd)
@@ -197,7 +199,10 @@ class InteractiveRebaseEditor(tk.Toplevel):
         except HANDLED_EXCEPTIONS as e:v=str(e)
         self.preview.delete("1.0","end");self.preview.insert("1.0",v+"\n\nPLAN\n"+"="*72+"\n"+self.plan())
     def execute(self):
-        import datetime,tempfile,os,sys
+        import datetime
+        import tempfile
+        import os
+        import sys
         if not self.rows:return
         if not self.clean():return messagebox.showwarning("Interactive rebase","Commit or stash changes before rebasing.",parent=self)
         if not messagebox.askyesno("Start interactive rebase",f"Rewrite {len(self.rows)} commit(s) after {self.base.get()}? A backup branch will be created first.",parent=self):return

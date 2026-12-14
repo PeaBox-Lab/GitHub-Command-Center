@@ -1,11 +1,12 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import os
+import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from tkinter import filedialog, messagebox, ttk
+from ...core.command_gateway import git
+from ...core.process_gateway import run_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class FileEvolutionCenter(tk.Toplevel):
     """Trace a file across renames with per-commit stats and historical content."""

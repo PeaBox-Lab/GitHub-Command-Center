@@ -347,9 +347,9 @@ class PortfolioDashboardService:
 
         for info in discovered:
             key = _path_key(info.path)
-            profile = profile_by_path.get(key)
+            matched_profile: WorkspaceProfile | None = profile_by_path.get(key)
             origin = ["discovery"]
-            if profile:
+            if matched_profile:
                 origin.append("profile")
             items.append(
                 PortfolioItem(
@@ -357,8 +357,8 @@ class PortfolioDashboardService:
                     name=info.name,
                     path=key,
                     origin=origin,
-                    profile_name=profile.name if profile else "",
-                    note=profile.note if profile else "",
+                    profile_name=matched_profile.name if matched_profile else "",
+                    note=matched_profile.note if matched_profile else "",
                     local=LocalSnapshot.from_repository(info, checked_at),
                     forge=forge_by_key.get(key, ForgeSnapshot()),
                 )
@@ -431,10 +431,10 @@ class PortfolioDashboardService:
             checked_at=checked_at,
             pull_requests=normalized,
             review_requested=sum(review_values) if review_values else None,
-            ci_status=ci["status"],
-            ci_conclusion=ci["conclusion"],
-            ci_title=ci["title"],
-            ci_url=ci["url"],
+            ci_status=ci["status"] or "unknown",
+            ci_conclusion=ci["conclusion"] or None,
+            ci_title=ci["title"] or "",
+            ci_url=ci["url"] or "",
             error=error,
         )
 

@@ -1,4 +1,5 @@
-import ast,unittest
+import ast
+import unittest
 from pathlib import Path
 from github_command_center.ui.accessibility_model import AccessibilityPreferences,accessible_palette
 ROOT=Path(__file__).parents[1]

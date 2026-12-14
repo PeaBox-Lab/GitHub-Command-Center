@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.process_gateway import run_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class UnifiedRefBrowser(tk.Toplevel):
     """Unified browser for branches, remotes, tags, stash and other refs."""
@@ -281,7 +281,7 @@ class RerereCenter(tk.Toplevel):
     def __init__(self,parent,repo):
         super().__init__(parent);self.repo=repo;self.title("Recorded Conflict Resolution (rerere)");self.geometry("1050x700");self._build();self.refresh()
     def _build(self):
-        top=ttk.Frame(self,padding=8);top.pack(fill="x");
+        top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for text,cmd in [("Refresh",self.refresh),("Enable rerere",self.enable),("Enable autoupdate",self.autoupdate),("Run rerere",self.run_rerere),("Forget selected paths",self.forget),("Clear cache",self.clear)]:ttk.Button(top,text=text,command=cmd).pack(side="left",padx=2)
         self.path=tk.StringVar();ttk.Entry(top,textvariable=self.path).pack(side="left",fill="x",expand=True,padx=5)
         self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
@@ -308,7 +308,7 @@ class RerereCenter(tk.Toplevel):
     def forget(self):
         paths=[x.strip() for x in self.path.get().split(",") if x.strip()]
         if not paths:return messagebox.showwarning("rerere","Enter one or more comma-separated conflicted paths.",parent=self)
-        if messagebox.askyesno("Forget resolution",f"Forget saved resolution for:\n"+"\n".join(paths),parent=self):
+        if messagebox.askyesno("Forget resolution","Forget saved resolution for:\n"+"\n".join(paths),parent=self):
             try:messagebox.showinfo("rerere",git(self.repo,"rerere","forget","--",*paths),parent=self);self.refresh()
             except HANDLED_EXCEPTIONS as e:messagebox.showerror("rerere",str(e),parent=self)
     def clear(self):

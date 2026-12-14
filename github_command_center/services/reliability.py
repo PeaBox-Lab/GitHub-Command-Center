@@ -1,5 +1,5 @@
 from __future__ import annotations
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 
 import json
 import time

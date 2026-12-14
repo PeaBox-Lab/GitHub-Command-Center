@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.118.0
+- Adopted the multi-agent SDLC guidelines (`AGENTS_GUIDELINES.MD`): new `.sdlc/` handoff artifacts (task board seeded from the revamp plan, concept/architecture, requirements & stories, implementation notes, QA review, test report, validation matrix, roadmap & final status).
+- Moved the CLI/TUI smoke harnesses into `scripts/smoke_cli.py` / `scripts/smoke_tui.py` (workspace-relative), moved the user guide to `docs/USER_GUIDE.md` (references updated), and added `.env.example`.
+- Quality ratchet: 349 unused imports removed repo-wide (with the `local_git_gui` injection hub restored and explicitly exempted — its imports are injected into domain modules), lazy-loader `__getattr__` false positives refactored to `importlib`, and documented per-file Ruff baselines for legacy one-liner style so `ruff check github_command_center tests scripts` passes repo-wide.
+- mypy adopted scoped to `core/`, `models/`, `providers/`, `services/` (51 files, zero errors) with a CI step; UI/cli/tui burn-down (81 errors) tracked in `.sdlc/04-qa-code-review.md`. Fixes along the way: plugin-catalog fallback missing required `command`, legacy app async `exc` capture bug, Bitbucket/Azure `repository` attribute shadowing the protocol method (renamed `repository_name`), and ForgeProvider protocol defaults for capability-gated methods.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.117.0
 - Changes composer moved below the file/diff panes and pinned to the bottom (packed first with `side="bottom"` so it always reserves its height): review first, commit last.
 - Fixed the root cause of the previously clipped composer at minimum window sizes: the diff-preview and history-detail text panes now declare an explicit height (their default requested height was ~530px, starving everything packed after them), the file tree's minimum height is 3 rows (it expands when space allows), file actions use shorter labels in the wrapping FlowRow, and the split-pane sash is placed after packing at 55%.

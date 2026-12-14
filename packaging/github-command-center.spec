@@ -9,7 +9,7 @@ a = Analysis(
     binaries=[],
     datas=[
         ('README.md','.'),('CHANGELOG.md','.'),('RELEASE_NOTES.md','.'),
-        ('USER_GUIDE.md','.'),('ARCHITECTURE.md','.'),('ROADMAP.md','.'),
+        ('docs/USER_GUIDE.md','docs'),('ARCHITECTURE.md','.'),('ROADMAP.md','.'),
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

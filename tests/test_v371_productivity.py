@@ -1,4 +1,5 @@
-import ast,unittest
+import ast
+import unittest
 from pathlib import Path
 ROOT=Path(__file__).parents[1]
 class V371ProductivityTests(unittest.TestCase):
@@ -12,5 +13,5 @@ class V371ProductivityTests(unittest.TestCase):
   s=(ROOT/'github_command_center/local_git_gui.py').read_text(encoding='utf-8')
   for n in ('GitLogVisualizerCenter','StashWorkbenchCenter','WorktreeWorkbenchCenter'):self.assertIn(n,s)
  def test_docs_updated(self):
-  for name in ('README.md','CHANGELOG.md','RELEASE_NOTES.md','USER_GUIDE.md'):self.assertIn('3.71',(ROOT/name).read_text(encoding='utf-8'))
+  for name in ('README.md','CHANGELOG.md','RELEASE_NOTES.md','docs/USER_GUIDE.md'):self.assertIn('3.71',(ROOT/name).read_text(encoding='utf-8'))
 

@@ -36,7 +36,7 @@ def main() -> int:
     portable = DIST / f'GitHubCommandCenter-{VERSION}-portable.zip'
     with zipfile.ZipFile(portable, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.write(exe, exe.name)
-        for name in ('README.md','CHANGELOG.md','RELEASE_NOTES.md','USER_GUIDE.md'):
+        for name in ('README.md','CHANGELOG.md','RELEASE_NOTES.md','docs/USER_GUIDE.md'):
             archive.write(ROOT / name, name)
     assets = [exe, portable]
     setup = DIST / 'installer' / f'GitHubCommandCenterSetup-{VERSION}.exe'

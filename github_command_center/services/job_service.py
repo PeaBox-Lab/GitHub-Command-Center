@@ -57,6 +57,7 @@ class JobService:
             )
             job.process = process
             stream = process.stdout
+            assert stream is not None  # PIPE requested above
             for line in iter(stream.readline, ""):
                 job.output.append(line)
                 self.events.put((job.job_id, "output", line))

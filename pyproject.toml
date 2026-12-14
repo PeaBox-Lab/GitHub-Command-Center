@@ -38,7 +38,7 @@ Homepage = "https://github.com/PeaBox-Lab/GitHub-Command-Center"
 Repository = "https://github.com/PeaBox-Lab/GitHub-Command-Center"
 Issues = "https://github.com/PeaBox-Lab/GitHub-Command-Center/issues"
 Changelog = "https://github.com/PeaBox-Lab/GitHub-Command-Center/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/PeaBox-Lab/GitHub-Command-Center/blob/main/USER_GUIDE.md"
+Documentation = "https://github.com/PeaBox-Lab/GitHub-Command-Center/blob/main/docs/USER_GUIDE.md"
 
 [project.optional-dependencies]
 dev = [
@@ -50,6 +50,7 @@ dev = [
   "pip-audit>=2.7",
   "build>=1.2",
   "cyclonedx-bom>=5.0",
+  "mypy>=1.11",
   "PyYAML>=6.0",
 ]
 
@@ -75,9 +76,45 @@ exclude = [".venv", "build", "dist"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
+# Ratchet baseline (see .sdlc/04-qa-code-review.md): legacy one-liner
+# style and the local_git_gui injection namespace are grandfathered in
+# the directories below; maintained surfaces (shell, views, services,
+# providers, cli/tui) stay fully checked. Burn down per module.
+[tool.ruff.lint.per-file-ignores]
+"github_command_center/features/**" = ["E402", "E701", "E702", "E741", "F403", "F821"]
+"github_command_center/centers/**" = ["E402", "E701", "E702", "E741", "F821"]
+"github_command_center/local_git_gui.py" = ["E402", "E701", "E702", "E741", "F401", "F403", "F821"]
+"github_command_center/app.py" = ["E701", "E702"]
+"scripts/architecture_audit.py" = ["E701", "E702"]
+"scripts/architecture_gate.py" = ["E701", "E702"]
+"scripts/audit_evidence.py" = ["E701", "E702"]
+"scripts/generate_update_metadata.py" = ["E701", "E702"]
+"scripts/packaging_gate.py" = ["E402", "E701", "E702"]
+"scripts/profile_startup.py" = ["E701", "E702"]
+"scripts/security_gate.py" = ["E701", "E702"]
+"scripts/ui_regression.py" = ["E701", "E702"]
+"github_command_center/ui/accessibility.py" = ["E701", "E702"]
+"github_command_center/ui/diff_widgets.py" = ["E701", "E702"]
+"github_command_center/ui/job_panel.py" = ["E701", "E702"]
+"github_command_center/ui/navigation.py" = ["E701", "E702"]
+"github_command_center/ui/simple_navigation.py" = ["E701", "E702"]
+"github_command_center/ui/usability_policy.py" = ["E701", "E702"]
+"tests/**" = ["E701", "E702"]
 
 [tool.bandit]
 exclude_dirs = ["tests", ".venv", "build", "dist"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+files = [
+  "github_command_center/core",
+  "github_command_center/models",
+  "github_command_center/providers",
+  "github_command_center/services",
+]
+# UI/cli/tui and legacy generations are on the burn-down list in
+# .sdlc/04-qa-code-review.md; add directories here as they reach zero.
 
 [tool.coverage.run]
 branch = true

@@ -1,4 +1,4 @@
-from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from github_command_center.core.error_boundary import HANDLED_EXCEPTIONS
 
 import os
 import sys
@@ -12,10 +12,10 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from . import __version__
 from .config import load_config, save_config
 from .github_api import GitHubClient
-from .git_ops import clone_repo, git_available, pull_repo, status_repo
+from .git_ops import clone_repo, git_available
 from .local_git_gui import LocalGitWindow
 from .services.preferences_service import PreferencesService
-from .ui.styles import CorporateStyleManager, ThemePreferences
+from .ui.styles import CorporateStyleManager
 
 # Color constants retained for backward compatibility
 BG = "#f5f7fb"
@@ -114,7 +114,9 @@ class GitHubCommandCenter(tk.Tk):
                 value = job()
                 self.after(0, lambda: self._finish(value, done))
             except HANDLED_EXCEPTIONS as exc:
-                self.after(0, lambda: self._fail(exc))
+                # Bind now: Python deletes `exc` when the except block
+                # exits, before the scheduled callback runs.
+                self.after(0, lambda exc=exc: self._fail(exc))
         threading.Thread(target=work, daemon=True).start()
 
     def _finish(self, value, done):

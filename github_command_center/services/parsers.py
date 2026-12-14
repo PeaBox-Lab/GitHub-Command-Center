@@ -33,6 +33,6 @@ def parse_for_each_ref(text: str) -> list[tuple[str, str, str]]:
     for line in text.splitlines():
         fields = line.split("\t", 2)
         if len(fields) == 3:
-            rows.append(tuple(fields))
+            rows.append((fields[0], fields[1], fields[2]))
     return rows
 

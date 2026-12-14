@@ -42,8 +42,9 @@ class GitService:
                 )
                 stdout = self._as_text(process.stdout)
                 stderr = self._as_text(process.stderr)
+                returncode = process.returncode
             else:
-                process = subprocess.run(
+                text_process = subprocess.run(
                     command,
                     cwd=self.repository,
                     text=True,
@@ -52,11 +53,12 @@ class GitService:
                     encoding="utf-8",
                     errors="replace",
                 )
-                stdout, stderr = process.stdout, process.stderr
+                stdout, stderr = text_process.stdout, text_process.stderr
+                returncode = text_process.returncode
             result = CommandResult(
                 args=command,
                 cwd=self.repository,
-                returncode=process.returncode,
+                returncode=returncode,
                 stdout=stdout,
                 stderr=stderr,
             )

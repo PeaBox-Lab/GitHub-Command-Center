@@ -1,10 +1,10 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.command_gateway import git
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class DetachedHeadRecoveryCenter(tk.Toplevel):
     """Detect detached HEAD and preserve work through a new branch."""
@@ -18,7 +18,8 @@ class DetachedHeadRecoveryCenter(tk.Toplevel):
         v=f"DETACHED HEAD STATUS\n{'='*72}\nDetached: {'Yes' if detached else 'No'}\nCurrent branch: {b or '(none)'}\nHEAD: {head}\n\n{desc}\n\n"+("Create a branch here before switching away if this commit/work should be retained." if detached else "Repository is attached to a normal branch.")
         self.text.delete("1.0","end");self.text.insert("1.0",v)
     def branch(self):
-        import datetime,re
+        import datetime
+        import re
         name=simpledialog.askstring("Create branch","New branch name:",initialvalue=f"recovered/detached-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}",parent=self)
         if name and re.match(r"^[A-Za-z0-9._/-]+$",name):
             try:messagebox.showinfo("Branch",git(self.repo,"switch","-c",name),parent=self);self.refresh()
@@ -42,7 +43,8 @@ class RepositoryStateExportCenter(tk.Toplevel):
         try:return git(self.repo,*a)
         except HANDLED_EXCEPTIONS:return ""
     def refresh(self):
-        import json,datetime
+        import json
+        import datetime
         status=self.safe("status","--porcelain=v1").splitlines();branch=self.safe("branch","--show-current");head=self.safe("rev-parse","HEAD");up=self.safe("rev-parse","--abbrev-ref","--symbolic-full-name","@{u}")
         self.data={"captured":datetime.datetime.now().isoformat(),"repository":Path(self.repo).name,"path":self.repo,"branch":branch,"head":head,"upstream":up,"changes":status,"remotes":self.safe("remote","-v").splitlines(),"tags":self.safe("tag","--sort=-creatordate").splitlines()[:50],"recent_commits":self.safe("log","-25","--date=iso-strict","--pretty=format:%H%x1f%ad%x1f%an%x1f%s").splitlines()}
         self.text.delete("1.0","end");self.text.insert("1.0",json.dumps(self.data,indent=2))

@@ -1,6 +1,6 @@
 #define MyAppName "GitHub Command Center"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.117.0"
+  #define MyAppVersion "3.118.0"
 #endif
 #define MyAppExeName "GitHubCommandCenter.exe"
 
@@ -23,7 +23,7 @@ WizardStyle=modern
 [Files]
 Source: "dist\GitHubCommandCenter.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "USER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\USER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

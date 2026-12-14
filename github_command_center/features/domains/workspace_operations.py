@@ -1,11 +1,12 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import subprocess
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
+from ...core.command_gateway import git
 from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class PluginManager(tk.Toplevel):
     """Manage local JSON command plugins without importing arbitrary Python modules."""
@@ -34,7 +35,9 @@ class PluginManager(tk.Toplevel):
         p=self.selected()
         if p:self.out.delete("1.0","end");self.out.insert("1.0",json.dumps({k:v for k,v in p.items() if k!="_path"},indent=2))
     def create(self):
-        import json,re,shlex
+        import json
+        import re
+        import shlex
         name=simpledialog.askstring("Plugin","Display name:",parent=self);cmd=simpledialog.askstring("Plugin","Command line:",parent=self) if name else None
         if not cmd:return
         slug=re.sub(r"[^a-z0-9_-]+","-",name.lower()).strip("-") or "plugin"
@@ -133,7 +136,6 @@ class DataExportCenter(tk.Toplevel):
         for t,c in [("Preview",self.preview),("Export JSON",self.json_export),("Export commits CSV",self.csv_export)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         self.text=tk.Text(self,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=5)
     def collect(self):
-        import json
         def safe(*a):
             try:return git(self.repo,*a)
             except HANDLED_EXCEPTIONS:return ""
@@ -171,7 +173,8 @@ class BackgroundJobsCenter(tk.Toplevel):
         self.log=tk.Text(b,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.log.pack(fill="both",expand=True)
         ttk.Label(self,text="Commands are parsed into argument arrays and run without a shell. Cancellation terminates the local process.",padding=8).pack(fill="x")
     def queue(self):
-        import shlex,threading,time
+        import shlex
+        import threading
         try:args=shlex.split(self.command.get())
         except HANDLED_EXCEPTIONS as e:return messagebox.showerror("Job",str(e),parent=self)
         if not args:return
@@ -245,7 +248,8 @@ class PortfolioHistoryCenter(tk.Toplevel):
         import sqlite3
         with sqlite3.connect(self.db) as c:c.execute("create table if not exists snapshots(captured text, path text, repo text, branch text, state text, ahead text, behind text)")
     def capture(self):
-        import sqlite3,datetime
+        import sqlite3
+        import datetime
         root=Path(self.path.get());repos=[root] if (root/".git").exists() else [p for p in root.iterdir() if p.is_dir() and (p/".git").exists()]
         rows=[];now=datetime.datetime.now().isoformat(timespec="seconds")
         for p in repos:
@@ -263,7 +267,8 @@ class PortfolioHistoryCenter(tk.Toplevel):
         with sqlite3.connect(self.db) as c:rows=c.execute("select captured,repo,branch,state,ahead,behind from snapshots order by captured desc limit 1000").fetchall()
         for r in rows:self.tree.insert("","end",values=r)
     def export(self):
-        import sqlite3,csv
+        import sqlite3
+        import csv
         p=filedialog.asksaveasfilename(parent=self,defaultextension=".csv",initialfile="portfolio-history.csv")
         if not p:return
         with sqlite3.connect(self.db) as c:rows=c.execute("select captured,path,repo,branch,state,ahead,behind from snapshots order by captured").fetchall()

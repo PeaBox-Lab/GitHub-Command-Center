@@ -1,4 +1,5 @@
-import tempfile,unittest
+import tempfile
+import unittest
 from pathlib import Path
 from github_command_center.services.plugin_trust import PluginTrustStore
 class PluginTrustTests(unittest.TestCase):

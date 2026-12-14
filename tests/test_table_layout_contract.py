@@ -1,4 +1,5 @@
-import ast,unittest
+import ast
+import unittest
 from pathlib import Path
 ROOT=Path(__file__).parents[1]
 class TableLayoutContractTests(unittest.TestCase):

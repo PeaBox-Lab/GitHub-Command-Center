@@ -7,3 +7,4 @@ pip-audit>=2.7
 build>=1.2
 cyclonedx-bom>=5.0
 PyYAML>=6.0
+mypy>=1.11

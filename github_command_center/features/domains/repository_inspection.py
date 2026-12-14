@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.command_gateway import git
+from ...core.process_gateway import run_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class RepositoryLocatorCenter(tk.Toplevel):
     """Scan a workspace recursively for Git repositories and open them quickly."""
@@ -196,7 +196,8 @@ class DanglingObjectRecoveryCenter(tk.Toplevel):
         except HANDLED_EXCEPTIONS as e:v=str(e)
         self.out.delete("1.0","end");self.out.insert("1.0",v)
     def recover(self):
-        import datetime,re
+        import datetime
+        import re
         r=self.selected()
         if not r or r["kind"]!="commit":return messagebox.showinfo("Recovery","Select an unreachable commit. Trees and blobs cannot be branched directly.",parent=self)
         default=f"recovery/fsck-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}-{r['sha'][:8]}";name=simpledialog.askstring("Recovery branch","New branch name:",initialvalue=default,parent=self)

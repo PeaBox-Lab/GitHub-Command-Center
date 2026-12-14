@@ -1,10 +1,10 @@
 from github_command_center.ui.styles import ui_font, FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.command_gateway import git
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class RepositoryNotesCenter(tk.Toplevel):
     def __init__(self,parent,repo):
@@ -202,7 +202,8 @@ class ArchiveCenter(tk.Toplevel):
             except HANDLED_EXCEPTIONS as e:messagebox.showerror("Bundle",str(e),parent=self)
     def snapshot(self):ProjectSnapshotCenter(self,self.repo)
     def support_pack(self):
-        import platform,sys
+        import platform
+        import sys
         p=filedialog.asksaveasfilename(parent=self,defaultextension=".txt",initialfile=Path(self.repo).name+"-support.txt")
         if not p:return
         def safe(*args):

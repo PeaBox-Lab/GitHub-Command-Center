@@ -1,4 +1,6 @@
-import ast,re,unittest
+import ast
+import re
+import unittest
 from pathlib import Path
 ROOT=Path(__file__).parents[1];PATH=ROOT/'github_command_center/local_git_gui.py'
 class LegacyRetirementTests(unittest.TestCase):

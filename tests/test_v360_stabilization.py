@@ -1,4 +1,8 @@
-import ast,hashlib,json,tempfile,unittest
+import ast
+import hashlib
+import json
+import tempfile
+import unittest
 from pathlib import Path
 from github_command_center.services.update_service import UpdateService
 ROOT=Path(__file__).parents[1]

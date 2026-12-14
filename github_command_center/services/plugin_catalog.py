@@ -206,6 +206,7 @@ class PluginCatalogService:
                 plugin_id=str(values.get("id", "invalid-entry")),
                 name=str(values.get("name", "Invalid entry")),
                 version="0.0.0",
+                command=(),
             )
             errors.append(str(exc))
         assessment = self.security.assess(

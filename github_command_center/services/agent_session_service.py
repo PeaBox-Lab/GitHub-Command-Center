@@ -315,8 +315,8 @@ class AgentSessionService:
         readable.sort(key=lambda item: item[0], reverse=True)
 
         sessions: list[AgentSession] = []
-        for _epoch, path, stat in readable:
-            session = self._read_session(path, source, stat, repositories)
+        for _epoch, path, stat_info in readable:
+            session = self._read_session(path, source, stat_info, repositories)
             if session is not None:
                 sessions.append(session)
         report.files = len(readable)

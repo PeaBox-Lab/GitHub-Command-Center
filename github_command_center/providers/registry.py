@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import importlib.metadata as metadata
-from typing import Iterable
+from typing import Any, Iterable
 
 from ..core.error_boundary import HANDLED_EXCEPTIONS, report_error
 from .azure_devops import AzureDevOpsForgeProvider
@@ -23,8 +23,8 @@ class ProviderRegistry:
     def __init__(self, runner: Runner):
         self._runner = runner
         self._forges: dict[str, ForgeProvider] = {}
-        self._tools: dict[str, object] = {}
-        self._launchers: dict[str, object] = {}
+        self._tools: dict[str, Any] = {}
+        self._launchers: dict[str, Any] = {}
         self.errors: list[str] = []
         self.register_forge(GitHubForgeProvider(runner))
         self.register_forge(GitLabForgeProvider(runner))
@@ -46,11 +46,11 @@ class ProviderRegistry:
             configure(**settings)
         return provider
 
-    def register_tool(self, provider: object) -> None:
+    def register_tool(self, provider: Any) -> None:
         info: ProviderInfo = provider.info
         self._tools[info.id] = provider
 
-    def register_launcher(self, provider: object) -> None:
+    def register_launcher(self, provider: Any) -> None:
         info: ProviderInfo = provider.info
         self._launchers[info.id] = provider
 

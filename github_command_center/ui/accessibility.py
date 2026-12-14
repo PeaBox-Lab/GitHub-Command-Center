@@ -1,5 +1,4 @@
 from __future__ import annotations
-import tkinter as tk
 from tkinter import ttk
 from .accessibility_model import AccessibilityPreferences, accessible_palette
 

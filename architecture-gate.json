@@ -1,12 +1,12 @@
 {
-  "version": "3.117.0",
+  "version": "3.118.0",
   "metrics": {
-    "shell_lines": 239,
+    "shell_lines": 240,
     "shell_classes": 1,
     "domain_modules": 18,
     "largest_domain_lines": 378,
     "largest_domain_classes": 10,
-    "largest_facade_lines": 8,
+    "largest_facade_lines": 7,
     "direct_domain_subprocess_calls": 0,
     "shell_true": 0
   },
@@ -24,7 +24,7 @@
   "failures": [],
   "modules": {
     "expert_diagnostics.py": {
-      "lines": 335,
+      "lines": 336,
       "classes": 10
     },
     "expert_history.py": {
@@ -44,11 +44,11 @@
       "classes": 9
     },
     "expert_storage.py": {
-      "lines": 322,
+      "lines": 323,
       "classes": 10
     },
     "repository_governance.py": {
-      "lines": 233,
+      "lines": 235,
       "classes": 8
     },
     "repository_history.py": {
@@ -56,15 +56,15 @@
       "classes": 7
     },
     "repository_inspection.py": {
-      "lines": 208,
+      "lines": 209,
       "classes": 7
     },
     "repository_productivity.py": {
-      "lines": 252,
+      "lines": 253,
       "classes": 8
     },
     "repository_release.py": {
-      "lines": 258,
+      "lines": 261,
       "classes": 7
     },
     "repository_safety.py": {
@@ -80,19 +80,19 @@
       "classes": 4
     },
     "workspace_operations.py": {
-      "lines": 270,
+      "lines": 275,
       "classes": 7
     },
     "workspace_productivity.py": {
-      "lines": 242,
+      "lines": 243,
       "classes": 8
     },
     "workspace_repository.py": {
-      "lines": 246,
+      "lines": 247,
       "classes": 6
     },
     "workspace_staging.py": {
-      "lines": 223,
+      "lines": 228,
       "classes": 4
     }
   }

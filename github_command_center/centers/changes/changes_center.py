@@ -11,7 +11,7 @@ class ChangesCenterV2(tk.Toplevel):
     def __init__(self,parent,repo):
         super().__init__(parent);self.repo=repo;self.git=GitService(repo);self.rows=[];self.title("Changes");self.geometry("1180x760");self._build();self.refresh()
     def _build(self):
-        bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.message=tk.StringVar();
+        bar=ttk.Frame(self,padding=8);bar.pack(fill="x");self.message=tk.StringVar()
         for text,cmd in (("Refresh",self.refresh),("Stage selected",self.stage),("Unstage selected",self.unstage),("Discard selected",self.discard)):ttk.Button(bar,text=text,command=cmd).pack(side="left",padx=2)
         ttk.Entry(bar,textvariable=self.message).pack(side="left",fill="x",expand=True,padx=6);ttk.Button(bar,text="Commit",command=self.commit,style="Accent.TButton").pack(side="left")
         pane=ttk.Panedwindow(self,orient="horizontal");pane.pack(fill="both",expand=True,padx=8,pady=5);left=ttk.Frame(pane);right=ttk.Frame(pane);pane.add(left,weight=2);pane.add(right,weight=3)

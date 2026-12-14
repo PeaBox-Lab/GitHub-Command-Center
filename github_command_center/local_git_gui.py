@@ -1,5 +1,6 @@
 
-import subprocess, tkinter as tk
+import subprocess
+import tkinter as tk
 from pathlib import Path
 from .core.command_gateway import GitError, git
 from .core.error_boundary import HANDLED_EXCEPTIONS, report_error

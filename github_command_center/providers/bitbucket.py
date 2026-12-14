@@ -46,7 +46,7 @@ class BitbucketForgeProvider(ForgeProvider):
         self.cli = cli.strip() or _AUTO
         self.workspace = workspace.strip()
         self.project = project.strip()
-        self.repository = repository.strip()
+        self.repository_name = repository.strip()
         self.host = host.strip().removeprefix("https://").strip("/")
 
     def configure(
@@ -66,7 +66,7 @@ class BitbucketForgeProvider(ForgeProvider):
         if project is not None:
             self.project = project.strip()
         if repository is not None:
-            self.repository = repository.strip()
+            self.repository_name = repository.strip()
         if host is not None:
             self.host = host.strip().removeprefix("https://").strip("/")
 
@@ -91,8 +91,8 @@ class BitbucketForgeProvider(ForgeProvider):
             command.extend(("--limit", str(limit), "--json"))
             if self.workspace:
                 command.extend(("--workspace", self.workspace))
-        if self.repository:
-            command.extend(("--repo", self.repository))
+        if self.repository_name:
+            command.extend(("--repo", self.repository_name))
         if self.host and executable == "bkt" and not self.project:
             command.extend(("--context", self.host))
         return tuple(command)

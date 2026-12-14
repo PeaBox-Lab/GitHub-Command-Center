@@ -23,5 +23,6 @@ def main(argv=None):
             raise SystemExit(f'Checksum mismatch: {path.name}')
     print('packaged smoke test passed')
 
-if __name__ == '__main__':main()
+if __name__ == '__main__':
+    main()
 

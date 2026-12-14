@@ -1,5 +1,8 @@
 from __future__ import annotations
-import argparse, ast, json, re, sys
+import argparse
+import ast
+import json
+import re
 from pathlib import Path
 from version_info import project_version
 ROOT=Path(__file__).resolve().parents[1]

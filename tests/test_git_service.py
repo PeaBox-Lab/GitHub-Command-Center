@@ -1,5 +1,7 @@
 from __future__ import annotations
-import subprocess, tempfile, unittest
+import subprocess
+import tempfile
+import unittest
 from pathlib import Path
 from github_command_center.services import GitCommandError, GitService
 

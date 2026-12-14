@@ -40,7 +40,7 @@ class AzureDevOpsForgeProvider(ForgeProvider):
         self._runner = runner
         self.organization = organization.strip()
         self.project = project.strip()
-        self.repository = repository.strip()
+        self.repository_name = repository.strip()
 
     def configure(
         self,
@@ -55,7 +55,7 @@ class AzureDevOpsForgeProvider(ForgeProvider):
         if project is not None:
             self.project = project.strip()
         if repository is not None:
-            self.repository = repository.strip()
+            self.repository_name = repository.strip()
 
     def available(self) -> bool:
         return shutil.which("az") is not None
@@ -66,8 +66,8 @@ class AzureDevOpsForgeProvider(ForgeProvider):
             command.extend(("--organization", self.organization))
         if self.project:
             command.extend(("--project", self.project))
-        if self.repository:
-            command.extend(("--repository", self.repository))
+        if self.repository_name:
+            command.extend(("--repository", self.repository_name))
         command.extend(("--output", "json"))
         return tuple(command)
 

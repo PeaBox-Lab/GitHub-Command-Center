@@ -113,9 +113,11 @@ class DiffParser:
                     deleted: list[DiffLine] = []
                     added: list[DiffLine] = []
                     while index < len(lines) and lines[index].kind == "delete":
-                        deleted.append(lines[index]); index += 1
+                        deleted.append(lines[index])
+                        index += 1
                     while index < len(lines) and lines[index].kind == "add":
-                        added.append(lines[index]); index += 1
+                        added.append(lines[index])
+                        index += 1
                     for left, right in zip(deleted, added):
                         left.words, right.words = word_diff(left.text, right.text)
                     if not deleted and not added:
@@ -126,7 +128,8 @@ def word_diff(old: str, new: str) -> tuple[list[tuple[str, str]], list[tuple[str
     """Return token segments tagged equal/delete/add for inline highlighting."""
     import re
 
-    tokenize = lambda value: re.findall(r"\s+|[A-Za-z0-9_]+|[^\w\s]", value)
+    def tokenize(value: str) -> list[str]:
+        return re.findall(r"\s+|[A-Za-z0-9_]+|[^\w\s]", value)
     a, b = tokenize(old), tokenize(new)
     matcher = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     left: list[tuple[str, str]] = []

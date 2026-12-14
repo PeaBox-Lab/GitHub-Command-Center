@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.command_gateway import git
+from ...core.process_gateway import run_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class WorktreeCenter(tk.Toplevel):
     def __init__(self,parent,repo):
@@ -13,7 +13,7 @@ class WorktreeCenter(tk.Toplevel):
     def _build(self):
         top=ttk.Frame(self,padding=8);top.pack(fill="x")
         for t,c in [("Refresh",self.refresh),("Add worktree",self.add),("Remove selected",self.remove),("Prune",self.prune)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
-        self.tree=ttk.Treeview(self,columns=("path","head","branch"),show="headings");
+        self.tree=ttk.Treeview(self,columns=("path","head","branch"),show="headings")
         for c,t,w in [("path","Path",450),("head","HEAD",120),("branch","Branch",220)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
         self.tree.pack(fill="both",expand=True,padx=8,pady=5)
     def refresh(self):
@@ -204,7 +204,8 @@ class SettingsDiagnosticsCenter(tk.Toplevel):
         except HANDLED_EXCEPTIONS as e:return False,str(e)
     def refresh(self):
         lines=["GITHUB COMMAND CENTER 1.0 DIAGNOSTICS","="*78]
-        import sys,platform
+        import sys
+        import platform
         lines += [f"Python: {sys.version.split()[0]}",f"OS: {platform.platform()}",f"Repository: {self.repo}"]
         for name,cmd,args in [("Git","git",["--version"]),("GitHub CLI","gh",["--version"]),("pip-audit","pip-audit",["--version"]),("Bandit","bandit",["--version"])]:
             ok,v=self.cmdver(cmd,args);lines.append(f"{'PASS' if ok else 'WARN':4} {name}: {v}")

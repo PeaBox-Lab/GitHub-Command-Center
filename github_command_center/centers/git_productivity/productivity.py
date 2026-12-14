@@ -50,7 +50,7 @@ class StashWorkbenchCenter(tk.Toplevel):
         self.tree=ttk.Treeview(top,columns=('stash','date','subject'),show='headings')
         for c,t,w in (('stash','Stash',110),('date','Date',190),('subject','Context / message',760)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor='w')
         self.tree.pack(fill='both',expand=True);ensure_horizontal_scrollbar(self.tree,top);self.tree.bind('<<TreeviewSelect>>',lambda e:self.preview())
-        actions=ttk.Frame(bottom);actions.pack(fill='x');
+        actions=ttk.Frame(bottom);actions.pack(fill='x')
         for text,cmd in (('Apply',self.apply),('Pop',self.pop),('Create branch',self.branch),('Drop',self.drop)):ttk.Button(actions,text=text,command=cmd).pack(side='left',padx=2,pady=3)
         self.out=tk.Text(bottom,wrap='none',font=('Consolas',9),bg='#0f172a',fg='#e2e8f0');self.out.pack(fill='both',expand=True);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill='both',expand=True,padx=8,pady=5)
     def current(self):
@@ -92,7 +92,7 @@ class WorktreeWorkbenchCenter(tk.Toplevel):
     def __init__(self,parent,repo):
         super().__init__(parent);self.repo=repo;self.git=GitService(repo);self.jobs=JobService();self.rows=[];self.title('Worktree Workbench');self.geometry('1220x760');self._build();self.refresh()
     def _build(self):
-        bar=ttk.Frame(self,padding=8);bar.pack(fill='x');
+        bar=ttk.Frame(self,padding=8);bar.pack(fill='x')
         for text,cmd in (('Add worktree',self.add),('Lock',self.lock),('Unlock',self.unlock),('Move',self.move),('Remove',self.remove),('Prune dry-run',self.preview_prune),('Prune',self.prune),('Refresh',self.refresh)):ttk.Button(bar,text=text,command=cmd).pack(side='left',padx=2)
         self.tree=ttk.Treeview(self,columns=('path','branch','head','locked','prunable'),show='headings')
         for c,t,w in (('path','Worktree',510),('branch','Branch',250),('head','HEAD',120),('locked','Locked',90),('prunable','Prunable',100)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor='w')

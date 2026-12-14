@@ -1,11 +1,11 @@
 from github_command_center.ui.styles import FONT_MONO
 """Bounded Git feature domain."""
-import csv, datetime, hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time, tkinter as tk, zipfile
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from ...core.command_gateway import GitError, git
-from ...core.process_gateway import run_process, start_process
-from ...core.error_boundary import HANDLED_EXCEPTIONS, report_error
+from ...core.command_gateway import git
+from ...core.process_gateway import start_process
+from ...core.error_boundary import HANDLED_EXCEPTIONS
 
 class CommitSearchPro(tk.Toplevel):
     """Advanced content/history search with pickaxe, regex and path filters."""
@@ -40,7 +40,7 @@ class RepositoryFavoritesCenter(tk.Toplevel):
     def __init__(self,parent,repo):
         super().__init__(parent);self.current=repo;self.path=Path.home()/".gccc-favorites.json";self.title("Repository Favorites & Groups");self.geometry("1080x700");self._build();self.load()
     def _build(self):
-        top=ttk.Frame(self,padding=8);top.pack(fill="x");self.group=tk.StringVar(value="Default");ttk.Entry(top,textvariable=self.group,width=20).pack(side="left");
+        top=ttk.Frame(self,padding=8);top.pack(fill="x");self.group=tk.StringVar(value="Default");ttk.Entry(top,textvariable=self.group,width=20).pack(side="left")
         for t,c in [("Add current",self.add_current),("Add folder",self.add_folder),("Open selected",self.open_selected),("Remove",self.remove),("Save",self.save)]:ttk.Button(top,text=t,command=c).pack(side="left",padx=2)
         self.tree=ttk.Treeview(self,columns=("group","name","path"),show="headings")
         for c,t,w in [("group","Group",180),("name","Repository",260),("path","Path",600)]:self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor="w")
@@ -141,7 +141,8 @@ class HookAuditCenter(tk.Toplevel):
         self.tree.pack(fill="both",expand=True,padx=8,pady=5);self.tree.bind("<<TreeviewSelect>>",lambda e:self.preview())
         self.text=tk.Text(self,height=14,wrap="none",font=(FONT_MONO, 9),bg="#0f172a",fg="#e2e8f0");self.text.pack(fill="both",expand=True,padx=8,pady=(0,8))
     def refresh(self):
-        import datetime,os
+        import datetime
+        import os
         self.rows=[];self.tree.delete(*self.tree.get_children())
         for p in sorted(self.dir.iterdir()) if self.dir.exists() else []:
             if p.is_file() and not p.name.endswith(".sample"):

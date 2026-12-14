@@ -1,6 +1,7 @@
 from __future__ import annotations
 from github_command_center.ui.styles import FONT_MONO
-import datetime,tkinter as tk
+import datetime
+import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog,ttk
 from ...services import GitService,JobService

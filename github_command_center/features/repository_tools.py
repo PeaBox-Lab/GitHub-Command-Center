@@ -1,5 +1,4 @@
 """Compatibility facade."""
-from ..core.command_gateway import GitError, git
 from .domains.repository_history import *
 from .domains.repository_safety import *
 from .domains.repository_productivity import *
