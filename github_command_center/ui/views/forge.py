@@ -25,6 +25,8 @@ class ForgeView(BaseView):
         self._alert_report = None
         self._alert_error = ""
         self._collapsed_queues: dict[str, bool] = {}
+        self._forge_inputs: dict[str, str] = {}
+        self._queue_snapshots: dict[str, list] = {}
         self._review_widgets: dict[str, list] = {
             "pull_requests": [],
             "issues": [],
@@ -67,6 +69,48 @@ class ForgeView(BaseView):
         self._render()
         return self
 
+    def _capture_forge_inputs(self) -> None:
+        """Remember typed search/detail values so refresh keeps them."""
+        for kind in ("pull_request_detail", "pr_files", "issue_detail", "run_detail", "release_detail"):
+            for widget in self._review_widgets.get(kind, []):
+                entry = getattr(widget, "_gccc_number", None)
+                if entry is not None and entry.winfo_exists():
+                    self._forge_inputs[kind] = entry.get()
+        for widget in self._review_widgets.get("search", []):
+            query = getattr(widget, "_gccc_query", None)
+            scope = getattr(widget, "_gccc_scope", None)
+            if query is not None and query.winfo_exists():
+                self._forge_inputs["search_query"] = query.get()
+            if scope is not None and scope.winfo_exists():
+                self._forge_inputs["search_scope"] = scope.get()
+
+    def _kind_for_widget(self, widget) -> str | None:
+        for kind, widgets in self._review_widgets.items():
+            if widget in widgets:
+                return kind
+        return None
+
+    def _store_snapshot(self, widget) -> None:
+        kind = self._kind_for_widget(widget)
+        if kind is None:
+            return
+        urls = getattr(widget, "_gccc_urls", {})
+        self._queue_snapshots[kind] = [
+            (widget.item(item, "values"), str(urls.get(item, "")))
+            for item in widget.get_children()
+        ]
+
+    def _restore_snapshot(self, widget, kind: str) -> None:
+        snapshot = self._queue_snapshots.get(kind)
+        if not snapshot:
+            return
+        for item in widget.get_children():
+            widget.delete(item)
+        urls = getattr(widget, "_gccc_urls", {})
+        for values, url in snapshot:
+            iid = widget.insert("", "end", values=values)
+            urls[iid] = url
+
     def _on_content_configure(self, _event=None) -> None:
         bbox = self._forge_canvas.bbox("all")
         if bbox:
@@ -95,6 +139,7 @@ class ForgeView(BaseView):
         self._forge_canvas.yview_scroll(units, "units")
 
     def refresh(self):
+        self._capture_forge_inputs()
         content = getattr(self, "_content", self.root)
         for child in content.winfo_children():
             child.destroy()
@@ -481,8 +526,9 @@ class ForgeView(BaseView):
 
         query_entry = tk.Entry(controls, width=38)
         query_entry.pack(side="left", padx=(0, 6))
-        query_entry.insert(0, "")
-        scope_var = tk.StringVar(value="Issues")
+        query_entry.insert(0, self._forge_inputs.get("search_query", ""))
+        stored_scope = self._forge_inputs.get("search_scope", "Issues")
+        scope_var = tk.StringVar(value=stored_scope if stored_scope in _SEARCH_SCOPE_KEYS else "Issues")
         scope = ttk.Combobox(
             controls,
             textvariable=scope_var,
@@ -521,6 +567,7 @@ class ForgeView(BaseView):
             "", "end",
             values=("", "", "Enter a query and press Search to fetch results", "", "", ""),
         )
+        self._restore_snapshot(widget, "search")
         query_entry.bind("<Return>", lambda _event: self._run_search(provider, widget))
         widget.bind("<Double-1>", lambda _event: self._open_selected_url(widget))
         widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
@@ -563,6 +610,7 @@ class ForgeView(BaseView):
         urls = getattr(widget, "_gccc_urls", {})
         urls.clear()
         if error:
+            self._queue_snapshots.pop("search", None)
             widget.insert(
                 "", "end", values=("", "", f"Could not search: {error}", "", "", "")
             )
@@ -578,6 +626,8 @@ class ForgeView(BaseView):
             widget.insert(
                 "", "end", values=("", "", "No matches found", "", "", "")
             )
+        else:
+            self._store_snapshot(widget)
         if button and button.winfo_exists():
             button.config(state="normal", text="Search")
         self.app.set_status(f"Found {len(rows)} search result{'s' if len(rows) != 1 else ''}")
@@ -605,6 +655,7 @@ class ForgeView(BaseView):
         controls.pack(fill="x", padx=14, pady=(4, 0))
         number_entry = tk.Entry(controls, width=24 if not numeric else 10)
         number_entry.pack(side="left", padx=(0, 6))
+        number_entry.insert(0, self._forge_inputs.get(kind, ""))
 
         widget = tree(
             box,
@@ -630,6 +681,7 @@ class ForgeView(BaseView):
         widget._gccc_button = button
         widget._gccc_open_button = open_button
         widget.insert("", "end", values=self._message_row(_DETAIL_COLUMNS, placeholder))
+        self._restore_snapshot(widget, kind)
         number_entry.bind(
             "<Return>",
             lambda _event: self._run_detail(provider, widget, button, method, placeholder, numeric),
@@ -749,6 +801,7 @@ class ForgeView(BaseView):
         widget.bind("<Return>", lambda _event: self._open_selected_url(widget))
         if not collapsed:
             widget.pack(fill="both", expand=True, padx=14, pady=(4, 8))
+        self._restore_snapshot(widget, kind)
         self._review_widgets.setdefault(kind, []).append(widget)
 
     def _toggle_queue(self, kind: str, controls, widget, toggle) -> None:
@@ -808,6 +861,9 @@ class ForgeView(BaseView):
         urls.clear()
         topic = load_label.removeprefix("Load ").lower()
         if error:
+            kind = self._kind_for_widget(widget)
+            if kind:
+                self._queue_snapshots.pop(kind, None)
             widget.insert(
                 "", "end",
                 values=self._message_row(columns, f"Could not load {topic}: {error}"),
@@ -824,6 +880,8 @@ class ForgeView(BaseView):
             urls[item] = str(row.get("url") or "")
         if not rows:
             widget.insert("", "end", values=self._message_row(columns, empty_message))
+        elif self._kind_for_widget(widget):
+            self._store_snapshot(widget)
         if button.winfo_exists():
             button.config(state="normal", text=load_label)
         self.app.set_status(f"Loaded {len(rows)} {topic}")

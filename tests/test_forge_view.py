@@ -838,3 +838,55 @@ def test_forge_connection_dialog_saves_without_network(tmp_path, monkeypatch):
         assert not dialog.winfo_exists()
     finally:
         app.destroy()
+
+
+def test_forge_refresh_preserves_rows_and_typed_inputs(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from github_command_center.services.preferences_service import PreferencesService
+    from github_command_center.ui import shell
+
+    class TempPreferences(PreferencesService):
+        def __init__(self):
+            super().__init__(tmp_path / "prefs.json")
+
+    monkeypatch.setattr(shell, "PreferencesService", TempPreferences)
+    try:
+        app = shell.CommandCenterApp(auto_onboard=False)
+    except tk.TclError as exc:
+        pytest.skip(f"Tk is not available: {exc}")
+    try:
+        app.withdraw()
+        provider = FakeProvider()
+        app.providers = FakeRegistry(provider)
+        app.show_view("forge")
+        app.update()
+        view = app._views["forge"][1]
+
+        repo_widget = view._review_widgets["repository"][0]
+        repo_widget._gccc_load_button.invoke()
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            app.update()
+            values = [repo_widget.item(i, "values") for i in repo_widget.get_children()]
+            if any("Sample app" in str(r) for r in values):
+                break
+            time.sleep(0.02)
+        assert any("Sample app" in str(r) for r in values)
+        assert provider.repository_calls == 1
+
+        search_widget = view._review_widgets["search"][0]
+        search_widget._gccc_query.insert(0, "typo")
+        detail_widget = view._review_widgets["pull_request_detail"][0]
+        detail_widget._gccc_number.insert(0, "12")
+
+        view.refresh()
+        app.update()
+
+        assert provider.repository_calls == 1, "refresh must not refetch loaded rows"
+        new_repo = view._review_widgets["repository"][0]
+        new_values = [new_repo.item(i, "values") for i in new_repo.get_children()]
+        assert any("Sample app" in str(r) for r in new_values)
+        assert view._review_widgets["search"][0]._gccc_query.get() == "typo"
+        assert view._review_widgets["pull_request_detail"][0]._gccc_number.get() == "12"
+    finally:
+        app.destroy()

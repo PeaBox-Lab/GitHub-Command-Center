@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.116.0
+- Forge refresh now preserves loaded rows (with their browser URLs) and typed inputs — search query/scope and every detail-inspector number/tag survive refresh and theme changes without refetching. Failed loads clear their snapshot so Retry state is never masked by stale rows.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.115.0
 - Forge review queues are now collapsible sections (▾/▸ toggle per queue, state preserved across refresh), so the long Forge page can be focused on the panels in use.
 - Minimum-width column trims for Changes and History so headings and key values stay visible at 1080px.
