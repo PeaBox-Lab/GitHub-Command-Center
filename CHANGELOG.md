@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.117.0
+- Changes composer moved below the file/diff panes and pinned to the bottom (packed first with `side="bottom"` so it always reserves its height): review first, commit last.
+- Fixed the root cause of the previously clipped composer at minimum window sizes: the diff-preview and history-detail text panes now declare an explicit height (their default requested height was ~530px, starving everything packed after them), the file tree's minimum height is 3 rows (it expands when space allows), file actions use shorter labels in the wrapping FlowRow, and the split-pane sash is placed after packing at 55%.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.116.0
 - Forge refresh now preserves loaded rows (with their browser URLs) and typed inputs — search query/scope and every detail-inspector number/tag survive refresh and theme changes without refetching. Failed loads clear their snapshot so Retry state is never masked by stale rows.
 - Retained all cumulative features, seven-view navigation and single-source versioning.

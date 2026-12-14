@@ -258,9 +258,9 @@ class _ScrollableTree(tk.Frame):
     table gains working scrollbars instead of clipping at small widths.
     """
 
-    def __init__(self, parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
+    def __init__(self, parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None, height: int = 5):
         super().__init__(parent, bg=colors(parent)["card"])
-        self.tree = ttk.Treeview(self, columns=columns, show="headings", selectmode="extended", height=5)
+        self.tree = ttk.Treeview(self, columns=columns, show="headings", selectmode="extended", height=height)
         for index, column in enumerate(columns):
             self.tree.heading(column, text=headings.get(column, column.title()))
             self.tree.column(
@@ -307,8 +307,8 @@ class _ScrollableTree(tk.Frame):
         return tree.focus_set()
 
 
-def tree(parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
-    return _ScrollableTree(parent, columns, headings, widths)
+def tree(parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None, height: int = 5):
+    return _ScrollableTree(parent, columns, headings, widths, height=height)
 
 
 def set_initial_sash(panedwindow, fraction: float = 0.55) -> None:

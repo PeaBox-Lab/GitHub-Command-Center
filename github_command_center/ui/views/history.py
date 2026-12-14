@@ -63,7 +63,7 @@ class HistoryView(BaseView):
         self.commits.pack(fill="both", expand=True, padx=10, pady=10)
         self.commits.bind("<<TreeviewSelect>>", lambda _e: self._detail())
 
-        detail_frame, self.detail = scrollable_text(right, wrap="word", font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], bd=0)
+        detail_frame, self.detail = scrollable_text(right, wrap="word", height=6, font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], bd=0)
         detail_frame.pack(fill="both", expand=True, padx=10, pady=10)
         self._load()
 

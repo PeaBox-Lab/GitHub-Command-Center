@@ -73,41 +73,28 @@ class ChangesView(BaseView):
             ).pack(fill="both", expand=True)
             return
 
-        composer = card(self.root, "Commit", "Describe the change once, then stage only what belongs to it.")
-        composer.pack(fill="x", pady=(0, 10))
-        self.message = tk.Text(composer, height=3, font=ui_font(10), wrap="word", undo=True)
-        self.message.pack(fill="x", padx=14, pady=(4, 8))
-        buttons = tk.Frame(composer, bg=self.colors["card"])
-        buttons.pack(fill="x", padx=10, pady=(0, 12))
-        action_button(buttons, "Stage all", lambda: self.app.run_git("add", "--all")).pack(side="left", padx=3)
-        action_button(buttons, "Unstage all", lambda: self.app.run_git("restore", "--staged", "--")).pack(side="left", padx=3)
-        action_button(buttons, "Visual diff", lambda: self.app.launch("visual-diff")).pack(side="left", padx=3)
-        action_button(buttons, "Clear message", self.clear_message).pack(side="left", padx=3)
-        action_button(buttons, "Commit", self.commit, primary=True).pack(side="right", padx=3)
-
         body = ttk.Panedwindow(self.root, orient="horizontal")
-        body.pack(fill="both", expand=True)
         left = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
         right = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
         body.add(left, weight=3)
         body.add(right, weight=2)
-        set_initial_sash(body, 0.55)
 
         tk.Label(left, text="Working tree", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
         # Actions sit above the tree so they stay reachable when the pane
         # is short; the tree itself expands into the remaining space.
         filebar = FlowRow(left)
         filebar.pack(fill="x", padx=8, pady=(0, 8))
-        filebar.add(action_button(filebar, "Stage selected", self.stage, primary=True))
-        filebar.add(action_button(filebar, "Unstage selected", self.unstage))
+        filebar.add(action_button(filebar, "Stage", self.stage, primary=True))
+        filebar.add(action_button(filebar, "Unstage", self.unstage))
         filebar.add(action_button(filebar, "Discard", self.discard, danger=True))
-        filebar.add(action_button(filebar, "Clean preview", self.clean))
+        filebar.add(action_button(filebar, "Clean", self.clean))
 
         self.files = tree(
             left,
             ("state", "file"),
             {"state": "State", "file": "File"},
             {"state": 180, "file": 220},
+            height=3,
         )
         self.files.tag_configure("staged", foreground=self.colors["success"])
         self.files.tag_configure("worktree", foreground=self.colors["text"])
@@ -118,9 +105,25 @@ class ChangesView(BaseView):
         self.files.bind("<Double-1>", lambda _e: self._preview())
 
         tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
-        preview_frame, self.preview = scrollable_text(right, wrap="none", font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)
+        preview_frame, self.preview = scrollable_text(right, wrap="none", height=6, font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)
         preview_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         self.preview.insert("1.0", "Select one or more files to see their diff.")
+
+        # Composer pinned at the bottom: pack it first (side=bottom) so
+        # the packer reserves its height before the expanding panes.
+        composer = card(self.root, "Commit", "Describe the change once, then stage only what belongs to it.")
+        composer.pack(side="bottom", fill="x", pady=(10, 0))
+        self.message = tk.Text(composer, height=2, font=ui_font(10), wrap="word", undo=True)
+        self.message.pack(fill="x", padx=14, pady=(4, 8))
+        buttons = tk.Frame(composer, bg=self.colors["card"])
+        buttons.pack(fill="x", padx=10, pady=(0, 12))
+        action_button(buttons, "Stage all", lambda: self.app.run_git("add", "--all")).pack(side="left", padx=3)
+        action_button(buttons, "Unstage all", lambda: self.app.run_git("restore", "--staged", "--")).pack(side="left", padx=3)
+        action_button(buttons, "Visual diff", lambda: self.app.launch("visual-diff")).pack(side="left", padx=3)
+        action_button(buttons, "Clear message", self.clear_message).pack(side="left", padx=3)
+        action_button(buttons, "Commit", self.commit, primary=True).pack(side="right", padx=3)
+        body.pack(fill="both", expand=True)
+        set_initial_sash(body, 0.55)
 
         status = self.safe("status", "--porcelain=v1")
         self.files.delete(*self.files.get_children())
