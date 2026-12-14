@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.114.0
+- GUI fixes verified on every screen with screenshot captures at default and minimum window sizes: the header no longer overflows (short repository label with normalized path matching, shorter subtitle, compact Commands button, uniform padding, visual order matching tab order).
+- Home now scrolls like Forge, so the portfolio is reachable at small heights; the History rail icon uses a glyph that renders on Windows (the previous clock glyph showed as a missing-glyph box).
+- Tools Launch/Toggle-favorite buttons moved above the tree where the packer can never clip them; the categories list is themed and shorter. Changes file actions moved above the file tree into a wrapping FlowRow; Changes/History split panes start at a 55% sash so list panes are usable at minimum width; tree columns now stretch only on the last column with minimum-size-safe widths.
+- Font scale is applied before the theme manager configures ttk styles, so scaled sizes take effect from the first frame.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.113.0
 - Revamp Iteration 6 (see `REVAMP_PLAN.md`): the release workflow derives its version from `__version__` instead of hard-coded artifact names, actually executes ruff/bandit/pip-audit, and runs the packaging gate before `python -m build` so the gate's `dist/` cleanup can no longer delete the wheel before attestation/upload. CI quality job reordered likewise.
 - Collapsed the shell's duplicated background runners (provider, fleet, task-workspace, alerts, agent scans, MCP audit) behind one `_run_background` helper with identical event payloads.

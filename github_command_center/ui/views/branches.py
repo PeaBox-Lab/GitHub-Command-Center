@@ -49,7 +49,7 @@ class BranchesView(BaseView):
             box,
             ("name", "tracking", "ahead", "subject"),
             {"name": "Branch", "tracking": "Upstream", "ahead": "Status", "subject": "Last commit"},
-            {"name": 220, "tracking": 220, "ahead": 120, "subject": 420},
+            {"name": 180, "tracking": 180, "ahead": 110, "subject": 300},
         )
         self.branches.tag_configure("current", foreground=self.colors["accent"])
         self.branches.pack(fill="both", expand=True, padx=12, pady=(0, 12))

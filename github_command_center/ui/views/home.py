@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from tkinter import ttk
 
 from ...core.error_boundary import HANDLED_EXCEPTIONS
 from ..styles import ui_font
@@ -23,15 +24,63 @@ class HomeView(BaseView):
     refreshes_on_discovery = True
 
     def build(self):
-        self.root = tk.Frame(self.parent, bg=self.colors["page"])
-        self.root.pack(fill="both", expand=True)
+        # Home stacks banner + workspace + portfolio; at minimum window
+        # heights that exceeds the viewport, so the content scrolls
+        # (same canvas pattern as Forge). ``self.root`` is the inner
+        # content frame, keeping every _render() parent unchanged.
+        self._outer = tk.Frame(self.parent, bg=self.colors["page"])
+        self._outer.pack(fill="both", expand=True)
+        page = self.colors["page"]
+        self._home_canvas = tk.Canvas(self._outer, bg=page, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(self._outer, orient="vertical", command=self._home_canvas.yview)
+        self._home_canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        self._home_canvas.pack(side="left", fill="both", expand=True)
+        self.root = tk.Frame(self._home_canvas, bg=page)
+        self._home_window = self._home_canvas.create_window((0, 0), window=self.root, anchor="nw")
+        self.root.bind("<Configure>", self._on_content_configure)
+        self._home_canvas.bind("<Configure>", self._on_canvas_configure)
+        self._home_canvas.bind("<Enter>", self._bind_wheel)
+        self._home_canvas.bind("<Leave>", self._unbind_wheel)
         self._render()
         return self
+
+    def _on_content_configure(self, _event=None) -> None:
+        bbox = self._home_canvas.bbox("all")
+        if bbox:
+            self._home_canvas.configure(scrollregion=bbox)
+
+    def _on_canvas_configure(self, event) -> None:
+        self._home_canvas.itemconfigure(self._home_window, width=event.width)
+
+    def _bind_wheel(self, _event=None) -> None:
+        self._home_canvas.bind_all("<MouseWheel>", self._on_wheel)
+        self._home_canvas.bind_all("<Button-4>", self._on_wheel)
+        self._home_canvas.bind_all("<Button-5>", self._on_wheel)
+
+    def _unbind_wheel(self, _event=None) -> None:
+        self._home_canvas.unbind_all("<MouseWheel>")
+        self._home_canvas.unbind_all("<Button-4>")
+        self._home_canvas.unbind_all("<Button-5>")
+
+    def _on_wheel(self, event) -> None:
+        if event.num == 4:
+            units = -1
+        elif event.num == 5:
+            units = 1
+        else:
+            units = int(-event.delta / 120) or (-1 if event.delta > 0 else 1)
+        self._home_canvas.yview_scroll(units, "units")
 
     def refresh(self):
         for child in self.root.winfo_children():
             child.destroy()
+        if hasattr(self, "_home_canvas"):
+            self._home_canvas.configure(bg=self.colors["page"])
+            self.root.configure(bg=self.colors["page"])
         self._render()
+        if hasattr(self, "_home_canvas"):
+            self._home_canvas.yview_moveto(0)
 
     def _repo(self):
         return self.app.current_repo()

@@ -58,7 +58,7 @@ from .views import VIEW_MODULES
 NAVIGATION = (
     ("home", "Home", "⌂", "Today's next action"),
     ("changes", "Changes", "✎", "Stage, review and commit"),
-    ("history", "History", "◷", "Commits, blame and inspection"),
+    ("history", "History", "↻", "Commits, blame and inspection"),
     ("branches", "Branches", "⑂", "Branches and worktrees"),
     ("sync", "Sync", "⇅", "Fetch, pull and push"),
     ("forge", "Forge", "◉", "Pull requests, Actions, alerts"),
@@ -101,6 +101,15 @@ class CommandCenterApp(tk.Tk):
         )
         self.connections.apply(self.providers)
         self.providers.load_entry_points()
+        # Apply the font scale before the theme manager configures ttk
+        # styles, so buttons/trees use scaled sizes from the first frame.
+        try:
+            _scale = float(self.prefs.get("font_scale") or 1.0)
+        except (TypeError, ValueError):
+            _scale = 1.0
+        if self.prefs.get("large_text"):
+            _scale = max(_scale, 1.25)
+        set_font_scale(_scale)
         self.theme = CorporateStyleManager(self, self.prefs.get("theme_mode", "light"))
         self._apply_accessibility_prefs(initial=True)
         self.repo: str = str(self.prefs.get("last_repo") or "")
@@ -147,7 +156,7 @@ class CommandCenterApp(tk.Tk):
             bg=palette["header_accent"],
             fg=palette["nav_active_fg"],
             font=ui_font(15, semibold=True),
-            width=4,
+            width=3,
         )
         self._logo.pack(side="left", padx=(14, 10), pady=15)
         title = tk.Frame(header, bg=palette["nav_bg"])
@@ -163,7 +172,7 @@ class CommandCenterApp(tk.Tk):
         self._app_title.pack(anchor="w")
         self._app_subtitle = tk.Label(
             title,
-            text="Local first · every repository · every tool",
+            text="Local first · no account",
             bg=palette["nav_bg"],
             fg=palette["nav_muted"],
             font=ui_font(9),
@@ -180,7 +189,7 @@ class CommandCenterApp(tk.Tk):
             activeforeground=palette["nav_active_fg"],
             relief="flat",
             font=ui_font(10),
-            padx=14,
+            padx=10,
             pady=8,
             cursor="hand2",
             anchor="w",
@@ -196,7 +205,7 @@ class CommandCenterApp(tk.Tk):
             activeforeground=palette["nav_active_fg"],
             relief="flat",
             font=ui_font(10),
-            padx=12,
+            padx=8,
             pady=8,
             cursor="hand2",
             direction="below",
@@ -213,7 +222,7 @@ class CommandCenterApp(tk.Tk):
         self.profile_button.pack(side="left", padx=(0, 8), pady=8)
         self._render_profile_menu()
 
-        ttk.Button(header, text="Commands  Ctrl+K", command=self.open_palette).pack(side="right", padx=(4, 10), pady=16)
+        commands_button = ttk.Button(header, text="Commands", command=self.open_palette, width=12)
         self.theme_text = tk.StringVar(value=self._theme_button_text())
         self.theme_button = tk.Button(
             header,
@@ -225,11 +234,16 @@ class CommandCenterApp(tk.Tk):
             activeforeground=palette["nav_active_fg"],
             relief="flat",
             font=ui_font(10),
-            padx=12,
+            padx=8,
             cursor="hand2",
         )
-        self.theme_button.pack(side="right", padx=4, pady=16)
-        ttk.Button(header, text="Help", command=self.show_help).pack(side="right", padx=4, pady=16)
+        help_button = ttk.Button(header, text="Help", command=self.show_help)
+        # Right-pack stacks from the edge inward: pack Help first so the
+        # visual order matches tab order (Commands | Theme | Help), with
+        # uniform vertical padding so the cluster aligns with the rest.
+        help_button.pack(side="right", padx=(4, 10), pady=8)
+        self.theme_button.pack(side="right", padx=4, pady=8)
+        commands_button.pack(side="right", padx=4, pady=8)
 
         body = tk.Frame(self, bg=self.theme.palette["bg"])
         self._body = body
@@ -880,11 +894,20 @@ class CommandCenterApp(tk.Tk):
         if not self.repo:
             self._repo_label.set("No repository selected")
             return
-        info = next((item for item in self.repositories if str(item.path) == self.repo), None)
+        info = next(
+            (
+                item
+                for item in self.repositories
+                if normalize_repository_path(str(item.path)) == normalize_repository_path(self.repo)
+            ),
+            None,
+        )
         if info:
             self._repo_label.set(f"{info.name}   ·   {info.branch or 'detached'}   ·   {info.health}")
         else:
-            self._repo_label.set(str(self.repo))
+            # Short label keeps the header from overflowing; the full path
+            # is shown in the status line when a repository opens.
+            self._repo_label.set(Path(self.repo).name or str(self.repo))
         active = self._profile_for_current_repo()
         self._profile_label.set(f"★ {active.name}" if active else "★ Profiles")
 

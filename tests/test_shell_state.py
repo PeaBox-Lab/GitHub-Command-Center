@@ -48,7 +48,7 @@ def test_launch_and_favorite_keep_prefs_dict_and_sidebar_works(tmp_path, monkeyp
         assert "smart-sync" in app.prefs["favorites"]
         assert any("Smart sync" in child.cget("text") for child in app.favorites_frame.winfo_children())
 
-        wanted = {"⌂   Home", "✎   Changes", "◷   History", "⑂   Branches", "⇅   Sync", "◉   Forge", "⌘   Tools"}
+        wanted = {"⌂   Home", "✎   Changes", "↻   History", "⑂   Branches", "⇅   Sync", "◉   Forge", "⌘   Tools"}
         buttons = []
         stack = [app]
         while stack:

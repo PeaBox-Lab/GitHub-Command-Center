@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from ..styles import FONT_MONO, ui_font
-from .base import BaseView, action_button, card, empty_state, scrollable_text, tree
+from .base import BaseView, action_button, card, empty_state, scrollable_text, set_initial_sash, tree
 
 
 class HistoryView(BaseView):
@@ -52,12 +52,13 @@ class HistoryView(BaseView):
         right = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
         body.add(left, weight=3)
         body.add(right, weight=2)
+        set_initial_sash(body, 0.55)
 
         self.commits = tree(
             left,
             ("hash", "date", "author", "subject"),
             {"hash": "Commit", "date": "Date", "author": "Author", "subject": "Subject"},
-            {"hash": 95, "date": 100, "author": 150, "subject": 520},
+            {"hash": 75, "date": 85, "author": 100, "subject": 170},
         )
         self.commits.pack(fill="both", expand=True, padx=10, pady=10)
         self.commits.bind("<<TreeviewSelect>>", lambda _e: self._detail())

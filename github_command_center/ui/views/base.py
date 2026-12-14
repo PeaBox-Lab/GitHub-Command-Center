@@ -93,6 +93,7 @@ def colors(widget) -> dict[str, str]:
         "text": raw.get("text", "#172033"),
         "muted": raw.get("muted", "#64748b"),
         "accent": raw.get("accent", "#4f46e5"),
+        "accent_fg": raw.get("accent_fg", "#ffffff"),
         "success": raw.get("success", "#047857"),
         "warning": raw.get("warning", "#b45309"),
         "error": raw.get("error", "#b91c1c"),
@@ -259,10 +260,15 @@ class _ScrollableTree(tk.Frame):
 
     def __init__(self, parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
         super().__init__(parent, bg=colors(parent)["card"])
-        self.tree = ttk.Treeview(self, columns=columns, show="headings", selectmode="extended")
-        for column in columns:
+        self.tree = ttk.Treeview(self, columns=columns, show="headings", selectmode="extended", height=5)
+        for index, column in enumerate(columns):
             self.tree.heading(column, text=headings.get(column, column.title()))
-            self.tree.column(column, width=(widths or {}).get(column, 160), anchor="w")
+            self.tree.column(
+                column,
+                width=(widths or {}).get(column, 160),
+                anchor="w",
+                stretch=index == len(columns) - 1,
+            )
         vertical = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
         horizontal = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
@@ -303,6 +309,21 @@ class _ScrollableTree(tk.Frame):
 
 def tree(parent, columns: tuple[str, ...], headings: dict[str, str], widths: dict[str, int] | None = None):
     return _ScrollableTree(parent, columns, headings, widths)
+
+
+def set_initial_sash(panedwindow, fraction: float = 0.55) -> None:
+    """Place a ttk.Panedwindow sash once, before the user drags it.
+
+    Without this the sash sits at the panes' minimum requested widths,
+    which can starve the list pane at small window sizes.
+    """
+    try:
+        panedwindow.update_idletasks()
+        width = panedwindow.winfo_width()
+        if width > 1:
+            panedwindow.sashpos(0, int(width * fraction))
+    except tk.TclError:
+        pass
 
 
 def scrollable_text(parent, **kwargs):

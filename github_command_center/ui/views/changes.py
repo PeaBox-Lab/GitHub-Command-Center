@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from ..styles import FONT_MONO, ui_font
-from .base import BaseView, action_button, card, empty_state, git_status_label, git_status_tone, scrollable_text, tree
+from .base import BaseView, FlowRow, action_button, card, empty_state, git_status_label, git_status_tone, scrollable_text, set_initial_sash, tree
 
 
 class ChangesView(BaseView):
@@ -91,28 +91,31 @@ class ChangesView(BaseView):
         right = tk.Frame(body, bg=self.colors["card"], highlightbackground=self.colors["border"], highlightthickness=1)
         body.add(left, weight=3)
         body.add(right, weight=2)
+        set_initial_sash(body, 0.55)
 
         tk.Label(left, text="Working tree", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
+        # Actions sit above the tree so they stay reachable when the pane
+        # is short; the tree itself expands into the remaining space.
+        filebar = FlowRow(left)
+        filebar.pack(fill="x", padx=8, pady=(0, 8))
+        filebar.add(action_button(filebar, "Stage selected", self.stage, primary=True))
+        filebar.add(action_button(filebar, "Unstage selected", self.unstage))
+        filebar.add(action_button(filebar, "Discard", self.discard, danger=True))
+        filebar.add(action_button(filebar, "Clean preview", self.clean))
+
         self.files = tree(
             left,
             ("state", "file"),
             {"state": "State", "file": "File"},
-            {"state": 170, "file": 520},
+            {"state": 165, "file": 240},
         )
         self.files.tag_configure("staged", foreground=self.colors["success"])
         self.files.tag_configure("worktree", foreground=self.colors["text"])
         self.files.tag_configure("danger", foreground=self.colors["error"])
         self.files.tag_configure("conflict", foreground=self.colors["warning"])
-        self.files.pack(fill="both", expand=True, padx=10)
+        self.files.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         self.files.bind("<<TreeviewSelect>>", lambda _e: self._preview())
         self.files.bind("<Double-1>", lambda _e: self._preview())
-
-        filebar = tk.Frame(left, bg=self.colors["card"])
-        filebar.pack(fill="x", padx=8, pady=10)
-        action_button(filebar, "Stage selected", self.stage, primary=True).pack(side="left", padx=2)
-        action_button(filebar, "Unstage selected", self.unstage).pack(side="left", padx=2)
-        action_button(filebar, "Discard", self.discard, danger=True).pack(side="left", padx=2)
-        action_button(filebar, "Clean preview", self.clean).pack(side="left", padx=2)
 
         tk.Label(right, text="Diff preview", bg=self.colors["card"], fg=self.colors["text"], font=ui_font(12, semibold=True)).pack(anchor="w", padx=12, pady=(10, 4))
         preview_frame, self.preview = scrollable_text(right, wrap="none", font=(FONT_MONO, 9), bg=self.colors["code_bg"], fg=self.colors["code_fg"], insertbackground="white", bd=0)

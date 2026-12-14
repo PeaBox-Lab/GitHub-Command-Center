@@ -1,23 +1,24 @@
-# GitHub Command Center 3.113.0 Release Notes
+# GitHub Command Center 3.114.0 Release Notes
 
-Revamp Iteration 6 release.
+GUI verification fixes release.
 
 ## What was reviewed
-The QA audit's release-path findings: `release-security.yml` hard-coded artifact names per version (breaking on every bump), claimed bandit/ruff/pip-audit via workflow-text matching without executing them, and ran the packaging gate after `python -m build` — the gate empties `dist/`, deleting the wheel/sdist before attestation and upload. The architecture audit flagged eleven duplicated thread+event runners in `ui/shell.py`, the deferred domains font sweep, and the stale v3.42 `ARCHITECTURE.md`.
+Every screen was captured with a real repository selected at both the default window size and the 1080×680 minimum (diagnostic harness, seven views × two sizes, no exceptions). The captures showed: the header overflowing at minimum width (Theme clipped, Commands squeezed to a few letters, Profiles pushed off-screen) because the repository button fell back to the full path when discovery hadn't matched it; Home content taller than the window with no scroll; Tools' Launch/Toggle-favorite buttons below the expanding tree where the packer clips them first; Changes' file actions clipped at minimum height, then overflowing the narrow pane; Changes/History split panes starting starved at their minimum widths; the History rail glyph (◷) rendering as a missing-glyph box; and the font scale being applied after ttk styles were already configured.
 
 ## Changes
-- **Release workflow**: version resolved from `__version__` into step outputs and used for checksum verification, attestation subject and artifact paths; ruff, bandit and pip-audit now run as real steps; the packaging gate runs before the wheel build so its output directory cleanup cannot destroy build artifacts. The CI quality job was reordered to match.
-- **Shell async collapse**: provider calls, fleet operations, task workspaces, forge alerts, agent scan/analysis/session reads and MCP-audit reads now share `_run_background` (one thread + queue delivery path, identical `(callback, result)` payloads — `run_git` keeps its distinct payload because the poll loop treats git completions specially).
-- **Domains font sweep**: all 18 legacy domain modules migrated to `ui_font`/`FONT_MONO` tokens, completing the sweep across shell, views, dialogs, centres and domains.
-- **Architecture doc**: `ARCHITECTURE.md` rewritten — four UI generations, layering and entry points, the no-render-time-provider-call invariant, async/event rules, font token rule, and the gate's `shell_lines` naming trap.
-- No feature was removed or changed semantically; no account, telemetry or provider call during render was added.
-- **Docker status**: a bounded rerun (`python -u`, `pytest-timeout --timeout=60`, modern/nav subset under xvfb) was started with this release; the previous unbounded run hung without output and was terminated. The CI xvfb job remains the reliable Linux GUI gate.
+- **Header**: repository label is short (`name · branch · health`, folder-name fallback with normalized path matching), subtitle shortened, Commands button compact with a minimum width, uniform vertical padding, and pack order fixed so visual order matches tab order.
+- **Home**: scrollable canvas (same pattern as Forge) — the portfolio is always reachable.
+- **Tools**: Launch/Toggle-favorite moved above the tree; category list themed (accent selection, shorter height) and the tools table uses the shared scrollable tree with stretch-last-column layout.
+- **Changes**: file actions above the tree in a wrapping FlowRow (Stage/Unstage/Discard/Clean preview all visible at minimum width); **History/Changes panes** start at a 55% sash via `set_initial_sash`; column widths trimmed to minimum-size-safe values; tree wrapper stretches only the last column so headings stay visible.
+- **Icons/fonts**: History rail icon changed to a widely supported glyph; font scale is now applied before the theme manager configures ttk styles.
+- Committed screenshots under `docs/screenshots/` refreshed. No feature changed; no account, telemetry or provider call during render was added.
+- Docker status: the bounded xvfb rerun from 3.113.0 is still completing its install/test phases; the CI xvfb job remains the reliable Linux GUI gate.
 
 ## Deliberately deferred
-Owner-gated items: pushing/tagging, PyPI publication, Windows code signing and macOS notarization/packaging, winget/Scoop/Homebrew submissions. In-repo follow-ups: `cli.py` parser/report split, Forge view split behind its facade, spacing-scale refactor, duplicate navigation-model modules.
+Changes composer repositioning, Forge collapsible sections, History async loading, owner-gated publication/signing, and the remaining R6 splits per `REVAMP_PLAN.md`.
 
 ## Compatibility
-All v3.71-v3.112 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No provider call happens while a view renders.
+All v3.71-v3.113 functionality and all architecture, security, readiness, packaging, checksum, manifest, and integrity gates remain retained. No provider call happens while a view renders.
 
 ## Historical compatibility
-Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.113.0.
+Version 3.72 introduced commit graph filters plus stash diff and conflict previews; these capabilities remain included in v3.114.0.

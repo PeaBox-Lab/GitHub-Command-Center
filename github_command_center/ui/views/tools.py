@@ -7,7 +7,7 @@ from tkinter import ttk
 
 from .. import command_registry as registry
 from ..styles import ui_font
-from .base import BaseView, action_button, card
+from .base import BaseView, action_button, card, tree
 
 
 class ToolsView(BaseView):
@@ -35,7 +35,19 @@ class ToolsView(BaseView):
 
         ttk.Label(left, text="Categories", font=ui_font(10, semibold=True)).pack(anchor="w", padx=10, pady=(12, 6))
         categories = ["All", "Favorites", *registry.categories()]
-        self.nav = tk.Listbox(left, height=18, exportselection=False, font=ui_font(10), bd=0, highlightthickness=0)
+        self.nav = tk.Listbox(
+            left,
+            height=12,
+            exportselection=False,
+            font=ui_font(10),
+            bd=0,
+            highlightthickness=1,
+            highlightbackground=self.colors["border"],
+            bg=self.colors["card"],
+            fg=self.colors["text"],
+            selectbackground=self.colors["accent"],
+            selectforeground=self.colors["accent_fg"],
+        )
         for item in categories:
             self.nav.insert("end", item)
         if self.category.get() in categories:
@@ -59,11 +71,20 @@ class ToolsView(BaseView):
         self.query.trace_add("write", lambda *_: self._load())
         action_button(bar, "Command palette", lambda: self.app.open_palette(), primary=True).pack(side="left", padx=6)
 
+        # Actions above the tree: at small heights the packer clips the
+        # bottom of the box first, so Launch must never live below it.
+        bar2 = tk.Frame(box, bg=self.colors["card"])
+        bar2.pack(fill="x", padx=14, pady=(0, 10))
+        action_button(bar2, "Launch", self.launch, primary=True).pack(side="left", padx=3)
+        action_button(bar2, "Toggle favorite", self.toggle_favorite).pack(side="left", padx=3)
+
         columns = ("name", "category", "description")
-        self.list = ttk.Treeview(box, columns=columns, show="headings", selectmode="browse")
-        for name, heading, width in (("name", "Tool", 220), ("category", "Category", 110), ("description", "What it does", 520)):
-            self.list.heading(name, text=heading)
-            self.list.column(name, width=width, anchor="w")
+        self.list = tree(
+            box,
+            columns,
+            {"name": "Tool", "category": "Category", "description": "What it does"},
+            {"name": 200, "category": 100, "description": 340},
+        )
         self.list.pack(fill="both", expand=True, padx=14)
         self.list.bind("<Double-1>", lambda _e: self.launch())
         self.list.bind("<Return>", lambda _e: self.launch())
@@ -71,10 +92,6 @@ class ToolsView(BaseView):
         self.list.bind("<<TreeviewSelect>>", lambda _e: self._show_help())
         self.help = ttk.Label(box, text="", wraplength=780, justify="left")
         self.help.pack(anchor="w", padx=14, pady=(8, 4))
-        bar2 = tk.Frame(box, bg=self.colors["card"])
-        bar2.pack(fill="x", padx=14, pady=(0, 14))
-        action_button(bar2, "Launch", self.launch, primary=True).pack(side="left", padx=3)
-        action_button(bar2, "Toggle favorite", self.toggle_favorite).pack(side="left", padx=3)
         self._load()
 
     def _category_selected(self):

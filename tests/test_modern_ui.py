@@ -68,7 +68,8 @@ def test_forge_view_is_scrollable_and_header_is_decluttered(tmp_path, monkeypatc
                 walk(child)
 
         walk(app)
-        assert any("Commands" in label and "Ctrl+K" in label for label in labels)
+        assert any("Commands" in label for label in labels)
+        assert "Ctrl+K" in str(app._shortcut_label.cget("text"))
         assert "? Help" not in labels
         assert "Help" in labels
 
@@ -380,3 +381,20 @@ def test_shadowed_center_modules_are_gone():
     root = Path(__file__).resolve().parents[1]
     for name in ("branches.py", "recovery.py", "releases.py"):
         assert not (root / "github_command_center" / "centers" / name).exists()
+
+
+def test_home_view_has_scroll_canvas(gcc_app):
+    gcc_app.show_view("home")
+    gcc_app.update()
+    view = gcc_app._views["home"][1]
+    assert view._home_canvas.winfo_exists()
+
+
+def test_repo_label_stays_short(gcc_app, tmp_path):
+    repo = tmp_path / "a-very-long-repository-name-for-testing"
+    repo.mkdir()
+    gcc_app.repo = str(repo)
+    gcc_app._update_repo_label()
+    label = gcc_app._repo_label.get()
+    assert label == repo.name
+    assert len(label) < len(str(repo))
