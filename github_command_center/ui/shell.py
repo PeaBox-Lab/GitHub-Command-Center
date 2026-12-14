@@ -738,6 +738,11 @@ class CommandCenterApp(tk.Tk):
         """Read the local MCP audit log off the Tk thread."""
         self._run_background("mcp-audit", action, on_done)
 
+    def run_git_text(self, args, on_done: Callable | None = None) -> None:
+        """Run a read-only git command off the Tk thread, deliver its text."""
+        repo = self.repo
+        self._run_background("git-text", lambda: git(repo, *args), on_done, default="")
+
     @staticmethod
     def has_external(name: str) -> bool:
         return shutil.which(name) is not None
@@ -839,6 +844,12 @@ class CommandCenterApp(tk.Tk):
                     self.set_status(getattr(report, "summary", "Agent session scan complete"))
                 if callback:
                     callback(report, error)
+            elif kind == "git-text":
+                callback, value = payload
+                if error:
+                    self.set_status(f"Git failed: {error}")
+                if callback:
+                    callback(value, error)
             elif kind == "mcp-audit":
                 callback, report = payload
                 if error:

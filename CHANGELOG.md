@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.119.0
+- History commit details now load in the background (`git show` via the shell's queued `run_git_text` path) with a "Loading commit details…" placeholder and stale-response guarding, so selecting commits never blocks the UI thread on large changes. Selection preservation across refresh is unchanged.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.118.0
 - Adopted the multi-agent SDLC guidelines (`AGENTS_GUIDELINES.MD`): new `.sdlc/` handoff artifacts (task board seeded from the revamp plan, concept/architecture, requirements & stories, implementation notes, QA review, test report, validation matrix, roadmap & final status).
 - Moved the CLI/TUI smoke harnesses into `scripts/smoke_cli.py` / `scripts/smoke_tui.py` (workspace-relative), moved the user guide to `docs/USER_GUIDE.md` (references updated), and added `.env.example`.

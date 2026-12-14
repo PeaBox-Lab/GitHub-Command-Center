@@ -16,6 +16,7 @@ class HistoryView(BaseView):
         self.query = tk.StringVar()
         self._search_job: str | None = None
         self._selected_sha = ""
+        self._detail_token = 0
         self._render()
         return self
 
@@ -111,13 +112,27 @@ class HistoryView(BaseView):
         selection = self.commits.selection()
         if not selection:
             return
-        sha = self.commits.item(selection[0], "values")[0]
+        values = self.commits.item(selection[0], "values")
+        sha = values[0] if values else ""
         if not sha:
             return
         self._selected_sha = str(sha)
-        value = self.safe("show", "--stat", "--format=fuller", sha)
+        self._detail_token = getattr(self, "_detail_token", 0) + 1
+        token = self._detail_token
         self.detail.delete("1.0", "end")
-        self.detail.insert("1.0", value)
+        self.detail.insert("1.0", "Loading commit details…")
+        self.app.run_git_text(
+            ("show", "--stat", "--format=fuller", str(sha)),
+            lambda value, error=None: self._show_detail(token, value, error),
+        )
+
+    def _show_detail(self, token: int, value, error) -> None:
+        if token != getattr(self, "_detail_token", None):
+            return  # a newer selection superseded this response
+        if not hasattr(self, "detail") or not self.detail.winfo_exists():
+            return
+        self.detail.delete("1.0", "end")
+        self.detail.insert("1.0", f"Could not load commit: {error}" if error else (value or ""))
 
 
 def build(app, parent):

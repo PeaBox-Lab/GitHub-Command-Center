@@ -301,6 +301,18 @@ def test_changes_clean_tree_history_preserve_and_sync_guidance(tmp_path, monkeyp
         history.commits.selection_set(first)
         history._detail()
         sha = history.commits.item(first, "values")[0]
+        # Detail loads in the background: pump the event loop until it lands.
+        import time as _time
+
+        deadline = _time.monotonic() + 5
+        detail_text = ""
+        while _time.monotonic() < deadline:
+            app.update()
+            detail_text = history.detail.get("1.0", "end")
+            if "two" in detail_text:
+                break
+            _time.sleep(0.02)
+        assert "two" in detail_text
         history.refresh()
         app.update()
         selected = history.commits.selection()
