@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.119.0 source
+**Applies to:** v3.120.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -14,6 +14,7 @@
 - **Revamp R5 — done (v3.112.0).** Accessibility preferences wired into the shell (font_scale via `set_font_scale`, large_text, high_contrast, `reduced_motion` key fixed) with live re-apply from the Accessibility centre; rail hints fire on keyboard focus; font sweep completed for `ui/` dialogs and `centers/` (32 files, legacy `features/domains` deferred to R6 migration); shared `tests/conftest.py` Tk/wait fixtures; shadowed duplicate center modules deleted and 172 tracked junk files (`.pyc`, egg-info, test outputs) untracked.
 - **Revamp R6 — done (v3.113.0, owner-gated items excepted).** Release workflow derives its version from `__version__`, actually executes ruff/bandit/pip-audit, and runs the packaging gate before `python -m build` (which previously wiped the wheel); CI quality job reordered likewise. Shell background runners collapsed behind `_run_background`. Domains font sweep completed (18 files). `ARCHITECTURE.md` rewritten for the four-generation reality. Still owner-gated: PyPI publication, code signing/notarization, registry submissions, push/tag.
 - **History async detail — done (v3.119.0).** Commit detail (`git show`) loads via the shell's background `run_git_text` path with stale-response guarding; the log list itself stays a fast debounced synchronous read.
+- **CLI parser/report split — done (v3.120.0).** `cli.py` keeps its public entry point and re-exports (`main`, `build_parser`, `build_report`, `report_namespace`, constants for the TUI and app dispatcher) while the argparse definition moved to `cli_parser.py` and the report builders to `cli_reports.py`.
 - **Theme consistency — done.** Cached view containers repaint with the active palette, and legacy centers opened from the shell reuse the shell's ttk theme instead of resetting shared styles to the hardcoded light palette.
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
@@ -91,7 +92,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.119.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.120.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

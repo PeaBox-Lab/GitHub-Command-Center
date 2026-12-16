@@ -1,0 +1,11 @@
+{
+  "version": "3.120.0",
+  "archive": "github_command_center_python_v3.120.0.zip",
+  "sha256": "a1ecda337be20236ae51478fecaa58d22b59c3ce22e2a8d01fe58ee422a0da8f",
+  "files": 407,
+  "self_inclusion": false,
+  "zip_integrity": true,
+  "version_consistent": true,
+  "passed": true,
+  "failures": []
+}

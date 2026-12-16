@@ -141,7 +141,9 @@ def test_create_makes_worktrees_and_a_relative_code_workspace(tmp_path):
         assert _git_text(item.target, "branch", "--show-current") == "task/auth-flow"
         assert report.workspace_file == plan.workspace_file
         document = json.loads(Path(plan.workspace_file).read_text(encoding="utf-8"))
-        assert document["folders"] == [{"path": fixture.path.name}]
+        # Folder names are sanitized (trailing punctuation stripped), so
+        # assert the actual created worktree folder, not the raw repo name.
+        assert document["folders"] == [{"path": Path(item.target).name}]
         assert document["settings"] == {}
         assert json.loads(report.to_json())["summary"]["created"] == 1
     finally:

@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from github_command_center import cli
+from github_command_center import cli, cli_reports
 from github_command_center.services.agent_attribution_service import AgentAttribution, AttributionReport
 from github_command_center.services.agent_config_service import AgentConfigService, AgentRepoReport, AgentScanReport
 from github_command_center.services.agent_session_service import AgentSession, AgentSessionReport
@@ -80,7 +80,7 @@ def test_status_and_where_report_workspace_inventory(tmp_path, capsys, monkeypat
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [_repo(workspace, changed=1)])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [_repo(workspace, changed=1)])
 
     code, out, err = _run(capsys, ["status", "--json", "--preferences", prefs])
     assert code == 0 and err == ""
@@ -104,15 +104,15 @@ def test_doctor_checks_git_and_reports_warnings(tmp_path, capsys, monkeypatch):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [])
-    monkeypatch.setattr(cli.shutil, "which", lambda _name: "C:/git/bin/git.exe")
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [])
+    monkeypatch.setattr(cli_reports.shutil, "which", lambda _name: "C:/git/bin/git.exe")
     calls = []
 
     def fake_run(argv, **kwargs):
         calls.append((argv, kwargs))
         return SimpleNamespace(returncode=0, stdout="git version 2.50.0", stderr="")
 
-    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(cli_reports.subprocess, "run", fake_run)
 
     code, out, _err = _run(capsys, ["doctor", "--json", "--preferences", prefs])
     assert code == 0
@@ -136,8 +136,8 @@ def test_doctor_checks_git_and_reports_warnings(tmp_path, capsys, monkeypatch):
 def test_doctor_fails_when_git_is_missing(tmp_path, capsys, monkeypatch):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [])
-    monkeypatch.setattr(cli.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [])
+    monkeypatch.setattr(cli_reports.shutil, "which", lambda _name: None)
     code, out, _err = _run(capsys, ["doctor", "--json", "--preferences", _preferences(tmp_path, [workspace])])
     assert code == 1
     assert json.loads(out)["ok"] is False
@@ -148,7 +148,7 @@ def test_grep_uses_fleet_service_without_a_dry_run_flag(tmp_path, capsys, monkey
     workspace.mkdir()
     repo = _repo(workspace)
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [repo])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [repo])
     calls = []
 
     class FakeFleet:
@@ -159,7 +159,7 @@ def test_grep_uses_fleet_service_without_a_dry_run_flag(tmp_path, capsys, monkey
                 results=[FleetResult(path=str(repo.path), name=repo.name, operation=operation, action="run", output="README.md:1:needle")],
             )
 
-    monkeypatch.setattr(cli, "FleetOperationsService", FakeFleet)
+    monkeypatch.setattr(cli_reports, "FleetOperationsService", FakeFleet)
     code, out, _err = _run(capsys, ["grep", "needle", "--json", "--preferences", prefs])
     assert code == 0
     payload = json.loads(out)
@@ -174,7 +174,7 @@ def test_sync_is_dry_run_until_apply(tmp_path, capsys, monkeypatch):
     workspace.mkdir()
     repo = _repo(workspace)
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [repo])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [repo])
     calls = []
 
     class FakeFleet:
@@ -186,7 +186,7 @@ def test_sync_is_dry_run_until_apply(tmp_path, capsys, monkeypatch):
                 results=[FleetResult(path=str(repo.path), name=repo.name, operation=operation, action="planned", reason="Planned: safe to run")],
             )
 
-    monkeypatch.setattr(cli, "FleetOperationsService", FakeFleet)
+    monkeypatch.setattr(cli_reports, "FleetOperationsService", FakeFleet)
     code, out, _err = _run(capsys, ["sync", "pull", "--json", "--preferences", prefs])
     assert code == 0
     payload = json.loads(out)
@@ -210,7 +210,7 @@ def test_task_plans_then_applies_only_with_explicit_flag(tmp_path, capsys, monke
     parent.mkdir()
     repo = _repo(workspace)
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [repo])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [repo])
     calls = []
 
     class FakeTasks:
@@ -247,7 +247,7 @@ def test_task_plans_then_applies_only_with_explicit_flag(tmp_path, capsys, monke
                 ],
             )
 
-    monkeypatch.setattr(cli, "TaskWorkspaceService", FakeTasks)
+    monkeypatch.setattr(cli_reports, "TaskWorkspaceService", FakeTasks)
     argv = ["task", "Ship CLI", "--task-root", str(parent), "--json", "--preferences", prefs]
     code, out, _err = _run(capsys, argv)
     assert code == 0
@@ -267,17 +267,17 @@ def test_agents_commands_reuse_local_services(tmp_path, capsys, monkeypatch):
     workspace.mkdir()
     repo = _repo(workspace)
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [repo])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [repo])
 
     scan = AgentScanReport(repositories=[AgentRepoReport(repo=str(repo.path), name=repo.name, enabled=True, agents=["codex"])])
-    monkeypatch.setattr(cli, "AgentConfigService", lambda: SimpleNamespace(scan_all=lambda _repos: scan))
+    monkeypatch.setattr(cli_reports, "AgentConfigService", lambda: SimpleNamespace(scan_all=lambda _repos: scan))
     code, out, _err = _run(capsys, ["agents", "scan", "--json", "--preferences", prefs])
     assert code == 0 and json.loads(out)["repositories"][0]["agents"] == ["codex"]
 
     attribution = AttributionReport(
         repositories=[AgentAttribution(repo=str(repo.path), name=repo.name, total_commits=4, agent_commits=1, percent=25.0, agents=["codex"])]
     )
-    monkeypatch.setattr(cli, "AgentAttributionService", lambda: SimpleNamespace(analyze_all=lambda _repos: attribution))
+    monkeypatch.setattr(cli_reports, "AgentAttributionService", lambda: SimpleNamespace(analyze_all=lambda _repos: attribution))
     code, out, _err = _run(capsys, ["agents", "attribute", "--json", "--preferences", prefs])
     assert code == 0 and json.loads(out)["repositories"][0]["agent_commits"] == 1
 
@@ -292,7 +292,7 @@ def test_agents_commands_reuse_local_services(tmp_path, capsys, monkeypatch):
         path=str(tmp_path / "session.jsonl"),
     )
     sessions = AgentSessionReport(sessions=[session])
-    monkeypatch.setattr(cli, "AgentSessionService", lambda **_kwargs: SimpleNamespace(scan_all=lambda _repos: sessions))
+    monkeypatch.setattr(cli_reports, "AgentSessionService", lambda **_kwargs: SimpleNamespace(scan_all=lambda _repos: sessions))
     code, out, _err = _run(capsys, ["agents", "sessions", "--json", "--preferences", prefs])
     assert code == 0 and json.loads(out)["sessions"][0]["agent"] == "codex"
 
@@ -402,9 +402,9 @@ def test_plugin_catalog_reuses_install_verification_flags(monkeypatch):
         ]
     )
     captured: dict = {}
-    monkeypatch.setattr(cli, "PluginCatalogService", lambda **kwargs: captured.update(kwargs))
+    monkeypatch.setattr(cli_reports, "PluginCatalogService", lambda **kwargs: captured.update(kwargs))
 
-    cli._plugin_catalog(args, {})
+    cli_reports._plugin_catalog(args, {})
 
     assert captured["verification_key"] == "publisher.key"
     assert captured["package"] == "plugin.py"
@@ -435,7 +435,7 @@ def test_plugin_install_passes_explicit_replace_to_the_plan(tmp_path, capsys, mo
         ),
         install=lambda _plan: result,
     )
-    monkeypatch.setattr(cli, "_plugin_catalog", lambda _args, _prefs: (service, "catalog", "keys"))
+    monkeypatch.setattr(cli_reports, "_plugin_catalog", lambda _args, _prefs: (service, "catalog", "keys"))
 
     code, out, _err = _run(
         capsys,
@@ -528,7 +528,7 @@ def test_app_main_dispatches_cli_surface(tmp_path, capsys, monkeypatch):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     prefs = _preferences(tmp_path, [workspace])
-    monkeypatch.setattr(cli, "discover_repositories", lambda _roots, **_kwargs: [_repo(workspace)])
+    monkeypatch.setattr(cli_reports, "discover_repositories", lambda _roots, **_kwargs: [_repo(workspace)])
     with pytest.raises(SystemExit) as exited:
         main(["status", "--json", "--preferences", prefs])
     assert exited.value.code == 0
@@ -542,7 +542,7 @@ def test_cli_reports_service_errors_without_a_traceback(tmp_path, capsys, monkey
     def broken(_roots, **_kwargs):
         raise OSError("workspace is unavailable")
 
-    monkeypatch.setattr(cli, "discover_repositories", broken)
+    monkeypatch.setattr(cli_reports, "discover_repositories", broken)
     code, out, err = _run(capsys, ["status", "--preferences", _preferences(tmp_path, [workspace])])
     assert code == 2 and out == ""
     assert "gccc: workspace is unavailable" in err

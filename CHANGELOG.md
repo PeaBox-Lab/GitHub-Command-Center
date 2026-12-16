@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.120.0
+- Split the 902-line `cli.py` into `cli_parser.py` (argparse definition) and `cli_reports.py` (report builders, `build_report`, `report_namespace`) while `cli.py` keeps its public entry point and re-exports for the TUI and app dispatcher. CLI tests now patch the module that owns each collaborator.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.119.0
 - History commit details now load in the background (`git show` via the shell's queued `run_git_text` path) with a "Loading commit details…" placeholder and stale-response guarding, so selecting commits never blocks the UI thread on large changes. Selection preservation across refresh is unchanged.
 - Retained all cumulative features, seven-view navigation and single-source versioning.
