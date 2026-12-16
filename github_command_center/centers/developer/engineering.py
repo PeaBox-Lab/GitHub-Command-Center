@@ -46,7 +46,7 @@ class RepositoryMetricsCenter(tk.Toplevel):
     def _build(self):
         b=ttk.Frame(self,padding=8);b.pack(fill='x');ttk.Button(b,text='Refresh',command=self.refresh).pack(side='left');self.out=tk.Text(self,wrap='none',font=('Consolas',9),bg='#0f172a',fg='#e2e8f0');self.out.pack(fill='both',expand=True,padx=8,pady=5)
     def refresh(self):
-        files=self.git.lines('ls-files');types={}
+        files=self.git.lines('ls-files');types: dict[str, int] = {}
         for f in files:types[Path(f).suffix.lower() or '(none)']=types.get(Path(f).suffix.lower() or '(none)',0)+1
         ext='\n'.join(f'{k:<15} {v:>6}' for k,v in sorted(types.items(),key=lambda x:-x[1])[:30]);commits=self.git.execute('rev-list','--count','HEAD',check=False).output;contributors=self.git.execute('shortlog','-sne','HEAD',check=False).output;objects=self.git.execute('count-objects','-vH',check=False).output
         self.out.delete('1.0','end');self.out.insert('1.0',f'REPOSITORY METRICS\n{"="*72}\nTracked files: {len(files)}\nCommits: {commits}\n\nTOP EXTENSIONS\n{ext}\n\nCONTRIBUTORS\n{contributors}\n\nOBJECTS\n{objects}')

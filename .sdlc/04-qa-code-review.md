@@ -40,7 +40,7 @@ directories to `files` as they reach zero. Protocol optional methods in
 `providers/base.py` have default `[]` implementations so
 capability-gated adapters are not abstract.
 
-## Ratchet results (v3.124.0)
+## Ratchet results (v3.125.0)
 `app.py` slice: default-mode mypy was vacuously clean (untyped defs are
 not body-checked); `--check-untyped-defs` showed 21 in-file errors (328
 including imported legacy deps, mostly `features/domains/`). Fully

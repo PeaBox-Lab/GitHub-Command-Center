@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.124.0 source
+**Applies to:** v3.125.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -19,6 +19,7 @@
 - **Mypy ratchet to maintained surfaces + CLI/TUI splits verified (v3.122.0).** `[tool.mypy]` now also covers all of `ui/` (including the new Forge mixins with typed host declarations), `cli.py`, `cli_parser.py`, `cli_reports.py` and `tui.py` — 90 files, zero errors. Real issues fixed during the burn-down: `agent_prompts` focused a StringVar instead of its Entry and shadowed the Toplevel `wm_command` method, and shell callbacks now use `functools.partial`/typed helpers instead of late-binding lambdas.
 - **Mypy ratchet to the MCP surface (v3.123.0).** `[tool.mypy]` now also covers `mcp/` (94 files total, zero errors). `ToolContext` service fields are non-Optional with `default_factory` defaults — `__post_init__` still tolerates explicit `None` and preserves custom-injected services (preferences session roots/prompts path are applied only to still-default instances); `_json` is typed as returning `dict`; the stdio loop annotates its `dict | None` response.
 - **Mypy ratchet to the legacy Gen-0 shell (v3.124.0).** `app.py` is now fully annotated (every method signature typed, so bodies are checked even under `--check-untyped-defs`) and in `[tool.mypy]` — 95 files, zero errors. `self.client` (which shadowed a `tk.Misc` method and caused most errors) renamed to `self.github_client`; `_load_all` raises a handled `RuntimeError` instead of dereferencing `None`; a pre-existing `KeyError: 'nav_fg'` in legacy `switch()` fixed to the palettes' `nav_text` key (found by a live legacy-shell smoke).
+- **Mypy ratchet to the centers layer (v3.125.0).** `centers/` (42 files) added to `[tool.mypy]` — 96 files total, zero errors. Fixed `self.focus` shadowing `tk.Misc.focus()` in `accessibility_center.py` (renamed to `self.focus_var`); annotated `types` and `cur` dicts in `engineering.py` and `productivity.py`. All center dialogs retained; modern shell, seven-view navigation and CLI/MCP dispatch unchanged.
 - **Theme consistency — done.** Cached view containers repaint with the active palette, and legacy centers opened from the shell reuse the shell's ttk theme instead of resetting shared styles to the hardcoded light palette.
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
@@ -96,7 +97,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.124.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.125.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

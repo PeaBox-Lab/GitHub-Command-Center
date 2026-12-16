@@ -115,6 +115,7 @@ files = [
   "github_command_center/ui",
   "github_command_center/mcp",
   "github_command_center/app.py",
+  "github_command_center/centers",
   "github_command_center/cli.py",
   "github_command_center/cli_parser.py",
   "github_command_center/cli_reports.py",

@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.125.0
+- Mypy ratchet extended to the centers layer: `centers/` (42 files) added to `[tool.mypy]` — 96 files, zero errors.
+- Fixed `self.focus` shadowing `tk.Misc.focus()` in `accessibility_center.py` (renamed to `self.focus_var`); annotated `types`/`cur` dicts in `engineering.py`/`productivity.py`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.124.0
 - Mypy ratchet extended to the legacy Gen-0 shell: `app.py` is fully annotated (all method signatures typed; clean even under `--check-untyped-defs`) and in `[tool.mypy]` — 95 files, zero errors.
 - `self.client` renamed to `self.github_client`: the old name shadowed a `tk.Misc` method, causing most of the 21 in-file errors measured under `--check-untyped-defs`.

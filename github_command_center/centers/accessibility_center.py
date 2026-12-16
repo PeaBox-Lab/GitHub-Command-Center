@@ -24,12 +24,12 @@ class AccessibilityCenter(tk.Toplevel):
         self.high = tk.BooleanVar()
         self.large = tk.BooleanVar()
         self.motion = tk.BooleanVar()
-        self.focus = tk.BooleanVar(value=True)
+        self.focus_var = tk.BooleanVar(value=True)
         ttk.Label(frame, text="Accessibility & Display", font=ui_font(16, semibold=True)).pack(anchor="w", pady=(0, 12))
         ttk.Checkbutton(frame, text="High contrast", variable=self.high).pack(anchor="w", pady=5)
         ttk.Checkbutton(frame, text="Large text and larger row targets", variable=self.large).pack(anchor="w", pady=5)
         ttk.Checkbutton(frame, text="Reduce motion / indeterminate animations", variable=self.motion).pack(anchor="w", pady=5)
-        ttk.Checkbutton(frame, text="Enhanced keyboard focus indicators", variable=self.focus).pack(anchor="w", pady=5)
+        ttk.Checkbutton(frame, text="Enhanced keyboard focus indicators", variable=self.focus_var).pack(anchor="w", pady=5)
         ttk.Separator(frame).pack(fill="x", pady=14)
         ttk.Label(frame, text="Keyboard access", font=ui_font(11, semibold=True)).pack(anchor="w")
         ttk.Label(
@@ -53,11 +53,11 @@ class AccessibilityCenter(tk.Toplevel):
         self.high.set(bool(prefs.get("high_contrast", False)))
         self.large.set(bool(prefs.get("large_text", False)))
         self.motion.set(bool(prefs.get("reduced_motion", False)))
-        self.focus.set(bool(prefs.get("focus_indicators", True)))
+        self.focus_var.set(bool(prefs.get("focus_indicators", True)))
         self.apply(save=False)
 
     def prefs(self):
-        return AccessibilityPreferences(self.high.get(), self.large.get(), self.motion.get(), self.focus.get())
+        return AccessibilityPreferences(self.high.get(), self.large.get(), self.motion.get(), self.focus_var.get())
 
     def apply(self, save=True):
         prefs = self.prefs()
@@ -81,5 +81,5 @@ class AccessibilityCenter(tk.Toplevel):
         self.high.set(False)
         self.large.set(False)
         self.motion.set(False)
-        self.focus.set(True)
+        self.focus_var.set(True)
         self.apply()

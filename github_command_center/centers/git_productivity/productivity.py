@@ -98,7 +98,7 @@ class WorktreeWorkbenchCenter(tk.Toplevel):
         for c,t,w in (('path','Worktree',510),('branch','Branch',250),('head','HEAD',120),('locked','Locked',90),('prunable','Prunable',100)):self.tree.heading(c,text=t);self.tree.column(c,width=w,anchor='w')
         self.tree.pack(fill='both',expand=True,padx=8,pady=5);ensure_horizontal_scrollbar(self.tree,self);self.panel=JobPanel(self,self.jobs);self.panel.pack(fill='both',expand=True,padx=8,pady=5)
     def refresh(self):
-        raw=self.git.execute('worktree','list','--porcelain',check=False).stdout;self.rows=[];cur={};self.tree.delete(*self.tree.get_children())
+        raw=self.git.execute('worktree','list','--porcelain',check=False).stdout;self.rows=[];cur: dict[str, str] = {};self.tree.delete(*self.tree.get_children())
         for l in raw.splitlines()+['']:
             if not l:
                 if cur:self.rows.append(cur);cur={}

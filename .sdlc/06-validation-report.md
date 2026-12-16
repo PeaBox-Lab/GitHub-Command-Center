@@ -12,7 +12,7 @@
 | 8 Keyboard flow (Ctrl+K, arrows, Ctrl+D) | MET | Palette + focus hints; `test_modern_ui` |
 | NFR2 No provider call during render | MET | Forge counters; R3/R11 preservation tests |
 | NFR4 Portability (Win/Linux/macOS CI) | PARTIAL | macOS subset job + Linux xvfb job exist; local Docker/xvfb GUI runs hang post-install (tracked, P5) |
-| NFR5 Gates (lint/type/test) | PARTIAL | Ruff clean repo-wide and mypy clean on 95 files incl. `mcp/` and legacy `app.py` (v3.124.0); centers/domains burn-down open |
+| NFR5 Gates (lint/type/test) | PARTIAL | Ruff clean repo-wide and mypy clean on 96 files incl. `mcp/` and `centers/` (v3.125.0); centers/domains burn-down open |
 
 Known limitations: History detail loading is synchronous on the Tk thread
 (local git, fast in practice); forge write actions intentionally absent
