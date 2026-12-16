@@ -282,24 +282,25 @@ class TaskWorkspacesCenter(tk.Toplevel):
         )
 
     def _create(self) -> None:
-        if not self._plan_is_current():
+        plan = self.plan
+        if plan is None or not self._plan_is_current():
             messagebox.showinfo("Task workspaces", "Plan the current task first.", parent=self)
             return
-        planned = [item for item in self.plan.repositories if item.action == "planned"]
+        planned = [item for item in plan.repositories if item.action == "planned"]
         if not planned:
             messagebox.showinfo("Task workspaces", "No safe repositories in this plan.", parent=self)
             return
         if self.app.prefs.get("confirm_destructive", True):
             confirmed = messagebox.askyesno(
                 "Create task workspace",
-                f"Create {len(planned)} local worktree(s) for '{self.plan.task}'?\n\n"
+                f"Create {len(planned)} local worktree(s) for '{plan.task}'?\n\n"
                 "Dirty and divergent sources stay skipped. A .code-workspace file "
                 "will be written for successfully created worktrees.",
                 parent=self,
             )
             if not confirmed:
                 return
-        ready = self.plan
+        ready = plan
         self.app.set_status(f"Creating task workspace '{ready.task}'…")
         try:
             self.app.run_task_workspace(

@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import threading
 import tkinter as tk
+from functools import partial
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Callable
@@ -41,6 +42,7 @@ from ..services.provider_connections_service import ProviderConnectionsService
 from ..services.task_workspace_service import TaskWorkspaceService
 from ..services.workspace_discovery import RepositoryInfo, discover_repositories, inspect_repo
 from ..services.workspace_health_service import WorkspaceHealthService
+from .views.base import BaseView
 from ..services.workspace_profile_service import (
     WorkspaceProfile,
     WorkspaceProfileService,
@@ -114,14 +116,14 @@ class CommandCenterApp(tk.Tk):
         self._apply_accessibility_prefs(initial=True)
         self.repo: str = str(self.prefs.get("last_repo") or "")
         self.repositories: list[RepositoryInfo] = []
-        self._views: dict[str, tuple[tk.Frame, object]] = {}
+        self._views: dict[str, tuple[tk.Frame, BaseView]] = {}
         self._events: queue.Queue = queue.Queue()
         self._status = tk.StringVar(value="Ready — local Git works without an account")
         self._repo_label = tk.StringVar(value=self.repo or "No repository selected")
         self._profile_label = tk.StringVar()
         self._current_view = "home"
         self._callbacks: list[Callable[[], None]] = []
-        self._launch_windows: dict[str, object] = {}
+        self._launch_windows: dict[str, tk.Misc] = {}
 
         self.title(f"Command Center {__version__}")
         self.geometry("1440x860")
@@ -135,7 +137,7 @@ class CommandCenterApp(tk.Tk):
             if index <= 9:
                 self.bind(
                     f"<Control-{index}>",
-                    lambda _e, target=view_id: self.show_view(target),
+                    partial(self._open_view_event, view_id=view_id),
                 )
         self.show_view("home")
         self.after(120, self._poll_events)
@@ -276,7 +278,7 @@ class CommandCenterApp(tk.Tk):
             button = tk.Button(
                 self.nav,
                 text=f"{icon}   {label}",
-                command=lambda target=view_id: self.show_view(target),
+                command=partial(self.show_view, view_id),
                 anchor="w",
                 relief="flat",
                 bd=0,
@@ -291,10 +293,10 @@ class CommandCenterApp(tk.Tk):
                 highlightthickness=0,
                 highlightbackground=palette["nav_bg"],
             )
-            button.bind("<Enter>", lambda _e, text=hint: self._show_hint(text))
-            button.bind("<Leave>", lambda _e: self._clear_hint())
-            button.bind("<FocusIn>", lambda _e, text=hint: self._show_hint(text))
-            button.bind("<FocusOut>", lambda _e: self._clear_hint())
+            button.bind("<Enter>", partial(self._hint_event, hint))
+            button.bind("<Leave>", self._clear_hint_event)
+            button.bind("<FocusIn>", partial(self._hint_event, hint))
+            button.bind("<FocusOut>", self._clear_hint_event)
             button.pack(fill="x", padx=8, pady=2)
             self._nav_buttons[view_id] = button
 
@@ -394,7 +396,7 @@ class CommandCenterApp(tk.Tk):
                     label += f"  @ {profile.branch}"
                 menu.add_command(
                     label=label,
-                    command=lambda item=profile: self.open_profile(item),
+                    command=partial(self.open_profile, profile),
                 )
         active = self._profile_for_current_repo()
         self._profile_label.set(f"★ {active.name}" if active else "★ Profiles")
@@ -480,7 +482,7 @@ class CommandCenterApp(tk.Tk):
             tk.Button(
                 self.favorites_frame,
                 text=f"★  {spec.label}",
-                command=lambda item=spec: self.launch(item),
+                command=partial(self.launch, spec),
                 anchor="w",
                 relief="flat",
                 bd=0,
@@ -555,6 +557,18 @@ class CommandCenterApp(tk.Tk):
     def _clear_hint(self) -> None:
         self._status.set(getattr(self, "_status_before_hint", "Ready"))
 
+    def _hint_event(self, text: str, _event: tk.Event | None = None) -> None:
+        """Bind-friendly wrapper: show a hint on hover/focus."""
+        self._show_hint(text)
+
+    def _clear_hint_event(self, _event: tk.Event | None = None) -> None:
+        """Bind-friendly wrapper: clear a hover/focus hint."""
+        self._clear_hint()
+
+    def _open_view_event(self, _event: tk.Event, view_id: str) -> None:
+        """Bind-friendly wrapper for keyboard view shortcuts."""
+        self.show_view(view_id)
+
     def set_hint(self, command_id: str) -> None:
         """Show a short contextual hint for the suggested next command."""
         spec = registry.get(command_id)
@@ -596,13 +610,13 @@ class CommandCenterApp(tk.Tk):
             ):
                 return
         self.set_status(f"Running git {' '.join(args[:2])}…")
-        repo = self.repo
+        repo_path = self.repo
 
         def work():
             output = ""
             error = "Unexpected error"
             try:
-                output = git(repo, *args)
+                output = git(repo_path, *args)
                 error = None
             except HANDLED_EXCEPTIONS as exc:
                 error = str(exc)
@@ -1048,7 +1062,7 @@ class CommandCenterApp(tk.Tk):
     def launch(self, spec: registry.CommandSpec | str) -> tk.Misc | None:
         command = registry.get(spec) if isinstance(spec, str) else spec
         if command is None:
-            return
+            return None
         if command.capability == "repo" and not self._valid_repo():
             if messagebox.askyesno(
                 "Choose a repository",
@@ -1056,10 +1070,10 @@ class CommandCenterApp(tk.Tk):
                 parent=self,
             ):
                 self.choose_repo()
-            return
+            return None
         if not command.available():
             messagebox.showwarning("Tool unavailable", command.unavailable_reason(), parent=self)
-            return
+            return None
         # remember_command returns the recents list, not the full settings
         # dict. Keep self.prefs a dict or later view renders will crash.
         self.prefs = {**self.prefs, "recents": self._preferences.remember_command(command.id)}

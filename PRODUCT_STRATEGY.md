@@ -1,7 +1,7 @@
 # GitHub Command Center — Product Strategy, USP & Phased Roadmap
 
 **Document status:** Strategic proposal (2026-11-27)
-**Applies to:** v3.121.0 source
+**Applies to:** v3.122.0 source
 **Related docs:** `ROADMAP.md` (legacy, ends at v3.60), `ARCHITECTURE.md` (v3.42 baseline), `README.md`, `EXTENSIBILITY.md`, `PLUGIN_SECURITY.md`
 
 **Implementation status (2026-11-28):**
@@ -16,6 +16,7 @@
 - **History async detail — done (v3.119.0).** Commit detail (`git show`) loads via the shell's background `run_git_text` path with stale-response guarding; the log list itself stays a fast debounced synchronous read.
 - **CLI parser/report split — done (v3.120.0).** `cli.py` keeps its public entry point and re-exports (`main`, `build_parser`, `build_report`, `report_namespace`, constants for the TUI and app dispatcher) while the argparse definition moved to `cli_parser.py` and the report builders to `cli_reports.py`.
 - **Forge view split + SBOM from wheel — done (v3.121.0).** The 934-line Forge view is now `forge.py` (lifecycle, scrolling, snapshots, browser boundary), `forge_alerts.py` and `forge_queues.py` behind the unchanged `build()` facade. The release workflow generates the CycloneDX SBOM from the installed wheel environment instead of `requirements.txt`.
+- **Mypy ratchet to maintained surfaces + CLI/TUI splits verified (v3.122.0).** `[tool.mypy]` now also covers all of `ui/` (including the new Forge mixins with typed host declarations), `cli.py`, `cli_parser.py`, `cli_reports.py` and `tui.py` — 90 files, zero errors. Real issues fixed during the burn-down: `agent_prompts` focused a StringVar instead of its Entry and shadowed the Toplevel `wm_command` method, and shell callbacks now use `functools.partial`/typed helpers instead of late-binding lambdas.
 - **Theme consistency — done.** Cached view containers repaint with the active palette, and legacy centers opened from the shell reuse the shell's ttk theme instead of resetting shared styles to the hardcoded light palette.
 - **Functionality/UX pass — done.** Guided Changes and Sync flows, readable Git status labels, staged/worktree diff preview, draft-message preservation, safe push confirmation, credential redaction, repo-picker clone/empty state, provider error/retry state, active-view-only refresh, theme-aware shell chrome, and a repo guard that stops tools running against the app's own directory. Fresh full suite: 273 passed, 1 skipped.
 - **Phase 0 — largely done.** MIT `LICENSE`, `.gitignore`, single-source version via `github_command_center/__init__.py` (pyproject uses dynamic version), drift guard test, fixed `webbrowser`/auth gate/legacy title/theme persistence, Windows LF-safe patch staging in `GitService`, typed error boundaries, pytest testpaths. Fresh full suite: 253 passed, 1 skipped.
@@ -93,7 +94,7 @@ Do **not** try to be "for all developers" on day one. Win expert Git users with 
 | Size | 110 Python files, 18 bounded feature domains, 44 "center" modules, 238 test functions |
 | Command surface | 193 commands in `Ctrl+K` palette (`features/domains/workspace_productivity.py`) |
 | Quality gates | Architecture, security, packaging, release-readiness gates; CI on Ubuntu+Windows × Python 3.10–3.13; CodeQL; dependency review; SBOM; attestations |
-| Version | `__version__ = "3.121.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
+| Version | `__version__ = "3.122.0"` authoritative in `github_command_center/__init__.py`; installer and CLI agree |
 
 ## 1.2 What it can achieve **now** (verified from source)
 

@@ -60,7 +60,7 @@ def _roots(args: argparse.Namespace, prefs: dict) -> list[str]:
 
 def _limit(value: object, default: int, maximum: int) -> int:
     try:
-        return max(1, min(maximum, int(value)))
+        return max(1, min(maximum, int(str(value).strip())))
     except (TypeError, ValueError):
         return default
 
@@ -372,32 +372,32 @@ def _agents_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
     prefs = _preferences(args)
     _roots, repos = _repositories(args, prefs)
     if args.agent_command == "scan":
-        report = AgentConfigService().scan_all(repos)
-        payload = json.loads(report.to_json())
-        lines = [report.summary]
+        scan_report = AgentConfigService().scan_all(repos)
+        payload = json.loads(scan_report.to_json())
+        lines = [scan_report.summary]
         lines.append(f"{'REPO':<28} {'AGENTS':<24} DETAIL")
-        for item in report.repositories:
+        for repo_row in scan_report.repositories:
             lines.append(
-                f"{_clip(item.name, 28):<28} {_clip(', '.join(item.agents), 24):<24} {_clip(item.summary, 100)}"
+                f"{_clip(repo_row.name, 28):<28} {_clip(', '.join(repo_row.agents), 24):<24} {_clip(repo_row.summary, 100)}"
             )
         return payload, lines, 0
 
     if args.agent_command == "attribute":
-        report = AgentAttributionService().analyze_all(repos)
-        payload = json.loads(report.to_json())
-        lines = [report.summary]
+        attribution_report = AgentAttributionService().analyze_all(repos)
+        payload = json.loads(attribution_report.to_json())
+        lines = [attribution_report.summary]
         lines.append(f"{'REPO':<28} {'AGENT COMMITS':>13} {'SHARE':>7}  DETAIL")
-        for item in report.repositories:
+        for item in attribution_report.repositories:
             lines.append(
                 f"{_clip(item.name, 28):<28} {item.agent_commits:>13} {item.percent:>6.1f}%  {_clip(item.summary, 100)}"
             )
         return payload, lines, 0
 
-    report = AgentSessionService(extra_roots=prefs.get("agent_log_roots") or ()).scan_all(repos)
-    payload = json.loads(report.to_json())
-    lines = [report.summary]
-    lines.extend(f"  {_clip(session.summary, 180)}" for session in report.sessions)
-    if not report.sessions:
+    sessions_report = AgentSessionService(extra_roots=prefs.get("agent_log_roots") or ()).scan_all(repos)
+    payload = json.loads(sessions_report.to_json())
+    lines = [sessions_report.summary]
+    lines.extend(f"  {_clip(session.summary, 180)}" for session in sessions_report.sessions)
+    if not sessions_report.sessions:
         lines.append("  No recent local agent sessions found.")
     return payload, lines, 0
 
@@ -425,8 +425,9 @@ def _prompts_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
                 "command": list(service.command_for(prompt, rendered)),
             }
         )
-    payload = {"summary": f"{len(rows)} prompt(s) previewed; no agent was launched", "prompts": rows}
-    lines = [payload["summary"]]
+    summary = f"{len(rows)} prompt(s) previewed; no agent was launched"
+    payload = {"summary": summary, "prompts": rows}
+    lines = [summary]
     for row in rows:
         lines.append(f"{row['name']} [{row['agent']}] {row['description']}")
         lines.append(f"  Prompt: {_clip(row['prompt'], 160)}")
@@ -524,10 +525,10 @@ def _plugins_report(args: argparse.Namespace) -> tuple[dict, list[str], int]:
         payload = {"catalog": catalog, "publisher_keys": sorted(pinned), **json.loads(report.to_json())}
         lines = [report.summary, f"Catalog file: {catalog}"]
         lines.append(f"{'ID':<30} {'NAME':<24} {'STATE':<9} SOURCE")
-        for entry in report.entries:
-            state = "allowed" if entry.allowed else "blocked"
+        for listed in report.entries:
+            state = "allowed" if listed.allowed else "blocked"
             lines.append(
-                f"{_clip(entry.plugin_id, 30):<30} {_clip(entry.name, 24):<24} {state:<9} {entry.source}"
+                f"{_clip(listed.plugin_id, 30):<30} {_clip(listed.name, 24):<24} {state:<9} {listed.source}"
             )
         if not report.entries:
             lines.append("  No plugin manifests matched this search.")

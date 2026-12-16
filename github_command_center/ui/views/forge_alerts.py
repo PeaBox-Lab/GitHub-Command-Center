@@ -7,12 +7,27 @@ the user asks, and each forge is reported separately.
 from __future__ import annotations
 
 import tkinter as tk
+from typing import TYPE_CHECKING, Any
 
 from ..styles import ui_font
 from .base import action_button, card, tree
 
 
 class ForgeAlertsMixin:
+    if TYPE_CHECKING:
+        # Supplied by ForgeView (facade) when the mixin is composed.
+        app: Any
+        _content: Any
+        _alert_report: Any
+        _alert_error: str
+        _alerts_tree: Any
+        _alerts_button: Any
+        _alert_status: Any
+
+        @property
+        def colors(self) -> dict[str, str]: ...
+
+        def _show_errors(self) -> None: ...
     def _render_alerts(self) -> None:
         box = card(
             self._content,

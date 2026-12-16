@@ -22,11 +22,12 @@ class AgentReadinessCenter(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.theme = app.theme
-        self.service = getattr(app, "agent_configs", None)
-        if self.service is None:
+        service = getattr(app, "agent_configs", None)
+        if service is None:
             from ..services.agent_config_service import AgentConfigService
 
-            self.service = AgentConfigService()
+            service = AgentConfigService()
+        self.service: AgentConfigService = service
         self.title("Agent readiness")
         self.transient(app)
         self.geometry("980x620")

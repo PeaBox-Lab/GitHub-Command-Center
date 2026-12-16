@@ -213,7 +213,7 @@ class OnboardingDialog(tk.Toplevel):
         self.destroy()
 
     def _later(self) -> None:
-        changes = {
+        changes: dict[str, object] = {
             "onboarding_complete": True,
             "onboarding_version": ONBOARDING_VERSION,
         }

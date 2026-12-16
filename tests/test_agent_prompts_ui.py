@@ -69,7 +69,7 @@ def test_prompt_library_saves_previews_and_exports(tmp_path, monkeypatch):
 
         center._preview()
         rendered = center.rendered.get("1.0", "end").strip()
-        command = center.command.get("1.0", "end").strip()
+        command = center.command_text.get("1.0", "end").strip()
         assert rendered == "Review " + str(tmp_path / "demo") + " on  for Auth flow"
         assert command.startswith("claude -p Review ")
 

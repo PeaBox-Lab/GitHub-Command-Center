@@ -31,9 +31,19 @@ the domains migration (R6 note).
 its imports look unused locally but are injected into domain modules.
 
 ## mypy scope
-`[tool.mypy]` checks `core/`, `models/`, `providers/`, `services/`
-(51 files, zero errors after fixes). UI + cli/tui/app: 81 errors in 13
-files on the burn-down list (mostly untyped legacy dialogs); add
+`[tool.mypy]` checks `core/`, `models/`, `providers/`, `services/`, all of
+`ui/`, `cli.py`/`cli_parser.py`/`cli_reports.py` and `tui.py` (90 files,
+zero errors as of v3.122.0). Remaining on the burn-down list: `mcp/`,
+the legacy Gen-0 `app.py`, `centers/` and `features/domains/`
+(`github_command_center.egg-info`-style untyped legacy code); add
 directories to `files` as they reach zero. Protocol optional methods in
-`providers/base.py` now have default `[]` implementations so
+`providers/base.py` have default `[]` implementations so
 capability-gated adapters are not abstract.
+
+## Ratchet results (v3.122.0)
+`ruff check github_command_center tests scripts` passes repo-wide (69
+autofixable style errors plus the documented baselines above were the
+last holdouts). Mypy burn-down fixed real defects: `agent_prompts`
+focused a `StringVar` and shadowed `wm_command`; shell lambdas replaced
+by `functools.partial`/typed helpers; `_views`/`_launch_windows` typed;
+agent services narrowed; task-workspace plan narrowed.

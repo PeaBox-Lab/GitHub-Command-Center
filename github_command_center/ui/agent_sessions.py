@@ -23,11 +23,12 @@ class AgentSessionsCenter(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.theme = app.theme
-        self.service = getattr(app, "agent_sessions", None)
-        if self.service is None:
-            self.service = AgentSessionService(
+        service = getattr(app, "agent_sessions", None)
+        if service is None:
+            service = AgentSessionService(
                 extra_roots=(app.prefs.get("agent_log_roots") if hasattr(app, "prefs") else ()) or ()
             )
+        self.service: AgentSessionService = service
         self.title("Agent sessions")
         self.transient(app)
         self.geometry("1120x720")

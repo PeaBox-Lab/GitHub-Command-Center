@@ -27,9 +27,10 @@ class AgentPromptLibraryCenter(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.theme = app.theme
-        self.service = getattr(app, "agent_prompts", None)
-        if self.service is None:
-            self.service = AgentPromptService()
+        service = getattr(app, "agent_prompts", None)
+        if service is None:
+            service = AgentPromptService()
+        self.service: AgentPromptService = service
         self.title("Agent prompt library")
         self.transient(app)
         self.geometry("1100x700")
@@ -111,7 +112,8 @@ class AgentPromptLibraryCenter(tk.Toplevel):
         tk.Label(fields, text="Name", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
             row=0, column=0, sticky="w"
         )
-        tk.Entry(fields, textvariable=self.name, width=26, font=ui_font(10)).grid(
+        self.name_entry = tk.Entry(fields, textvariable=self.name, width=26, font=ui_font(10))
+        self.name_entry.grid(
             row=0, column=1, sticky="w", padx=(6, 16)
         )
         tk.Label(fields, text="Agent", bg=c["card"], fg=c["muted"], font=ui_font(9)).grid(
@@ -173,8 +175,8 @@ class AgentPromptLibraryCenter(tk.Toplevel):
         tk.Label(preview, text="Suggested command", bg=c["card"], fg=c["muted"], font=ui_font(9)).pack(
             anchor="w"
         )
-        self.command = tk.Text(preview, height=2, wrap="word", font=(FONT_MONO, 9))
-        self.command.pack(fill="x", pady=(2, 0))
+        self.command_text = tk.Text(preview, height=2, wrap="word", font=(FONT_MONO, 9))
+        self.command_text.pack(fill="x", pady=(2, 0))
 
     # ------------------------------------------------------------ prompt state
     def _current_prompt(self) -> AgentPrompt | None:
@@ -230,8 +232,8 @@ class AgentPromptLibraryCenter(tk.Toplevel):
         self.scope_local.set(False)
         self.prompt_text.delete("1.0", "end")
         self.rendered.delete("1.0", "end")
-        self.command.delete("1.0", "end")
-        self.name.focus_set()
+        self.command_text.delete("1.0", "end")
+        self.name_entry.focus_set()
 
     def _form_prompt(self) -> AgentPrompt:
         agent = self.agent.get().strip().casefold()
@@ -299,8 +301,8 @@ class AgentPromptLibraryCenter(tk.Toplevel):
         rendered, command = self._rendered_texts()
         self.rendered.delete("1.0", "end")
         self.rendered.insert("1.0", rendered)
-        self.command.delete("1.0", "end")
-        self.command.insert("1.0", command)
+        self.command_text.delete("1.0", "end")
+        self.command_text.insert("1.0", command)
 
     def _copy(self, text: str, label: str) -> None:
         try:

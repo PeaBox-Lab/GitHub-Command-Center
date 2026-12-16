@@ -199,7 +199,7 @@ def action_button(parent, text: str, command, *, primary: bool = False, danger: 
         text=text,
         command=command,
         style=style,
-        width=width,
+        width=width if width is not None else "",
     )
 
 

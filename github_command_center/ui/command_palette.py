@@ -22,7 +22,7 @@ class CommandPalette(tk.Toplevel):
         self,
         parent,
         *,
-        on_launch: Callable[[registry.CommandSpec], None],
+        on_launch: Callable[[registry.CommandSpec], object],
         favorites: list[str] | None = None,
         recents: list[str] | None = None,
         on_favorite: Callable[[str, bool], None] | None = None,
@@ -151,10 +151,10 @@ class CommandPalette(tk.Toplevel):
         note = "" if spec.available() else f"  ⚠ {spec.unavailable_reason()}"
         self._help.config(text=f"{spec.help or spec.label}{note}")
 
-    def _move(self, delta: int) -> None:
+    def _move(self, delta: int) -> str:
         selection = self._tree.selection()
         if not selection or not self._results:
-            return
+            return ""
         index = next((i for i, spec in enumerate(self._results) if spec.id == selection[0]), 0)
         index = max(0, min(len(self._results) - 1, index + delta))
         self._tree.selection_set(self._results[index].id)

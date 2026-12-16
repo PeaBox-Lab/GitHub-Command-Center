@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.122.0
+- Mypy ratchet extended to the whole maintained surface: `ui/` (all views incl. the Forge mixins with typed host declarations), `cli.py`, `cli_parser.py`, `cli_reports.py` and `tui.py` are now in `[tool.mypy]` — 90 files, zero errors.
+- Real issues fixed during the burn-down: the prompt library focused a `StringVar` instead of its Entry widget and stored `self.command`, shadowing the Toplevel `wm_command` method; shell keyboard/menu/button callbacks replaced late-binding lambdas with `functools.partial`/typed hint helpers; `_views` and `_launch_windows` are now typed (`BaseView`, `tk.Misc`); agent services are narrowed to their concrete types; the task-workspace create flow narrows its plan.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.121.0
 - Split the 934-line Forge view behind its unchanged `build()` facade: `forge.py` (lifecycle, scrolling, snapshot/input preservation, browser/open boundary), `forge_alerts.py` (aggregated alerts panel) and `forge_queues.py` (provider panels, search, detail inspectors, review queues). Tests continue to patch `views.forge.webbrowser` through the facade's `_open_homepage`/`_open_selected_url`.
 - Release SBOM now comes from the installed wheel environment (`cyclonedx_py environment`) instead of `requirements.txt`.

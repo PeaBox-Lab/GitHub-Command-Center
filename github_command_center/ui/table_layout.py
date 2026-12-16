@@ -51,8 +51,9 @@ def ensure_horizontal_scrollbar(tree: ttk.Treeview, parent=None):
     ``parent`` is accepted for legacy callers that pass their container
     explicitly; it defaults to the tree's master.
     """
-    if getattr(tree, "_gccc_hscroll", None) is not None:
-        return tree._gccc_hscroll
+    existing = getattr(tree, "_gccc_hscroll", None)
+    if existing is not None:
+        return existing
     container = tree.master if parent is None else parent
     bar = ttk.Scrollbar(container, orient="horizontal", command=tree.xview)
     tree.configure(xscrollcommand=bar.set)
@@ -69,7 +70,7 @@ def ensure_horizontal_scrollbar(tree: ttk.Treeview, parent=None):
         except HANDLED_EXCEPTIONS:
             pass
         return None
-    tree._gccc_hscroll = bar
+    setattr(tree, "_gccc_hscroll", bar)
     return bar
 
 

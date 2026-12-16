@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from ..styles import ui_font
 from .base import action_button, card, tree
@@ -23,6 +23,25 @@ _SEARCH_COLUMNS = ("kind", "number", "title", "state", "repository", "author")
 
 
 class ForgeQueuesMixin:
+    if TYPE_CHECKING:
+        # Supplied by ForgeView (facade) when the mixin is composed.
+        app: Any
+        _content: Any
+        _collapsed_queues: dict[str, bool]
+        _forge_inputs: dict[str, str]
+        _queue_snapshots: dict[str, list]
+        _review_widgets: dict[str, list]
+
+        @property
+        def colors(self) -> dict[str, str]: ...
+
+        def _configure(self, provider_id: str) -> None: ...
+        def _open_homepage(self, url: str) -> None: ...
+        def _open_selected_url(self, widget) -> None: ...
+        def _kind_for_widget(self, widget) -> str | None: ...
+        def _store_snapshot(self, widget) -> None: ...
+        def _restore_snapshot(self, widget, kind: str) -> None: ...
+
     def _render_provider(self, provider) -> None:
         box = card(self._content, provider.info.name, provider.info.description)
         box.pack(fill="both", expand=True, pady=(0, 10))
@@ -275,7 +294,8 @@ class ForgeQueuesMixin:
                 "repository": 180, "author": 130,
             },
         )
-        widget._gccc_urls: dict[str, str] = {}
+        initial_urls: dict[str, str] = {}
+        widget._gccc_urls = initial_urls
         widget._gccc_query = query_entry
         widget._gccc_scope = scope
         search_button = action_button(
@@ -391,8 +411,10 @@ class ForgeQueuesMixin:
             },
             {"kind": 110, "number": 70, "title": 480, "state": 110, "author": 130},
         )
-        widget._gccc_urls: dict[str, str] = {}
+        detail_urls: dict[str, str] = {}
+        widget._gccc_urls = detail_urls
         widget._gccc_number = number_entry
+        button: ttk.Button
         button = action_button(
             controls,
             "Load details",
@@ -427,6 +449,7 @@ class ForgeQueuesMixin:
     ) -> None:
         entry = getattr(widget, "_gccc_number", None)
         raw = entry.get().strip() if entry and entry.winfo_exists() else ""
+        value: int | str
         if numeric:
             try:
                 value = int(raw)
@@ -479,11 +502,7 @@ class ForgeQueuesMixin:
         header.pack(fill="x", padx=14, pady=(6, 0))
         body = tk.Frame(box, bg=self.colors["card"])
         body.pack(fill="x")
-        toggle = action_button(
-            header,
-            "▸" if collapsed else "▾",
-            lambda: self._toggle_queue(kind, controls, widget, toggle),
-        )
+        toggle = action_button(header, "▸" if collapsed else "▾", None)
         toggle.pack(side="left", padx=(0, 4))
         tk.Label(
             header,
@@ -501,17 +520,19 @@ class ForgeQueuesMixin:
             headings or {"number": "#", "title": "Title", "state": "State", "author": "Author"},
             widths or {"number": 70, "title": 470, "state": 100, "author": 160},
         )
-        widget._gccc_urls: dict[str, str] = {}
+        queue_urls: dict[str, str] = {}
+        widget._gccc_urls = queue_urls
         argument_source = arguments or (lambda: (25,))
-        load_button = action_button(
-            controls,
-            load_label,
-            lambda: self._load_review_rows(
+        load_button: ttk.Button
+        load_button = action_button(controls, load_label, None)
+        load_button.config(
+            command=lambda: self._load_review_rows(
                 provider, method, widget, load_button, load_label, empty_message,
                 columns, argument_source,
-            ),
+            )
         )
         load_button.pack(side="right")
+        toggle.config(command=lambda: self._toggle_queue(kind, controls, widget, toggle))
         if open_selected:
             open_button = action_button(
                 controls, "Open selected", lambda: self._open_selected_url(widget)

@@ -112,6 +112,11 @@ files = [
   "github_command_center/models",
   "github_command_center/providers",
   "github_command_center/services",
+  "github_command_center/ui",
+  "github_command_center/cli.py",
+  "github_command_center/cli_parser.py",
+  "github_command_center/cli_reports.py",
+  "github_command_center/tui.py",
 ]
 # UI/cli/tui and legacy generations are on the burn-down list in
 # .sdlc/04-qa-code-review.md; add directories here as they reach zero.
