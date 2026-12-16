@@ -17,7 +17,7 @@ Seeded from `REVAMP_PLAN.md` and `PRODUCT_STRATEGY.md` on adoption (v3.118.0).
 | R10 | Changes composer pinned at bottom (Text-height root cause) | Developer | DONE | v3.117.0 |
 | A1 | Adopt AGENTS_GUIDELINES: `.sdlc/` scaffold, in-repo harnesses, `.env.example`, guide relocation | Orchestrator | DONE | v3.118.0, `.sdlc/task-board.md` |
 | A2 | Ruff ratchet: repo-wide F401 fix + legacy per-file baseline, CI enforces | QA Reviewer | DONE | `.sdlc/04-qa-code-review.md` (ruff clean repo-wide) |
-| A3 | mypy scoped adoption (services/providers/ui) + burn-down list | Developer | DONE (scoped) | v3.123.0: 94 files clean incl. `mcp/`; app/legacy burn-down tracked in `04` |
+| A3 | mypy scoped adoption (services/providers/ui) + burn-down list | Developer | DONE (scoped) | v3.124.0: 95 files clean incl. `mcp/` and legacy `app.py`; centers/domains burn-down tracked in `04` |
 | A4 | Requirements retro-fit + validation matrix (Stories → MET/PARTIAL) | Validator | DONE | `.sdlc/02-*.md`, `.sdlc/06-*.md` |
 | P1 | Push + tag v3.118.0, verify CI (incl. xvfb GUI job) | Owner | BLOCKED (owner action) | — |
 | P2 | PyPI publication via Trusted Publishing; pipx listing | Owner | BLOCKED (owner action) | `packaging/README.md` |

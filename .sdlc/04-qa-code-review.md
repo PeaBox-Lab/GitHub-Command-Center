@@ -32,13 +32,23 @@ its imports look unused locally but are injected into domain modules.
 
 ## mypy scope
 `[tool.mypy]` checks `core/`, `models/`, `providers/`, `services/`, all of
-`ui/`, `mcp/`, `cli.py`/`cli_parser.py`/`cli_reports.py` and `tui.py`
-(94 files, zero errors as of v3.123.0). Remaining on the burn-down list:
-the legacy Gen-0 `app.py`, `centers/` and `features/domains/`
+`ui/`, `mcp/`, legacy Gen-0 `app.py`, `cli.py`/`cli_parser.py`/
+`cli_reports.py` and `tui.py` (95 files, zero errors as of v3.124.0).
+Remaining on the burn-down list: `centers/` and `features/domains/`
 (`github_command_center.egg-info`-style untyped legacy code); add
 directories to `files` as they reach zero. Protocol optional methods in
 `providers/base.py` have default `[]` implementations so
 capability-gated adapters are not abstract.
+
+## Ratchet results (v3.124.0)
+`app.py` slice: default-mode mypy was vacuously clean (untyped defs are
+not body-checked); `--check-untyped-defs` showed 21 in-file errors (328
+including imported legacy deps, mostly `features/domains/`). Fully
+annotated `app.py` signatures so bodies are checked in both modes;
+renamed `self.client` → `self.github_client` (shadowed a `tk.Misc`
+method); `_load_all` raises handled `RuntimeError` when disconnected.
+Live legacy-shell smoke caught a pre-existing `KeyError: 'nav_fg'` in
+`switch()` — palettes define `nav_text`; fixed with `.get("nav_text", …)`.
 
 ## Ratchet results (v3.123.0)
 MCP slice: 14 errors fixed — `ToolContext` services narrowed to

@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.124.0
+- Mypy ratchet extended to the legacy Gen-0 shell: `app.py` is fully annotated (all method signatures typed; clean even under `--check-untyped-defs`) and in `[tool.mypy]` — 95 files, zero errors.
+- `self.client` renamed to `self.github_client`: the old name shadowed a `tk.Misc` method, causing most of the 21 in-file errors measured under `--check-untyped-defs`.
+- Legacy fixes found during the burn-down: `_load_all` now raises a handled `RuntimeError("Not connected")` instead of dereferencing `None` inside a worker thread; `new_repository`/`new_issue` capture a narrowed local client; fixed a pre-existing `KeyError: 'nav_fg'` in legacy `switch()` (palettes define `nav_text`) found by a live legacy-shell smoke. Modern shell, CLI dispatch (`mcp`/CLI subcommands) and seven-view navigation unchanged.
+- Retained all cumulative features and single-source versioning.
+
 ## v3.123.0
 - Mypy ratchet extended to the local MCP server: `mcp/` (`protocol.py`, `tools.py`, `cli.py`) is now in `[tool.mypy]` — 94 files, zero errors.
 - `ToolContext` injectable services are now non-Optional fields with `default_factory` defaults. `__post_init__` preserves the previous tolerance: explicit `None` still gets a default service, custom-injected services are kept as-is, and preferences-derived session roots / prompt-library path are applied only to still-default instances. No tool behavior changed; MCP read-only/write-token/audit semantics are untouched.
