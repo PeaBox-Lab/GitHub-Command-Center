@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.121.0
+- Split the 934-line Forge view behind its unchanged `build()` facade: `forge.py` (lifecycle, scrolling, snapshot/input preservation, browser/open boundary), `forge_alerts.py` (aggregated alerts panel) and `forge_queues.py` (provider panels, search, detail inspectors, review queues). Tests continue to patch `views.forge.webbrowser` through the facade's `_open_homepage`/`_open_selected_url`.
+- Release SBOM now comes from the installed wheel environment (`cyclonedx_py environment`) instead of `requirements.txt`.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.120.0
 - Split the 902-line `cli.py` into `cli_parser.py` (argparse definition) and `cli_reports.py` (report builders, `build_report`, `report_namespace`) while `cli.py` keeps its public entry point and re-exports for the TUI and app dispatcher. CLI tests now patch the module that owns each collaborator.
 - Retained all cumulative features, seven-view navigation and single-source versioning.

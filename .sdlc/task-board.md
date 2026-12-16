@@ -24,7 +24,7 @@ Seeded from `REVAMP_PLAN.md` and `PRODUCT_STRATEGY.md` on adoption (v3.118.0).
 | P3 | Code signing (Windows Authenticode, macOS notarization) | Owner | BLOCKED (owner action) | certificates/credentials |
 | P4 | winget / Scoop / Homebrew submissions (manifests generated) | Developer after P1–P3 | TODO | `scripts/generate_package_manifests.py` |
 | P5 | Docker/xvfb local hang localization (CI xvfb job is the gate) | Test Engineer | TODO | `.sdlc/07-roadmap-and-final-status.md` |
-| P6 | History async loading (done v3.119.0); `cli.py` split (done v3.120.0); Forge view split; SBOM from wheel | Developer | IN_PROGRESS | `REVAMP_PLAN.md` R6 notes |
+| P6 | History async loading (done v3.119.0); `cli.py` split (done v3.120.0); Forge view split (done v3.121.0); SBOM from wheel (done v3.121.0) | Developer | DONE | `REVAMP_PLAN.md` R6 notes |
 
 Rules: one owner per file at a time; only one agent installs packages or
 binds ports at once; destructive actions need explicit user approval;
