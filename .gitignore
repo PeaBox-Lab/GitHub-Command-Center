@@ -31,3 +31,5 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+release-evidence/file-manifest.json
+release-evidence/packaging-gate.json
