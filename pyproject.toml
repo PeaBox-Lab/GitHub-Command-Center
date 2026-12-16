@@ -113,6 +113,7 @@ files = [
   "github_command_center/providers",
   "github_command_center/services",
   "github_command_center/ui",
+  "github_command_center/mcp",
   "github_command_center/cli.py",
   "github_command_center/cli_parser.py",
   "github_command_center/cli_reports.py",

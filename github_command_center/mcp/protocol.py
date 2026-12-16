@@ -327,7 +327,7 @@ def serve_stdio(server: McpServer, stdin: TextIO | None = None, stdout: TextIO |
         try:
             message = json.loads(text)
         except ValueError:
-            response = jsonrpc_error(None, -32700, "Parse error")
+            response: dict | None = jsonrpc_error(None, -32700, "Parse error")
         else:
             response = server.handle(message)
         if response is not None:

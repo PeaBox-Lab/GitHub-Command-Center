@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.123.0
+- Mypy ratchet extended to the local MCP server: `mcp/` (`protocol.py`, `tools.py`, `cli.py`) is now in `[tool.mypy]` — 94 files, zero errors.
+- `ToolContext` injectable services are now non-Optional fields with `default_factory` defaults. `__post_init__` preserves the previous tolerance: explicit `None` still gets a default service, custom-injected services are kept as-is, and preferences-derived session roots / prompt-library path are applied only to still-default instances. No tool behavior changed; MCP read-only/write-token/audit semantics are untouched.
+- `_json()` typed as returning `dict` (all call sites pass report/asdict payloads) and the stdio serve loop annotates its `dict | None` response.
+- Retained all cumulative features, seven-view navigation and single-source versioning.
+
 ## v3.122.0
 - Mypy ratchet extended to the whole maintained surface: `ui/` (all views incl. the Forge mixins with typed host declarations), `cli.py`, `cli_parser.py`, `cli_reports.py` and `tui.py` are now in `[tool.mypy]` — 90 files, zero errors.
 - Real issues fixed during the burn-down: the prompt library focused a `StringVar` instead of its Entry widget and stored `self.command`, shadowing the Toplevel `wm_command` method; shell keyboard/menu/button callbacks replaced late-binding lambdas with `functools.partial`/typed hint helpers; `_views` and `_launch_windows` are now typed (`BaseView`, `tk.Misc`); agent services are narrowed to their concrete types; the task-workspace create flow narrows its plan.

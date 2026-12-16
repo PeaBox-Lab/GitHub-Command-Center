@@ -32,13 +32,22 @@ its imports look unused locally but are injected into domain modules.
 
 ## mypy scope
 `[tool.mypy]` checks `core/`, `models/`, `providers/`, `services/`, all of
-`ui/`, `cli.py`/`cli_parser.py`/`cli_reports.py` and `tui.py` (90 files,
-zero errors as of v3.122.0). Remaining on the burn-down list: `mcp/`,
+`ui/`, `mcp/`, `cli.py`/`cli_parser.py`/`cli_reports.py` and `tui.py`
+(94 files, zero errors as of v3.123.0). Remaining on the burn-down list:
 the legacy Gen-0 `app.py`, `centers/` and `features/domains/`
 (`github_command_center.egg-info`-style untyped legacy code); add
 directories to `files` as they reach zero. Protocol optional methods in
 `providers/base.py` have default `[]` implementations so
 capability-gated adapters are not abstract.
+
+## Ratchet results (v3.123.0)
+MCP slice: 14 errors fixed — `ToolContext` services narrowed to
+non-Optional `default_factory` fields (explicit-`None` tolerance and
+custom injection preserved; prefs session roots/prompts path applied
+only to still-default instances), `_json()` returns `dict`, stdio
+`response: dict | None` annotation. Verified with a semantics script
+(default prefs pickup, explicit `None`, custom instance preservation)
+plus `test_mcp_tools`/`test_mcp_protocol`.
 
 ## Ratchet results (v3.122.0)
 `ruff check github_command_center tests scripts` passes repo-wide (69

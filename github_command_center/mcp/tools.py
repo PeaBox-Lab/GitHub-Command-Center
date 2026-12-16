@@ -8,7 +8,7 @@ and the server still requires a per-call approval token before running them.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -62,12 +62,12 @@ class ToolContext:
 
     preferences_path: Path | None = None
     roots: list[str] | None = None
-    fleet: FleetOperationsService | None = None
-    task_workspaces: TaskWorkspaceService | None = None
-    agent_configs: AgentConfigService | None = None
-    agent_attribution: AgentAttributionService | None = None
-    agent_sessions: AgentSessionService | None = None
-    prompts: AgentPromptService | None = None
+    fleet: FleetOperationsService = field(default_factory=FleetOperationsService)
+    task_workspaces: TaskWorkspaceService = field(default_factory=TaskWorkspaceService)
+    agent_configs: AgentConfigService = field(default_factory=AgentConfigService)
+    agent_attribution: AgentAttributionService = field(default_factory=AgentAttributionService)
+    agent_sessions: AgentSessionService = field(default_factory=AgentSessionService)
+    prompts: AgentPromptService = field(default_factory=AgentPromptService)
     runner: Callable[[Path, tuple[str, ...]], str] | None = None
     max_repositories: int = 100
 
@@ -77,12 +77,16 @@ class ToolContext:
         self.task_workspaces = self.task_workspaces or TaskWorkspaceService()
         self.agent_configs = self.agent_configs or AgentConfigService()
         self.agent_attribution = self.agent_attribution or AgentAttributionService()
-        self.agent_sessions = self.agent_sessions or AgentSessionService(
-            extra_roots=self.preferences().get("agent_log_roots") or ()
-        )
-        self.prompts = self.prompts or AgentPromptService(
-            preferences.path.parent / ".gccc-agent-prompts.json"
-        )
+        if self.agent_sessions is None:
+            self.agent_sessions = AgentSessionService(
+                extra_roots=self.preferences().get("agent_log_roots") or ()
+            )
+        elif not self.agent_sessions.extra_roots:
+            self.agent_sessions.set_extra_roots(self.preferences().get("agent_log_roots") or ())
+        if self.prompts is None:
+            self.prompts = AgentPromptService(preferences.path.parent / ".gccc-agent-prompts.json")
+        elif self.prompts.path == Path.home() / ".gccc-agent-prompts.json":
+            self.prompts.path = preferences.path.parent / ".gccc-agent-prompts.json"
 
     def preferences(self) -> dict:
         return PreferencesService(self.preferences_path).load()
@@ -133,7 +137,7 @@ def _operation(args: dict) -> str:
     return value
 
 
-def _json(value: object) -> object:
+def _json(value: object) -> dict:
     return json.loads(json.dumps(value, default=str))
 
 
